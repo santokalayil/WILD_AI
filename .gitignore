@@ -63,3 +63,7 @@ build/
 .claude/worktrees/
 .gemini/.env
 .gemini/tmp/
+
+# --- wiki sources (local only) ---
+/raw/*
+!/raw/.gitkeep
