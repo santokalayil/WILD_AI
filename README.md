@@ -28,3 +28,7 @@ A project that outgrows this repo can be extracted to its own repo and linked ba
 ## License
 
 Apache-2.0 at the root (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). Individual projects may carry their own `LICENSE`.
+
+## Branching
+
+Push to `develop`, then open a PR `develop` -> `main`. `main` is protected and requires the secret-scan check to pass.
