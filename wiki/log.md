@@ -9,3 +9,11 @@
 - Updated: Claude Stories
 - Updated: ChatGPT Astra and Skydive Stories
 - Updated: Agent Safety Lessons
+
+## [2026-12-21] ingest | Testing a Viral Claim: Unshredding
+- Disposition: New; Update
+- Raw: raw/ai-use-cases/2026-12-17-bruce-li-unshredding.md
+- Updated: AI and Old Texts
+- Updated: Agent Safety Lessons
+- Updated: AI Discovery at Scale
+- Updated: ChatGPT Astra and Skydive Stories

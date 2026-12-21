@@ -12,3 +12,5 @@ How people are using AI in unusual ways.
 | [Claude Stories](ai-use-cases/claude-everyday-stories.md) | Unverified digest: home, work, family, history | 2026-12-21 |
 | [ChatGPT Astra and Skydive Stories](ai-use-cases/chatgpt-astra-stories.md) | Unverified digest: multimodal, 3D, computer control | 2026-12-21 |
 | [Agent Safety Lessons](ai-use-cases/agent-safety-lessons.md) | Incidents and precautions | 2026-12-21 |
+| [Testing a Viral Claim: Unshredding](ai-use-cases/testing-the-shredder-claim.md) | A public test of the shredded-document claim | 2026-12-21 |
+| [AI and Old Texts](ai-use-cases/ai-and-ancient-texts.md) | AI as a search aid for a Babylonian epic | 2026-12-21 |

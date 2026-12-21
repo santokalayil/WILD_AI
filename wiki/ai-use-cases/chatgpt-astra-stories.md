@@ -25,5 +25,6 @@ A digest of a video collecting uses of GPT-6.3 Astra and ChatGPT Skydive. These 
 One test reported that a model could infer phone passcodes from video of thumb movement. It is the testing platform's own experiment and is not independently confirmed. Hide your hands, not only the screen.
 
 ## See Also
+- [Testing the shredder claim](testing-the-shredder-claim.md)
 - [Patterns in wild AI use](patterns-and-ideas.md)
 - [Agent safety lessons](agent-safety-lessons.md)
