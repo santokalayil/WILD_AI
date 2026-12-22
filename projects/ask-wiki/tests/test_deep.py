@@ -1,0 +1,104 @@
+"""Run the real Deep Agents graph with a scripted model: no API calls."""
+
+import asyncio
+
+import pytest
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+
+from ask_wiki.deep import DeepAgentsWikiAgent
+from ask_wiki.port import WikiAgent
+
+
+class ScriptedModel(GenericFakeChatModel):
+    """Plays back fixed replies and remembers which tools it was offered."""
+
+    offered: list = []
+
+    def bind_tools(self, tools, **kwargs):
+        self.offered.append(sorted(getattr(t, "name", None) or t["name"] for t in tools))
+        return self
+
+
+def call(name, **args):
+    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": name}])
+
+
+@pytest.fixture
+def wiki(tmp_path):
+    root = tmp_path / "wiki"
+    root.mkdir()
+    (root / "index.md").write_text("# Index\n" + "word " * 100_000)
+    (tmp_path / "secret.txt").write_text("TOPSECRET\n")
+    (root / "link.md").symlink_to(tmp_path / "secret.txt")
+    return root
+
+
+def run(wiki, *replies, max_turns=10):
+    model = ScriptedModel(messages=iter(replies), offered=[])
+    agent = DeepAgentsWikiAgent(wiki_dir=wiki, model=model, max_turns=max_turns)
+    return asyncio.run(agent.ask("q")), model, agent
+
+
+def tool_outputs(agent):
+    return " ".join(str(m.content) for m in agent.last_messages if m.type == "tool")
+
+
+def snapshot(root):
+    return sorted(str(p.relative_to(root)) for p in root.rglob("*"))
+
+
+def test_is_a_wiki_agent(wiki):
+    assert issubclass(DeepAgentsWikiAgent, WikiAgent)
+
+
+def test_answers_and_reports_sources(wiki):
+    answer, model, _ = run(
+        wiki, call("read_file", file_path="/index.md"), AIMessage(content="done")
+    )
+    assert (answer.text, answer.sources, answer.turns) == ("done", ["index.md"], 2)
+    assert model.offered[0] == ["glob", "grep", "ls", "read_file"]
+
+
+@pytest.mark.parametrize(
+    "tool_call",
+    [
+        call("write_file", file_path="/new.md", content="x"),
+        call("edit_file", file_path="/index.md", old_string="# Index", new_string="x"),
+        call("delete", file_path="/index.md"),
+        call("execute", command="ls"),
+        call("task", description="x", subagent_type="general-purpose"),
+    ],
+)
+def test_blocks_other_tools(wiki, tool_call):
+    before = snapshot(wiki), (wiki / "index.md").read_text()
+    _, _, agent = run(wiki, tool_call, AIMessage(content="done"))
+    assert "not allowed" in tool_outputs(agent)
+    assert (snapshot(wiki), (wiki / "index.md").read_text()) == before
+
+
+@pytest.mark.parametrize("path", ["/../secret.txt", "/link.md"])
+def test_cannot_read_outside_wiki(wiki, path):
+    answer, _, agent = run(
+        wiki, call("read_file", file_path=path), AIMessage(content="done")
+    )
+    assert "TOPSECRET" not in tool_outputs(agent)
+    assert answer.sources == []
+
+
+def test_large_results_are_not_saved_into_the_wiki(wiki):
+    before = snapshot(wiki)
+    run(wiki, call("grep", pattern="word", output_mode="content"), AIMessage(content="ok"))
+    assert snapshot(wiki) == before
+
+
+def test_stops_at_max_turns(wiki):
+    with pytest.raises(RuntimeError, match="max_turns"):
+        run(wiki, call("ls", path="/"), call("ls", path="/"), max_turns=1)
+
+
+def test_ollama_models_get_a_bigger_context(wiki):
+    local = DeepAgentsWikiAgent(wiki_dir=wiki, model="ollama_chat/some-model")
+    hosted = DeepAgentsWikiAgent(wiki_dir=wiki, model="openai/some-model")
+    assert local.model.model_kwargs == {"num_ctx": 16384}
+    assert hosted.model.model_kwargs == {}
