@@ -72,10 +72,23 @@ class ReadOnlyTools(AgentMiddleware):
         return result
 
 
+class PlainUsageChatLiteLLM(ChatLiteLLM):
+    """ChatLiteLLM keeps LiteLLM's own usage object in each reply. LangChain's
+    tracer cannot convert it cleanly and prints serializer warnings on every call.
+    Store the token counts as a plain dict instead."""
+
+    def _create_chat_result(self, response, **params):
+        result = super()._create_chat_result(response, **params)
+        usage = (result.llm_output or {}).get("token_usage")
+        if hasattr(usage, "model_dump"):
+            result.llm_output["token_usage"] = usage.model_dump()
+        return result
+
+
 def _litellm(name: str) -> ChatLiteLLM:
     # Ollama's small default context cannot hold the agent's instructions and pages.
     options = {"num_ctx": 16384} if name.startswith("ollama") else {}
-    return ChatLiteLLM(model=name, model_kwargs=options)
+    return PlainUsageChatLiteLLM(model=name, model_kwargs=options)
 
 
 class DeepAgentsWikiAgent(WikiAgent):
@@ -91,6 +104,14 @@ class DeepAgentsWikiAgent(WikiAgent):
         self.model = _litellm(model) if isinstance(model, str) else model
         self.last_messages: list = []  # for debugging the last question
 
+    def _run_config(self) -> dict:
+        """Labels for tracing. Only used when LangSmith tracing is switched on."""
+        return {
+            "run_name": "ask-wiki",
+            "tags": ["ask-wiki", "deepagents"],
+            "metadata": {"wiki": self.wiki_dir.parent.name, "max_turns": self.max_turns},
+        }
+
     async def ask(self, question: str) -> Answer:
         guard = ReadOnlyTools()
         agent = create_deep_agent(
@@ -104,7 +125,8 @@ class DeepAgentsWikiAgent(WikiAgent):
         )
         try:
             state = await agent.ainvoke(
-                {"messages": [{"role": "user", "content": question}]}
+                {"messages": [{"role": "user", "content": question}]},
+                config=self._run_config(),
             )
         except ModelCallLimitExceededError as error:
             raise RuntimeError("No answer. Try a higher max_turns.") from error

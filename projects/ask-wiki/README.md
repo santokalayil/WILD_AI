@@ -38,8 +38,30 @@ supports tool calling. A hosted model needs its provider's API key in your
 environment and is billed by that provider; your Claude plan does not apply.
 An Ollama model runs on your machine and needs `ollama serve`.
 
-The pages the agent reads go to that provider. If LangSmith tracing is switched
-on in your environment, they also go to LangSmith.
+The pages the agent reads go to that provider.
+
+### Tracing (optional, Deep Agents only)
+
+To see each step of a question in LangSmith, set these in your environment
+(for example in your own env file) before running:
+
+```
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=<your region's API URL>
+LANGSMITH_API_KEY=your-key
+LANGSMITH_AGENT_ID=<id of the agent you registered in LangSmith>
+LANGSMITH_AGENT_ENVIRONMENT=local
+```
+
+This is for an agent-based LangSmith workspace. Register the agent once in
+LangSmith to get its ID, and do not also set `LANGSMITH_PROJECT`. In a
+project-based workspace, set `LANGSMITH_PROJECT=ask-wiki` instead of the two
+agent lines.
+
+Runs are tagged `ask-wiki` and `deepagents`, with the name of the folder that
+holds the wiki. A trace contains your question, every page the agent reads and
+the answer, all stored at LangSmith. Leave tracing off for private or work
+wikis. It is off unless you turn it on. The Claude adapter is not traced.
 
 ## Safety
 
