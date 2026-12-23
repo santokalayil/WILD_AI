@@ -102,3 +102,30 @@ def test_ollama_models_get_a_bigger_context(wiki):
     hosted = DeepAgentsWikiAgent(wiki_dir=wiki, model="openai/some-model")
     assert local.model.model_kwargs == {"num_ctx": 16384}
     assert hosted.model.model_kwargs == {}
+
+
+def test_runs_are_tagged_with_the_wiki_and_adapter(wiki):
+    agent = DeepAgentsWikiAgent(wiki_dir=wiki, model=ScriptedModel(messages=iter([])))
+    config = agent._run_config()
+    assert config["run_name"] == "ask-wiki"
+    assert config["tags"] == ["ask-wiki", "deepagents"]
+    assert config["metadata"] == {"wiki": wiki.parent.name, "max_turns": 10}
+
+
+def test_model_replies_serialize_without_warnings():
+    """LangChain's tracer dumps every reply. LiteLLM's usage object used to trip it."""
+    import warnings
+
+    from langchain_core.messages import HumanMessage
+
+    from ask_wiki.deep import _litellm
+
+    model = _litellm("azure/some-deployment")
+    model.model_kwargs = {"mock_response": "hello"}  # LiteLLM's no-network mode
+    result = model.generate([[HumanMessage(content="hi")]])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result.model_dump()
+    assert [str(w.message) for w in caught] == []
+    usage = result.generations[0][0].message.response_metadata["token_usage"]
+    assert isinstance(usage, dict) and "total_tokens" in usage
