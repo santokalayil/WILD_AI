@@ -17,3 +17,60 @@
 - Updated: Agent Safety Lessons
 - Updated: AI Discovery at Scale
 - Updated: ChatGPT Astra and Skydive Stories
+
+## [2026-12-25] ingest | A2UI: Showing UI from an Agent
+- Disposition: New
+- Raw: raw/agent-building/a2ui-v1-0-protocol-specification.md
+- Raw: raw/agent-building/a2ui-agent-integration-guide.md
+- Raw: raw/agent-building/a2ui-client-integration-guide.md
+- Raw: raw/agent-building/a2ui-v1-0-evolution-guide.md
+- Raw: raw/agent-building/a2ui-over-mcp-guide.md
+
+## [2026-12-25] ingest | Locking an Answered A2UI Form
+- Disposition: New
+- Raw: raw/agent-building/a2ui-issue-2932-post-action-surface-state.md
+- Raw: raw/agent-building/mdn-inert-attribute.md
+
+## [2026-12-25] ingest | Asking the User with Forms
+- Disposition: New
+- Raw: raw/agent-building/langgraph-interrupts.md
+- Raw: raw/agent-building/langchain-human-in-the-loop.md
+- Raw: raw/agent-building/claude-define-tools.md
+- Raw: raw/agent-building/langgraph-source-interrupt-function.md
+
+## [2026-12-25] ingest | LangSmith Ids and Metadata
+- Disposition: New
+- Raw: raw/agent-building/langsmith-configure-threads.md
+- Raw: raw/agent-building/langsmith-distributed-tracing.md
+- Raw: raw/agent-building/langgraph-source-checkpoint-metadata.md
+
+## [2026-12-25] ingest | Deep Agents Middleware Notes
+- Disposition: New
+- Raw: raw/agent-building/langchain-custom-middleware.md
+- Raw: raw/agent-building/langchain-source-awrap-model-call-default.md
+
+## [2026-12-25] ingest | The ask-* Stack: Decisions and Reasons
+- Disposition: New
+- Raw: raw/agent-building/a2ui-v1-0-protocol-specification.md
+
+## [2026-12-25] ingest | A2UI Versions and Renderers: What Runs Where
+- Disposition: New; Disputed
+- Raw: raw/agent-building/a2ui-community-renderers.md
+- Raw: raw/agent-building/a2ui-sdks-official-renderers.md
+- Raw: raw/agent-building/a2ui-pr-430-react-native-renderer.md
+- Raw: raw/agent-building/a2ui-which-version-is-current.md
+- Updated: A2UI: Showing UI from an Agent
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-25] ingest | Run, Trace, Turn, Thread, Task: One Vocabulary
+- Disposition: New
+- Raw: raw/agent-building/langsmith-observability-concepts.md
+- Raw: raw/agent-building/langsmith-docs-threads-older-version.md
+- Raw: raw/agent-building/langsmith-smithdb-thread-queries.md
+- Raw: raw/agent-building/langsmith-source-agent-address-and-trace-id.md
+- Raw: raw/agent-building/a2a-core-concepts.md
+- Updated: LangSmith Ids and Metadata
+
+## [2026-12-25] ingest | A2UI: Showing UI from an Agent
+- Disposition: Update
+- Raw: raw/agent-building/a2ui-issue-4621-express-prompt-update.md
