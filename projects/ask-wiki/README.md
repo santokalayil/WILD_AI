@@ -63,6 +63,25 @@ holds the wiki. A trace contains your question, every page the agent reads and
 the answer, all stored at LangSmith. Leave tracing off for private or work
 wikis. It is off unless you turn it on. The Claude adapter is not traced.
 
+To group questions into one conversation or session in LangSmith, pass labels
+with the question:
+
+```python
+from ask_wiki.labels import trace_labels
+
+answer = await agent.ask(
+    "What is the story about shredded documents?",
+    metadata=trace_labels(session_id=session_id, task_id=task_id, user_id=user_id),
+)
+```
+
+`trace_labels` uses fixed key names, so a typo cannot stop the grouping. The
+session ID becomes `thread_id`, the key LangSmith groups on, and it is copied
+onto every run of that question. Task and user are optional labels you can
+filter on. You can also pass any plain dict as `metadata`. Labels go to
+LangSmith with the trace, so keep secrets, names and account numbers out of
+them and use opaque IDs. The Claude adapter accepts `metadata` and ignores it.
+
 ## Safety
 
 Both adapters only read. The Claude one gets `Read`, `Grep` and `Glob`, with a

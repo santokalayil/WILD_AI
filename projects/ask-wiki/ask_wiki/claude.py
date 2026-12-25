@@ -1,6 +1,8 @@
 """Claude Agent SDK adapter. Uses your Claude Code sign-in."""
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from claude_agent_sdk import (
     ClaudeAgentOptions,
@@ -18,7 +20,8 @@ class ClaudeWikiAgent(WikiAgent):
         super().__init__(wiki_dir, max_turns)
         self.model = model
 
-    async def ask(self, question: str) -> Answer:
+    async def ask(self, question: str, metadata: Mapping[str, Any] | None = None) -> Answer:
+        # metadata is for tracing; this adapter is not traced, so it is ignored.
         read: set[str] = set()
         result = None
         async with ClaudeSDKClient(options=self._options(read)) as client:

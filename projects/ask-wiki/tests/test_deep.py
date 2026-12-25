@@ -129,3 +129,34 @@ def test_model_replies_serialize_without_warnings():
     assert [str(w.message) for w in caught] == []
     usage = result.generations[0][0].message.response_metadata["token_usage"]
     assert isinstance(usage, dict) and "total_tokens" in usage
+
+
+def test_caller_metadata_is_added_to_the_run_config(wiki):
+    agent = DeepAgentsWikiAgent(wiki_dir=wiki, model=ScriptedModel(messages=iter([])))
+    given = {"thread_id": "sess-1", "a2a_task_id": "task-1"}
+    config = agent._run_config(given)
+    assert config["metadata"] == {
+        "wiki": wiki.parent.name,
+        "max_turns": 10,
+        "thread_id": "sess-1",
+        "a2a_task_id": "task-1",
+    }
+    assert given == {"thread_id": "sess-1", "a2a_task_id": "task-1"}  # not changed
+
+
+def test_metadata_reaches_the_trace_on_every_run(wiki):
+    """thread_id must be on the model-call runs too, or LangSmith drops them from the thread."""
+    from langchain_core.tracers.context import collect_runs
+
+    agent = DeepAgentsWikiAgent(
+        wiki_dir=wiki,
+        model=ScriptedModel(messages=iter([AIMessage(content="done")])),
+    )
+    with collect_runs() as collector:
+        asyncio.run(agent.ask("q", metadata={"thread_id": "sess-1", "a2a_task_id": "task-1"}))
+
+    runs = collector.traced_runs
+    assert {run.run_type for run in runs} >= {"chain", "llm"}  # the question and its model call
+    for run in runs:
+        assert run.extra["metadata"].get("thread_id") == "sess-1", run.name
+        assert run.extra["metadata"].get("a2a_task_id") == "task-1", run.name

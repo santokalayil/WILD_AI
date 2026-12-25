@@ -83,3 +83,13 @@ def test_port_cannot_be_used_without_ask():
 
     with pytest.raises(TypeError):
         Incomplete()
+
+
+def test_every_adapter_accepts_metadata():
+    """The port lets callers pass trace labels. The Claude adapter is not traced and ignores them."""
+    import inspect
+
+    from ask_wiki.deep import DeepAgentsWikiAgent
+
+    for cls in (WikiAgent, ClaudeWikiAgent, DeepAgentsWikiAgent):
+        assert "metadata" in inspect.signature(cls.ask).parameters, cls.__name__
