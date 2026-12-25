@@ -1,0 +1,121 @@
+import {A2uiSurface} from '@a2ui/react';
+import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {createProcessor, type Processor} from './a2ui';
+import {Markdown} from './Markdown';
+import {SurfaceFrame} from './SurfaceFrame';
+import {AgentSession} from './session';
+
+type Item =
+  | {kind: 'user'; text: string}
+  | {kind: 'agent'; text: string}
+  | {kind: 'error'; text: string}
+  | {kind: 'surface'; id: string};
+
+function sessionId(): string {
+  const key = 'ask-ui-session';
+  let id = sessionStorage.getItem(key);
+  if (!id) {
+    id = crypto.randomUUID();
+    sessionStorage.setItem(key, id);
+  }
+  return id;
+}
+
+export default function App() {
+  const [items, setItems] = useState<Item[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [, redraw] = useState(0);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  // Built once. The session and the processor point at each other, so they are made together.
+  const [{session, processor}] = useState(() => {
+    const created = new AgentSession(sessionId(), {
+      onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
+      onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
+      onBusy: setBusy,
+      onA2ui: async (message) => {
+        await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
+      },
+    });
+    const made: Processor = createProcessor((action) => {
+      // Lock the form the moment it is answered, before the server replies, so it cannot be sent twice.
+      setAnswered((ids) => new Set(ids).add(action.surfaceId));
+      void created.sendAction(action);
+    });
+    return {session: created, processor: made};
+  });
+
+  useEffect(() => {
+    const current = processor;
+    const known = new Set<string>();
+    const sync = () => {
+      const fresh = [...current.model.surfacesMap.keys()].filter((id) => !known.has(id));
+      fresh.forEach((id) => known.add(id));
+      if (fresh.length) setItems((list) => [...list, ...fresh.map((id) => ({kind: 'surface' as const, id}))]);
+      redraw((n) => n + 1);
+    };
+    const created = current.onSurfaceCreated(sync);
+    const deleted = current.onSurfaceDeleted(sync);
+    return () => {
+      created.unsubscribe();
+      deleted.unsubscribe();
+    };
+  }, [processor]);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({block: 'end'});
+  }, [items]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text || busy) return;
+    setDraft('');
+    setItems((list) => [...list, {kind: 'user', text}]);
+    void session.sendText(text);
+  };
+
+  return (
+    <main className="chat">
+      <h1>ask-ui</h1>
+      <div className="transcript" aria-live="polite">
+        {items.map((item, index) => {
+          if (item.kind === 'surface') {
+            const surface = processor.model.surfacesMap.get(item.id);
+            return surface ? (
+              <SurfaceFrame answered={answered.has(item.id)} key={`s-${item.id}`}>
+                <A2uiSurface surface={surface} />
+              </SurfaceFrame>
+            ) : null;
+          }
+          if (item.kind === 'agent') {
+            return (
+              <div className="bubble agent markdown" key={index}>
+                <Markdown text={item.text} />
+              </div>
+            );
+          }
+          return (
+            <p className={`bubble ${item.kind}`} key={index}>
+              {item.text}
+            </p>
+          );
+        })}
+        <div ref={bottom} />
+      </div>
+      <form className="composer" onSubmit={submit}>
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="Ask something, for example: give me the customer details"
+          aria-label="Message"
+        />
+        <button type="submit" disabled={busy || !draft.trim()}>
+          {busy ? '…' : 'Send'}
+        </button>
+      </form>
+    </main>
+  );
+}
