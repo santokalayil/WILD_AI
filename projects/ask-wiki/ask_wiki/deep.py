@@ -1,7 +1,9 @@
 """LangChain Deep Agents adapter. Any model that LiteLLM supports."""
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 # Set before LiteLLM is imported: no automatic loading of local secret files,
 # and no download of its price list.
@@ -104,15 +106,21 @@ class DeepAgentsWikiAgent(WikiAgent):
         self.model = _litellm(model) if isinstance(model, str) else model
         self.last_messages: list = []  # for debugging the last question
 
-    def _run_config(self) -> dict:
-        """Labels for tracing. Only used when LangSmith tracing is switched on."""
+    def _run_config(self, metadata: Mapping[str, Any] | None = None) -> dict:
+        """Labels for tracing. Only used when LangSmith tracing is switched on.
+        Caller metadata is added to ours, and wins on a clash. LangChain copies
+        it onto every child run."""
         return {
             "run_name": "ask-wiki",
             "tags": ["ask-wiki", "deepagents"],
-            "metadata": {"wiki": self.wiki_dir.parent.name, "max_turns": self.max_turns},
+            "metadata": {
+                "wiki": self.wiki_dir.parent.name,
+                "max_turns": self.max_turns,
+                **(metadata or {}),
+            },
         }
 
-    async def ask(self, question: str) -> Answer:
+    async def ask(self, question: str, metadata: Mapping[str, Any] | None = None) -> Answer:
         guard = ReadOnlyTools()
         agent = create_deep_agent(
             model=self.model,
@@ -126,7 +134,7 @@ class DeepAgentsWikiAgent(WikiAgent):
         try:
             state = await agent.ainvoke(
                 {"messages": [{"role": "user", "content": question}]},
-                config=self._run_config(),
+                config=self._run_config(metadata),
             )
         except ModelCallLimitExceededError as error:
             raise RuntimeError("No answer. Try a higher max_turns.") from error

@@ -1,0 +1,116 @@
+"""The ask_user tool: pauses the real graph with a form, then continues with the answer."""
+
+import asyncio
+import json
+
+import pytest
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+from langgraph.errors import GraphInterrupt  # noqa: F401  (documented behaviour: the run pauses)
+from langgraph.types import Command
+from pydantic import ValidationError
+
+from ask_agent.context import SanContext
+from ask_agent.forms import form_problems
+from ask_agent.port import A2uiEvent
+from ask_agent.san_agent import SYSTEM_PROMPT, build_agent
+
+
+class ScriptedModel(GenericFakeChatModel):
+    offered: list = []
+
+    def bind_tools(self, tools, **kwargs):
+        self.offered.append(sorted(getattr(t, "name", None) or t["name"] for t in tools))
+        return self
+
+
+ASK = AIMessage(
+    content="",
+    tool_calls=[
+        {
+            "name": "ask_user",
+            "args": {
+                "title": "Which customer?",
+                "fields": [{"name": "customer_name", "label": "Customer name", "placeholder": "Enter a name"}],
+            },
+            "id": "ask1",
+        }
+    ],
+)
+CONFIG = {"configurable": {"thread_id": "t1"}, "recursion_limit": 10}
+
+
+def setup(*replies):
+    model = ScriptedModel(messages=iter(replies), offered=[])
+    return build_agent(model), model
+
+
+def start(agent):
+    messages = {"messages": [{"role": "user", "content": "customer details"}]}
+    return asyncio.run(agent.ainvoke(messages, config=CONFIG, context=SanContext(user_name="x")))
+
+
+def resume(agent, value):
+    return asyncio.run(agent.ainvoke(Command(resume=value), config=CONFIG, context=SanContext(user_name="x")))
+
+
+def test_the_model_is_offered_ask_user_and_told_to_use_it():
+    agent, model = setup(AIMessage(content="hi"))
+    start(agent)
+    assert "ask_user" in model.offered[0]
+    assert "ask_user" in SYSTEM_PROMPT and "Do not write forms yourself" in SYSTEM_PROMPT
+
+
+def test_calling_the_tool_pauses_the_run_with_a_form_for_the_page():
+    agent, _ = setup(ASK)
+    result = start(agent)
+    (pause,) = result["__interrupt__"]
+    (message,) = pause.value["a2ui"]
+    assert "createSurface" in message
+    assert form_problems([A2uiEvent(message)]) == []  # the button passes the field
+
+
+def test_the_pause_describes_the_expected_answer():
+    agent, _ = setup(ASK)
+    (pause,) = start(agent)["__interrupt__"]
+    schema = pause.response_schema
+    assert schema["required"] == ["customer_name"]
+    assert schema["properties"]["customer_name"]["minLength"] == 1
+    assert schema["additionalProperties"] is False
+
+
+def test_the_answer_goes_back_to_the_model_as_the_tool_result():
+    agent, _ = setup(ASK, AIMessage(content="Thanks."))
+    start(agent)
+    result = resume(agent, {"customer_name": "sajan"})
+    tool_message = next(m for m in result["messages"] if m.type == "tool" and m.name == "ask_user")
+    assert json.loads(tool_message.content) == {"customer_name": "sajan"}
+    assert result["messages"][-1].text == "Thanks."
+
+
+def test_the_answer_is_trimmed():
+    agent, _ = setup(ASK, AIMessage(content="ok"))
+    start(agent)
+    result = resume(agent, {"customer_name": "  sajan  "})
+    tool_message = next(m for m in result["messages"] if m.type == "tool" and m.name == "ask_user")
+    assert json.loads(tool_message.content) == {"customer_name": "sajan"}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"customer_name": ""}, {"customer_name": "   "}, {"other": "x"}, {"customer_name": "x", "extra": "y"}, {"customer_name": 5}],
+)
+def test_a_bad_answer_is_rejected_and_the_same_form_can_be_answered_again(bad):
+    agent, _ = setup(ASK, AIMessage(content="done"))
+    start(agent)
+    with pytest.raises(ValidationError):
+        resume(agent, bad)
+    result = resume(agent, {"customer_name": "sajan"})  # still waiting for an answer
+    assert result["messages"][-1].text == "done"
+
+
+def test_an_empty_resume_is_ignored_and_the_run_keeps_waiting():
+    agent, _ = setup(ASK, AIMessage(content="done"))
+    start(agent)
+    assert "__interrupt__" in resume(agent, {})
+    assert resume(agent, {"customer_name": "sajan"})["messages"][-1].text == "done"

@@ -1,8 +1,10 @@
 """The port: what any wiki agent must offer, whichever engine runs it."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 SYSTEM_PROMPT = """You answer questions from a wiki of markdown files.
 Start with index.md, then read the pages that matter. Answer only from pages
@@ -27,5 +29,8 @@ class WikiAgent(ABC):
         self.max_turns = max_turns
 
     @abstractmethod
-    async def ask(self, question: str) -> Answer:
-        """Answer one question. Nothing is remembered between calls."""
+    async def ask(self, question: str, metadata: Mapping[str, Any] | None = None) -> Answer:
+        """Answer one question. Nothing is remembered between calls.
+
+        `metadata` holds labels for tracing, such as a thread_id. Adapters that
+        are not traced ignore it. Never put secrets or personal data in it."""

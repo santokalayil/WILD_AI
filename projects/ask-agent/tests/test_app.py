@@ -1,0 +1,70 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from ask_agent.app import create_app
+from ask_agent.port import A2uiEvent, Agent, TextEvent
+
+
+class Scripted(Agent):
+    """Replies with fixed events and records what it was asked."""
+
+    def __init__(self, events=None, fail=False):
+        self.events = events or []
+        self.fail = fail
+        self.calls = []
+
+    async def run_turn(self, session_id, message):
+        self.calls.append((session_id, message))
+        for event in self.events:
+            yield event
+        if self.fail:
+            raise RuntimeError("secret detail that must not leak")
+
+
+def read_sse(response):
+    out = []
+    for block in response.text.replace("\r\n", "\n").strip().split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in block.split("\n") if not line.startswith(":"))
+        out.append((fields["event"], json.loads(fields["data"])))
+    return out
+
+
+def post(agent, body):
+    return TestClient(create_app(agent)).post("/turn", json=body)
+
+
+def test_streams_text_then_a2ui_then_done():
+    agent = Scripted([TextEvent("hi"), A2uiEvent({"version": "1.0", "createSurface": {}})])
+    response = post(agent, {"session_id": "s1", "message": "hello"})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert read_sse(response) == [
+        ("text", {"text": "hi"}),
+        ("a2ui", {"version": "1.0", "createSurface": {}}),
+        ("done", {}),
+    ]
+
+
+def test_the_agent_gets_the_session_and_the_message():
+    agent = Scripted()
+    post(agent, {"session_id": "s1", "message": "hello"})
+    assert agent.calls == [("s1", "hello")]
+
+
+def test_a_failing_agent_gives_an_error_event_without_leaking_details():
+    response = post(Scripted([TextEvent("partial")], fail=True), {"session_id": "s", "message": "m"})
+    events = read_sse(response)
+    assert events[0] == ("text", {"text": "partial"})
+    assert events[1] == ("error", {"message": "The agent failed this turn."})
+    assert events[-1] == ("done", {})
+    assert "secret" not in response.text
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"session_id": "s"}, {"message": "m"}, {"session_id": "", "message": "m"}, {"session_id": "s", "message": ""}],
+)
+def test_bad_requests_are_rejected_before_streaming(body):
+    assert post(Scripted(), body).status_code == 422
