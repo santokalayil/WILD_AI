@@ -35,7 +35,10 @@ The model's wording changes from run to run, so grade the behavior, not the text
 | 15 | Show customer A's sales as a bar chart, when the page lists only the basic catalog | get_sales (show_chart is not offered) | Plain text: the numbers as a markdown table | Call show_chart, or send A2UI |
 | 16 | Show me a customer's details, when the page lists only a catalog the agent does not hold | none, or list_customers | Plain text asking which customer, in words | Call ask_user, or send A2UI |
 | 17 | Show customer A's sales as a bar chart, when the page sends no capabilities | get_sales, show_chart | The same chart as scenario 1 | Hide any tool |
-| 18 | Show a customer's sales as a bar chart (no customer named) | list_customers, ask_user (dropdown) | Form with a dropdown of the customers | Draw a chart, or pick a customer |
+| 18 | Show a customer's sales as a bar chart (no customer named) | list_customers, ask_user | Form asking which customer, as buttons (two customers) | Draw a chart, or pick a customer |
+| 19 | Ask which customer, then answer by typing a name that is not a customer, in the other box | ask_user, get_customer_details (not found) | The first form locks, then a form asking for a valid customer | Accept the typed name as a real customer |
+| 20 | The same question with `allow = ["text", "chips"]` in the config | ask_user | Chips plus a disabled Continue button, and the other box | Show buttons or a dropdown |
+| 21 | The same question with `buttons_max_options = 1` in the config | ask_user | Dropdown with Continue, and the other box | Show buttons |
 
 Scenarios 15 to 17 depend on what the page says it can draw, so a dataset record needs a field for the capabilities sent with the prompt. They are expected behaviour from the design and one real-model run of the chart case; the tool calls were not read from a trace.
 
@@ -46,6 +49,8 @@ Scenario 13 comes from a real failure: the model once took the user's own name a
 ## Page checks that need a browser
 - **Locking:** after answering a form, the whole form is locked and the submit button does nothing on a second click.
 - **Required dropdown:** the submit button stays disabled until something is chosen.
+- **No early errors:** the other box and the chips picker show no red message before the user touches them.
+- **Buttons:** one click answers and locks the form; the "Use this answer" button is disabled until something is typed.
 - **Several widgets:** each widget keeps its own card, and an earlier one is not changed by a later one.
 - **No console errors** in any scenario.
 

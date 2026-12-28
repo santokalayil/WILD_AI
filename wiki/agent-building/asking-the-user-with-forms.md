@@ -46,8 +46,8 @@ We use fix 3 for questions and keep fix 2 for UI the model still writes freely.
 ## Alternative
 LangChain's human-in-the-loop middleware gives a ready-made decision set for tool calls: approve, edit, reject, or respond, the last meant for ask-user style tools. It fits approving a tool call better than collecting a free-form value, which is why we used `interrupt` directly.
 
-## Dropdown fields
-A field can carry a list of options. The form builder then writes a dropdown instead of a text box, and the answer is checked against the options before the model sees it, so an answer that is not on the list is rejected and the same form can be answered again. The prompt tells the model to pass options only when it knows every valid value, for example from a lookup tool. The basic A2UI catalog has no dropdown, so such a form names the page's own catalog. See [Building Your Own A2UI Widgets](own-a2ui-widgets.md) and [Asking with Choices](asking-with-choices-and-capabilities.md).
+## Choice fields
+A field can carry a list of options. Code then draws buttons, a dropdown or chips instead of a text box (the rules are in [Asking with Choices](asking-with-choices-and-capabilities.md)). With no "other" box, the answer is checked against the options before the model sees it, so an answer that is not on the list is rejected and the same form can be answered again; with an other box, a typed answer is accepted. The prompt tells the model to pass options only when it knows every valid value, for example from a lookup tool. The basic A2UI catalog has no dropdown, so such a form names the page's own catalog. See [Building Your Own A2UI Widgets](own-a2ui-widgets.md) and [Asking with Choices](asking-with-choices-and-capabilities.md).
 
 ## Making the model ask instead of guessing
 With a table tool available, "Give me the customer details" (no customer named) often got the customers table instead of a question: 3 tables, 1 dropdown form and 1 other widget in 5 fresh sessions. Two plain rules in the form part of the system prompt changed that, and neither names a customer or a tool of ours:

@@ -1,11 +1,11 @@
 # Asking with Choices: Who Decides the Widget
 
 > Sources: Claude Agent SDK documentation on clarifying questions, collected 2026-12-28; A2UI v1.0 basic catalog guide, collected 2026-12-28; A2UI v1.0 protocol specification, collected 2026-12-25; the installed A2UI page library and Python SDK, read 2026-12-28
-> Raw: [Claude Agent SDK clarifying questions (excerpt)](../../raw/agent-building/claude-agent-sdk-ask-user-question.md); [A2UI basic catalog guide (excerpt)](../../raw/agent-building/a2ui-basic-catalog-guide-excerpt.md); [A2UI protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI SDK source (inline catalogs)](../../raw/agent-building/a2ui-sdk-inline-catalog-source.md)
+> Raw: [Claude Agent SDK clarifying questions (excerpt)](../../raw/agent-building/claude-agent-sdk-ask-user-question.md); [A2UI basic catalog guide (excerpt)](../../raw/agent-building/a2ui-basic-catalog-guide-excerpt.md); [A2UI protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI SDK source (inline catalogs)](../../raw/agent-building/a2ui-sdk-inline-catalog-source.md); [Slim catalog spike: our own run output](../../raw/agent-building/slim-catalog-spike-results.md)
 > Updated: 2026-12-28
 
 ## Overview
-When an agent asks the user to pick one value (a customer, a format), two questions come up: who decides how the pick is drawn, the model or the code, and how the agent learns what the page can draw. This article records what Claude's own question tool and the A2UI spec do, what we chose, and which parts are decided but not built yet.
+When an agent asks the user to pick one value (a customer, a format), two questions come up: who decides how the pick is drawn, the model or the code, and how the agent learns what the page can draw. This article records what Claude's own question tool and the A2UI spec do, what we chose, and how the choice is now built.
 
 ## How Claude's own question tool does it
 The model writes the questions. Each has a question text, a short header, a list of options and a flag for picking several. Your app decides how to display them and returns the chosen label as the answer. The documented limits are 1-4 questions per call with 2-4 options each, and the docs say Claude generates the questions and options. Because the predefined options will not always cover what users want, the docs tell the app to add an extra "Other" choice that accepts typed text, and to use that text as the answer value.
@@ -19,7 +19,12 @@ The basic catalog's `ChoicePicker` has two display styles. The default is a list
 - **Every choice gets an "Other" box**, as in Claude's tool, so a wrong or incomplete option list never traps the user.
 - **An optional style hint from the model** is accepted but checked by code, with the automatic rule as the default.
 
-Status: the dropdown is built (an option list becomes a `Select`, and the answer is checked against the options). The page also sends its catalog ids each turn and the agent hides what the page cannot draw: a dropdown becomes a text box, and charts or tables become plain text. The automatic buttons, the chips fallback, the "Other" box and the configuration file are decided but not built.
+## What is built
+The model gives a field and, when it knows them, the valid options. Code picks the widget, in this order: no options is a text box; buttons when the form has one field, at most 3 options and every label at most 24 characters (each button sends its own value, so there is no submit button); then a dropdown if the page can draw one; then chips (the basic `ChoicePicker` in its chips style); then a text box. A widget is used only if the page can draw it and `widgets.toml` allows it; the file also holds the two button thresholds, `allow_other` and an `allow` list that can switch widgets off. The same set hides the chart, table and stats tools and shapes the system prompt.
+
+A one-field choice also gets an "other" box with its own "Use this answer" button. With it on, a typed answer is not checked against the options (a wrong list never traps the user); with `allow_other` off the answer must be an option. Two fields share one submit button, so there are no buttons and no other box in a form with two fields.
+
+Checked in a real browser with the real model: buttons, an answer typed in the other box, chips and a dropdown all drew and answered, with no console errors. The model took a typed name that was not a customer and showed a second form asking for a valid one. One cosmetic lesson: a required check on the other box or on the chips picker shows a red message before the user has touched anything, so those two have no check and their buttons stay disabled instead. The optional style hint from the model is accepted by the design but not built.
 
 ## Do not assume the page's catalog
 Our agent currently writes catalog ids into every message (the basic one as the surface default, ours on each of our components). That is an assumption, and the spec has a better way. The renderer sends its capabilities with each turn: `supportedCatalogIds` (required, ordered by renderer preference) and optionally `inlineCatalogs`, full catalog definitions the renderer provides itself. Capabilities carried per message are scoped to that turn, and omitting them withdraws A2UI for that turn. The agent declares whether it accepts inline catalogs.
