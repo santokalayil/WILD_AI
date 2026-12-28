@@ -3,17 +3,18 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {describe, expect, it} from 'vitest';
 
 import {ChartView} from './ChartView';
-import {appCatalog, basicCatalog, CHART_CATALOG_ID} from './catalog';
+import {askCatalog, basicCatalog, ASK_CATALOG_ID} from './catalog';
 
 const chartMessage = (extra: Record<string, unknown> = {}) => ({
   version: '1.0' as const,
   createSurface: {
     surfaceId: 'chart-1',
-    catalogId: CHART_CATALOG_ID,
+    catalogId: basicCatalog.id,
     components: [
       {id: 'root', component: 'Card', child: 'chart'},
       {
         id: 'chart',
+        '@catalogId': ASK_CATALOG_ID,
         component: 'Chart',
         title: 'Sales by month',
         chartType: 'bar',
@@ -30,16 +31,16 @@ const chartMessage = (extra: Record<string, unknown> = {}) => ({
 });
 
 async function process(message: object) {
-  const processor = new MessageProcessor([basicCatalog, appCatalog]);
+  const processor = new MessageProcessor([basicCatalog, askCatalog]);
   await processor.processMessagesAsync([message] as never);
   return processor;
 }
 
 describe('page catalog', () => {
-  it('has the Chart next to the basic components', () => {
-    expect(appCatalog.components.has('Chart')).toBe(true);
-    expect(appCatalog.components.has('Card')).toBe(true);
-    expect(appCatalog.id).toBe(CHART_CATALOG_ID);
+  it('has the Chart and none of the basic components', () => {
+    expect(askCatalog.components.has('Chart')).toBe(true);
+    expect(askCatalog.components.has('Card')).toBe(false);
+    expect(askCatalog.id).toBe(ASK_CATALOG_ID);
   });
 
   it('accepts a chart message and keeps the surface', async () => {
@@ -48,7 +49,7 @@ describe('page catalog', () => {
   });
 
   it('still accepts a surface that uses only the basic catalog', async () => {
-    const processor = new MessageProcessor([basicCatalog, appCatalog]);
+    const processor = new MessageProcessor([basicCatalog, askCatalog]);
     await processor.processMessagesAsync([
       {
         version: '1.0',

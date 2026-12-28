@@ -12,22 +12,30 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from ask_agent import atoui
 from ask_agent.ask_chart import show_chart
+from ask_agent.ask_widgets import show_stats, show_table
 from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
+from ask_agent.capabilities import catalog_names, supported_catalog_ids
 from ask_agent.context import SanContext
+from ask_agent.end_turn import EndAfterWidgets
 from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
+from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
-from ask_agent.tools import agent_name, get_customer_details, get_sales, user_name
-from ask_agent.turnlog import describe_a2ui, describe_event_text, describe_request
+from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
+from ask_agent.widgets import WidgetConfig, load_widget_config
+from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request, describe_usage
 
 log = get_logger(__name__)
 
 FILL_IN = "Please fill in every field of the form above, then click again."
+# The notebook's cap was 10, which allowed three tool rounds and the answer. A round now costs three graph steps (the
+# early-end middleware's, the model's and the tools'), and a turn needs four more at its start and end, so 20 allows
+# five rounds and the answer. It is a safety cap against a runaway loop, not a budget.
+RECURSION_LIMIT = 20
 MAX_ATTEMPTS = 2  # the first try, and one retry after telling the model what was wrong
 
 
@@ -42,25 +50,18 @@ def charts_of_this_turn(messages: list[AnyMessage]) -> list[dict]:
     return found
 
 
+def reply_text(messages: list[AnyMessage]) -> str:
+    """What the model said this turn. When the turn ended right after the widgets were drawn, the last message
+    is a tool result, so the sentence is the one the model wrote together with the widget call."""
+    last = messages[-1]
+    if last.type != "tool":
+        return last.text
+    return next((m.text for m in reversed(messages) if m.type == "ai"), "")
+
+
 class SanDeepAgentState(DeepAgentState): ...
 
 
-SYSTEM_PROMPT = (
-    """You are SanAI, a helpful assistant.
-
-When a tool needs a value you don't have, first try to get it with another tool.
-If no tool can supply it, ask the user.
-Never use placeholders or guess missing parameters in tool calls.
-If you are unsure what the user means, ask before acting.
-
-To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.
-Its result is the user's answer as JSON. A user message that is JSON with an 'action' key is also an answer to a form.
-To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.
-For any other UI you write, every surface is new: always use surface("new-unique-id") and never use update=true.
-
-"""
-    + atoui.gen.create_processor(atoui.caps).prompt_snippet
-)
 system_message = SystemMessage(content=SYSTEM_PROMPT)
 
 
@@ -71,8 +72,19 @@ def build_agent(model: BaseChatModel, checkpointer=None):
         system_prompt=system_message,
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
-        middleware=[],
-        tools=[agent_name, user_name, get_customer_details, get_sales, ask_user, show_chart],
+        middleware=[PageSupport(), EndAfterWidgets()],
+        tools=[
+            agent_name,
+            user_name,
+            get_customer_details,
+            get_sales,
+            get_sales_summary,
+            list_customers,
+            ask_user,
+            show_chart,
+            show_table,
+            show_stats,
+        ],
         context_schema=SanContext,
     )
 
@@ -85,22 +97,26 @@ def build_default_agent():
 class SanAgent(Agent):
     """Plugs the Deep Agent graph into the `Agent` port, one `run_turn` per user turn."""
 
-    def __init__(self, graph, user_name: str, user_id: str = "demo-user") -> None:
+    def __init__(self, graph, user_name: str, user_id: str = "demo-user", widgets: WidgetConfig | None = None) -> None:
         self.graph = graph
+        self.widgets = widgets or load_widget_config()  # which widgets may be used; read once at start
         self.user_name = user_name
         self.user_id = user_id  # for traces only. It must be an id, never the name.
 
-    def _config(self, session_id: str) -> dict:
+    def _config(self, session_id: str, catalogs: list[str] | None = None) -> dict:
         # Same fields as the notebook's tracing_config. The session id is the thread id, so
         # the checkpointer keeps one conversation per session.
+        metadata = {  # for tracing only
+            "user_id": self.user_id,
+            "thread_id": session_id,  # groups turns into a thread in LangSmith
+        }
+        if catalogs is not None:  # what the client said it can draw this turn
+            metadata["a2ui_catalogs"] = catalogs
         return {
             "run_name": "ask-agent turn",
-            "metadata": {  # for tracing only
-                "user_id": self.user_id,
-                "thread_id": session_id,  # groups turns into a thread in LangSmith
-            },
+            "metadata": metadata,
             "max_concurrency": 4,
-            "recursion_limit": 10,
+            "recursion_limit": RECURSION_LIMIT,
             "configurable": {"thread_id": session_id},
             "run_id": uuid.uuid7(),  # new for every run, or only the first one is recorded
         }
@@ -110,8 +126,12 @@ class SanAgent(Agent):
         state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
         return bool(state.interrupts)
 
-    async def run_turn(self, session_id: str, message: str) -> AsyncIterator[Event]:
-        log.info("turn in  session=%s %s", session_id, describe_request(message))
+    async def run_turn(
+        self, session_id: str, message: str, renderer_capabilities: dict | None = None
+    ) -> AsyncIterator[Event]:
+        ids = supported_catalog_ids(renderer_capabilities)
+        catalogs = None if ids is None else catalog_names(ids)
+        log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), describe_request(message))
         graph_input: dict | Command = {"messages": [{"role": "user", "content": message}]}
         if await self._waiting(session_id):
             action = parse_action(message)
@@ -131,12 +151,13 @@ class SanAgent(Agent):
             try:
                 result = await self.graph.ainvoke(
                     graph_input,
-                    config=self._config(session_id),
-                    context=SanContext(user_name=self.user_name),
+                    config=self._config(session_id, catalogs),
+                    context=SanContext(user_name=self.user_name, catalogs=catalogs, widgets=self.widgets),
                 )
             except ValidationError:  # the answer did not fit; nothing was saved, the form is still open
                 yield self._said(session_id, FILL_IN)
                 return
+            log.info("turn usage session=%s %s", session_id, describe_usage(result["messages"]))
             if result.get("__interrupt__"):  # the run paused on ask_user: the form was built in code
                 for pause in result["__interrupt__"]:
                     for form in pause.value["a2ui"]:
@@ -144,7 +165,7 @@ class SanAgent(Agent):
                 return
             charts += charts_of_this_turn(result["messages"])
             try:
-                events = split_reply(result["messages"][-1].text)
+                events = split_reply(reply_text(result["messages"]))
                 problems = form_problems(events)
             except A2uiError as exc:  # the text is not valid A2UI
                 events, problems = [], [str(exc)]

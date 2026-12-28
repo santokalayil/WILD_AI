@@ -1,10 +1,12 @@
 """The agent server: one endpoint that streams a turn as server-sent events."""
 
 from collections.abc import AsyncIterator
+from typing import Any
 
+from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
 from fastapi import FastAPI
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ask_agent.logger import get_logger
 from ask_agent.port import Agent, Event, TextEvent
@@ -17,6 +19,14 @@ class Turn(BaseModel):
 
     session_id: str = Field(min_length=1)
     message: str = Field(min_length=1)
+    renderer_capabilities: dict[str, Any] | None = None  # what the client can draw this turn
+
+    @field_validator("renderer_capabilities")
+    @classmethod
+    def _is_a_capabilities_object(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is not None:
+            A2uiRendererCapabilities.model_validate(value)  # raises, so the client gets a 422
+        return value
 
 
 def _sse(event: Event) -> ServerSentEvent:
@@ -31,7 +41,9 @@ def create_app(agent: Agent) -> FastAPI:
     @app.post("/turn", response_class=EventSourceResponse)
     async def turn(body: Turn) -> AsyncIterator[ServerSentEvent]:
         try:
-            async for event in agent.run_turn(body.session_id, body.message):
+            async for event in agent.run_turn(
+                body.session_id, body.message, renderer_capabilities=body.renderer_capabilities
+            ):
                 yield _sse(event)
         except Exception:
             log.exception("turn failed (session %s)", body.session_id)

@@ -1,8 +1,8 @@
 # The ask-* Stack: Decisions and Reasons
 
 > Sources: this repo's [ask-wiki](../../projects/ask-wiki/README.md), [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md) projects; A2UI v1.0 protocol specification, collected 2026-12-25
-> Raw: [A2UI protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI community renderers](../../raw/agent-building/a2ui-community-renderers.md)
-> Updated: 2026-12-25
+> Raw: [A2UI protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI community renderers](../../raw/agent-building/a2ui-community-renderers.md); [ask-agent cost and prompt caching](../../raw/agent-building/ask-agent-cost-and-prompt-caching.md)
+> Updated: 2026-12-29
 
 ## Overview
 Three small projects in this workspace fit together: ask-wiki answers questions from a wiki, ask-agent runs a Deep Agent as a server, and ask-ui is a chat page that can draw the agent's forms. This article records what was chosen and why, so the choices are not re-argued.
@@ -16,6 +16,12 @@ Three small projects in this workspace fit together: ask-wiki answers questions 
 | Build for the web first, with the official React renderer | It is a web renderer, so it does not run in React Native yet. The only listed community React Native renderer lists v0.8, not v1.0. See [A2UI Versions and Renderers](a2ui-versions-and-renderers.md) before planning an app. |
 | One FastAPI server serves the built page and the API in production; Vite's dev server forwards `/api` while developing | One process to run and no cross-origin set-up. |
 | Keep the agent's parts under the same names as the scratch notebook (`llm`, `context`, `tools`, `atoui`) | The author can compare the notebook and the project line by line while learning. |
+| Build the few extra widgets ourselves (chart, table, stat card, dropdown) on our own catalog, and do not adopt CopilotKit's runtime and catalog now | Its catalog needs its provider and a TypeScript runtime in front of the Python agent, and it is experimental. See [Evaluating CopilotKit's Generative UI](copilotkit-generative-ui-evaluation.md) and [Building Your Own A2UI Widgets](own-a2ui-widgets.md). |
+| The model says what to ask (field, options); code decides how to draw it | Predictable, testable and free, and the model cannot wire it wrong. See [Asking with Choices](asking-with-choices-and-capabilities.md). |
+| The agent must not assume the page's catalog: the page sends its capabilities each turn, and a configuration file says what is allowed (built: the page sends its capabilities, the agent narrows its tools and prompt to them, and `widgets.toml` says what is allowed) | The agent should work with any client, and fall back when a widget is not supported. See [Asking with Choices](asking-with-choices-and-capabilities.md). |
+| The model says what to ask and code picks the widget: buttons for a few short options in a one-field form, else a dropdown, else chips, else a text box, with an "other" box on a one-field choice; the model's optional style hint is ignored unless the config turns it on | Predictable, testable and free, and a model that writes widgets itself can wire them wrong. When the model could suggest a style it often picked a dropdown for two short options. The thresholds and the allowed widgets live in a config file. See [Asking with Choices](asking-with-choices-and-capabilities.md). |
+| Use a slim custom catalog (only our own components) held by the agent as a file, and have the page advertise catalog ids only, instead of sending the whole catalog inline each turn (built and checked in a browser; the page sends its ids every turn) | Sent inline, the full catalog was rejected by the SDK, doubled the prompt and was about 61 KB per turn; the A2UI guides describe the slim catalog plus ids as the production route. See [A2UI Custom Catalogs in Practice](a2ui-slim-catalogs-and-capabilities.md) |
+| Keep the start of every model request small and identical: send the A2UI writing guide only when the config asks for it, and end the turn once a widget is drawn. Deep Agents' unused tools stay visible | The provider caches the start at a tenth of the price, yet every call still re-reads it, so cost follows its size and the number of calls. The same five turns went from $0.001295 to $0.000635. Hiding the unused tools saved little and made the model stop asking which customer was meant. See [ask-agent Cost](ask-agent-cost-and-prompt-caching.md). |
 | Hard-code a demo user name and id in the server until sign-in provides them | There is no login yet; the id must stay opaque and out of trace labels' name field. |
 
 ## Operational notes
@@ -27,5 +33,8 @@ Three small projects in this workspace fit together: ask-wiki answers questions 
 ## See Also
 - [A2UI Versions and Renderers](a2ui-versions-and-renderers.md)
 - [A2UI: Showing UI from an Agent](a2ui-for-agents.md)
+- [Building Your Own A2UI Widgets](own-a2ui-widgets.md)
+- [Evaluating CopilotKit's Generative UI](copilotkit-generative-ui-evaluation.md)
+- [Asking with Choices](asking-with-choices-and-capabilities.md)
 - [Asking the User with Forms](asking-the-user-with-forms.md)
 - [LangSmith Ids and Metadata](langsmith-ids-and-metadata.md)

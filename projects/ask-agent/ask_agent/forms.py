@@ -10,7 +10,7 @@ from typing import Any
 from ask_agent.port import A2uiEvent, Event
 
 # Components that hold a value the user enters.
-_INPUTS = {"TextField", "CheckBox", "ChoicePicker", "Slider", "DateTimeInput"}
+_INPUTS = {"TextField", "CheckBox", "ChoicePicker", "Select", "Slider", "DateTimeInput"}
 
 
 class FormRejected(Exception):

@@ -14,6 +14,10 @@ from ask_agent.context import SanContext
 from ask_agent.forms import form_problems
 from ask_agent.port import A2uiEvent
 from ask_agent.san_agent import SYSTEM_PROMPT, build_agent
+from ask_agent.widgets import WidgetConfig
+
+# Two options would be buttons with an 'other' box by default. These tests want the strict dropdown.
+STRICT_DROPDOWN = WidgetConfig(allow=["text", "dropdown"], allow_other=False)
 
 
 class ScriptedModel(GenericFakeChatModel):
@@ -45,13 +49,14 @@ def setup(*replies):
     return build_agent(model), model
 
 
-def start(agent):
+def start(agent, widgets=None):
     messages = {"messages": [{"role": "user", "content": "customer details"}]}
-    return asyncio.run(agent.ainvoke(messages, config=CONFIG, context=SanContext(user_name="x")))
+    return asyncio.run(agent.ainvoke(messages, config=CONFIG, context=SanContext(user_name="x", widgets=widgets)))
 
 
-def resume(agent, value):
-    return asyncio.run(agent.ainvoke(Command(resume=value), config=CONFIG, context=SanContext(user_name="x")))
+def resume(agent, value, widgets=None):
+    context = SanContext(user_name="x", widgets=widgets)
+    return asyncio.run(agent.ainvoke(Command(resume=value), config=CONFIG, context=context))
 
 
 def test_the_model_is_offered_ask_user_and_told_to_use_it():
@@ -114,3 +119,53 @@ def test_an_empty_resume_is_ignored_and_the_run_keeps_waiting():
     start(agent)
     assert "__interrupt__" in resume(agent, {})
     assert resume(agent, {"customer_name": "sajan"})["messages"][-1].text == "done"
+
+
+ASK_PICK = AIMessage(
+    content="",
+    tool_calls=[
+        {
+            "name": "ask_user",
+            "args": {
+                "title": "Which customer?",
+                "fields": [{"name": "customer_name", "label": "Customer", "options": ["Sajan", "kunjumon"]}],
+            },
+            "id": "ask2",
+        }
+    ],
+)
+
+
+def test_a_dropdown_form_reaches_the_page_as_a_select():
+    agent, _ = setup(ASK_PICK)
+    (pause,) = start(agent, STRICT_DROPDOWN)["__interrupt__"]
+    (message,) = pause.value["a2ui"]
+    components = {c["id"]: c for c in message["createSurface"]["components"]}
+    assert components["field_customer_name"]["component"] == "Select"
+    assert form_problems([A2uiEvent(message)]) == []
+
+
+def test_the_pause_lists_the_options_as_the_only_allowed_answers():
+    agent, _ = setup(ASK_PICK)
+    (pause,) = start(agent, STRICT_DROPDOWN)["__interrupt__"]
+    assert pause.response_schema["properties"]["customer_name"]["enum"] == ["Sajan", "kunjumon"]
+
+
+def test_a_chosen_option_goes_back_to_the_model():
+    agent, _ = setup(ASK_PICK, AIMessage(content="Thanks."))
+    start(agent)
+    result = resume(agent, {"customer_name": "kunjumon"})
+    tool_message = next(m for m in result["messages"] if m.type == "tool" and m.name == "ask_user")
+    assert json.loads(tool_message.content) == {"customer_name": "kunjumon"}
+
+
+def test_an_answer_that_is_not_one_of_the_options_is_rejected_and_the_form_can_be_answered_again():
+    agent, _ = setup(ASK_PICK, AIMessage(content="done"))
+    start(agent, STRICT_DROPDOWN)
+    with pytest.raises(ValidationError):
+        resume(agent, {"customer_name": "somebody else"}, STRICT_DROPDOWN)
+    assert resume(agent, {"customer_name": "Sajan"}, STRICT_DROPDOWN)["messages"][-1].text == "done"
+
+
+def test_the_model_is_told_to_give_options_when_it_knows_the_valid_values():
+    assert "options" in SYSTEM_PROMPT and "list_customers" in SYSTEM_PROMPT

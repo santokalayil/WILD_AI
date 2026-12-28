@@ -22,15 +22,17 @@ class Recorder(TurnRunner):
     def __init__(self, events=()):
         self.events = list(events)
         self.calls = []
+        self.capabilities = []
 
-    async def run_turn(self, session_id, message):
+    async def run_turn(self, session_id, message, renderer_capabilities=None):
         self.calls.append((session_id, message))
+        self.capabilities.append(renderer_capabilities)
         for event in self.events:
             yield event
 
 
 class Exploding(TurnRunner):
-    async def run_turn(self, session_id, message):
+    async def run_turn(self, session_id, message, renderer_capabilities=None):
         raise RuntimeError("boom: secret detail")
         yield  # pragma: no cover  (makes this an async generator)
 
@@ -104,3 +106,37 @@ def test_serves_the_built_frontend_after_the_api_routes(tmp_path):
 
 def test_without_a_frontend_build_the_root_is_not_found():
     assert TestClient(create_app(Recorder())).get("/").status_code == 404
+
+
+CAPS = {"1.0": {"supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]}}
+
+
+def test_the_capabilities_of_a_typed_turn_reach_the_runner():
+    runner = Recorder([TextEvent("ok")])
+    TestClient(create_app(runner)).post(
+        "/api/agent", json={"session_id": "s1", "text": "hi", "renderer_capabilities": CAPS}
+    )
+    assert runner.capabilities == [CAPS]
+
+
+def test_the_capabilities_of_a_click_reach_the_runner_too():
+    runner = Recorder([TextEvent("ok")])
+    TestClient(create_app(runner)).post(
+        "/api/agent", json={"session_id": "s1", "renderer_message": ACTION, "renderer_capabilities": CAPS}
+    )
+    assert runner.capabilities == [CAPS]
+
+
+def test_a_turn_without_capabilities_reaches_the_runner_as_none():
+    runner = Recorder([TextEvent("ok")])
+    TestClient(create_app(runner)).post("/api/agent", json={"session_id": "s1", "text": "hi"})
+    assert runner.capabilities == [None]
+
+
+def test_capabilities_of_the_wrong_shape_get_a_422_and_no_turn_runs():
+    runner = Recorder()
+    response = TestClient(create_app(runner)).post(
+        "/api/agent", json={"session_id": "s1", "text": "hi", "renderer_capabilities": {"1.0": {}}}
+    )
+    assert response.status_code == 422
+    assert runner.calls == []

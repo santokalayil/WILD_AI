@@ -14,6 +14,7 @@ from ask_agent.forms import FormRejected
 from ask_agent.port import A2uiEvent, Agent, TextEvent
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
+from ask_agent.widgets import WidgetConfig
 
 
 class ScriptedModel(GenericFakeChatModel):
@@ -74,9 +75,13 @@ def test_the_same_thread_remembers_the_earlier_turn_and_another_thread_does_not(
     assert [m.content for m in other["messages"] if m.type == "human"] == ["second"]
 
 
-def test_the_system_prompt_has_our_rules_and_the_a2ui_instructions():
-    assert "never use update=true" in SYSTEM_PROMPT
-    assert "<a2ui>" in SYSTEM_PROMPT
+def test_the_system_prompt_has_our_rules_and_the_a2ui_instructions_when_the_guide_is_on():
+    from ask_agent.page_support import system_prompt
+
+    text = system_prompt("all", WidgetConfig(a2ui_prompt="full"))
+    assert "never use update=true" in text
+    assert "<a2ui>" in text
+    assert "never use placeholders" in SYSTEM_PROMPT.lower() or "Never use placeholders" in SYSTEM_PROMPT  # our own rules are always there
 
 
 # --- SanAgent: the adapter that plugs the graph into the Agent port -------------------
@@ -93,9 +98,9 @@ root = Card(Column([field, submit]))
 </a2ui>"""
 
 
-def turn(agent, message, session="s1"):
+def turn(agent, message, session="s1", renderer_capabilities=None):
     async def go():
-        return [e async for e in agent.run_turn(session, message)]
+        return [e async for e in agent.run_turn(session, message, renderer_capabilities=renderer_capabilities)]
 
     return asyncio.run(go())
 
@@ -145,7 +150,7 @@ def test_the_session_id_is_the_thread_id_in_config_and_metadata():
     config = spy.calls[0][1]
     assert config["configurable"]["thread_id"] == "sess-7"
     assert config["metadata"]["thread_id"] == "sess-7"
-    assert config["recursion_limit"] == 10
+    assert config["recursion_limit"] == 20
 
 
 def test_every_turn_gets_its_own_run_id():
@@ -160,7 +165,7 @@ def test_every_turn_gets_its_own_run_id():
 def test_the_user_name_goes_into_the_context():
     spy = SpyGraph()
     turn(SanAgent(spy, user_name="Pat Example"), "hi")
-    assert spy.calls[0][2] == SanContext(user_name="Pat Example")
+    assert spy.calls[0][2].user_name == "Pat Example"
 
 
 def test_the_same_session_remembers_across_turns_through_run_turn():
@@ -379,7 +384,8 @@ def test_the_agent_is_offered_the_sales_and_chart_tools():
 
 
 def test_a_chart_the_model_asked_for_reaches_the_page_after_its_text():
-    agent = scripted_agent(call("get_sales", customer_name="Sajan"), chart_call(), AIMessage(content="Here are Sajan's sales."))
+    said_with_the_chart = AIMessage(content="Here are Sajan's sales.", tool_calls=chart_call().tool_calls)
+    agent = scripted_agent(call("get_sales", customer_name="Sajan"), said_with_the_chart)
     events = turn(agent, "show me Sajan's sales")
     assert events[0] == TextEvent("Here are Sajan's sales.")
     assert isinstance(events[1], A2uiEvent) and len(events) == 2
@@ -388,7 +394,7 @@ def test_a_chart_the_model_asked_for_reaches_the_page_after_its_text():
 
 
 def test_a_chart_is_sent_once_and_not_again_on_the_next_turn():
-    agent = scripted_agent(chart_call(), AIMessage(content="Here it is."), AIMessage(content="Anything else?"))
+    agent = scripted_agent(chart_call(), AIMessage(content="Anything else?"))
     first = turn(agent, "chart please", session="s")
     second = turn(agent, "thanks", session="s")
     assert sum(isinstance(e, A2uiEvent) for e in first) == 1
@@ -399,3 +405,171 @@ def test_a_chart_that_cannot_be_drawn_is_sent_back_to_the_model_not_to_the_page(
     bad = call("show_chart", title="x", chart_type="line", x_key="month", series=[{"key": "sales"}], data=[{"month": "Jan", "sales": "lots"}])
     events = turn(scripted_agent(bad, AIMessage(content="Sorry, I could not draw it.")), "chart please")
     assert events == [TextEvent("Sorry, I could not draw it.")]
+
+
+def table_call():
+    return call(
+        "show_table",
+        title="Customers",
+        columns=[{"key": "name", "label": "Name"}, {"key": "role"}],
+        rows=[{"name": "Sajan", "role": "Sales executive"}],
+    )
+
+
+def stats_call():
+    return call("show_stats", title="Sajan", stats=[{"label": "Total sales", "value": 850}])
+
+
+def test_the_agent_is_offered_the_table_and_stats_tools():
+    model = ScriptedModel(messages=iter([AIMessage(content="hi")]), offered=[])
+    run(build_agent(model), "hello")
+    assert {"list_customers", "get_sales_summary", "show_table", "show_stats"} <= set(model.offered[0])
+
+
+def test_a_table_and_stats_the_model_asked_for_reach_the_page_after_its_text():
+    together = AIMessage(content="Here you go.", tool_calls=[*table_call().tool_calls, *stats_call().tool_calls])
+    agent = scripted_agent(together)
+    events = turn(agent, "show customers and totals")
+    assert events[0] == TextEvent("Here you go.")
+    assert [e.message["createSurface"]["components"][1]["component"] for e in events[1:]] == ["Table", "Row"]
+
+
+def test_the_catalogs_the_client_supports_are_in_the_trace_metadata():
+    from ask_agent.catalog import ASK_CATALOG_ID
+    from ask_agent.reply import CATALOG
+
+    spy = SpyGraph()
+    caps = {"1.0": {"supportedCatalogIds": [CATALOG.catalog_id, ASK_CATALOG_ID]}}
+    turn(SanAgent(spy, user_name="x"), "hi", renderer_capabilities=caps)
+    assert spy.calls[0][1]["metadata"]["a2ui_catalogs"] == ["basic", "ask"]
+
+
+def test_when_the_client_sent_no_capabilities_the_metadata_does_not_claim_any():
+    spy = SpyGraph()
+    turn(SanAgent(spy, user_name="x"), "hi")
+    assert "a2ui_catalogs" not in spy.calls[0][1]["metadata"]
+
+
+def test_the_widget_config_goes_to_the_graph_with_every_turn():
+    custom = WidgetConfig(allow=["text"], allow_other=False)
+    spy = SpyGraph()
+    turn(SanAgent(spy, user_name="x", widgets=custom), "hi")
+    assert spy.calls[0][2].widgets is custom
+    spy = SpyGraph()
+    turn(SanAgent(spy, user_name="x"), "hi")
+    assert spy.calls[0][2].widgets == WidgetConfig()  # the shipped file: everything allowed
+
+
+# --- the turn ends right after the widgets are drawn (no extra model call just to say a closing line) ---
+
+
+def counted_agent(*replies, widgets=None):
+    model = ScriptedModel(messages=iter(replies), offered=[])
+    return model, SanAgent(build_agent(model), user_name="Test User", widgets=widgets)
+
+
+def test_the_turn_ends_right_after_a_chart_is_drawn():
+    model, agent = counted_agent(
+        call("get_sales", customer_name="Sajan"), chart_call(), AIMessage(content="A closing line nobody needs.")
+    )
+    events = turn(agent, "show me Sajan's sales")
+    assert len(model.offered) == 2  # the data, then the chart: no third call
+    assert len(events) == 1 and isinstance(events[0], A2uiEvent)
+
+
+def test_the_sentence_written_with_the_widget_call_is_still_said_first():
+    intro = AIMessage(content="Here are Sajan's sales.", tool_calls=chart_call().tool_calls)
+    model, agent = counted_agent(call("get_sales", customer_name="Sajan"), intro)
+    events = turn(agent, "show me Sajan's sales")
+    assert events[0] == TextEvent("Here are Sajan's sales.")
+    assert isinstance(events[1], A2uiEvent) and len(events) == 2
+    assert len(model.offered) == 2
+
+
+def test_widgets_called_together_are_all_drawn_and_end_the_turn():
+    both = AIMessage(content="", tool_calls=[*table_call().tool_calls, *stats_call().tool_calls])
+    model, agent = counted_agent(both, AIMessage(content="never asked for"))
+    events = turn(agent, "show customers and totals")
+    assert len(model.offered) == 1
+    assert [e.message["createSurface"]["components"][1]["component"] for e in events] == ["Table", "Row"]
+
+
+def test_the_turn_goes_on_when_a_data_tool_was_called_together_with_a_widget():
+    together = AIMessage(content="", tool_calls=[*call("get_sales", customer_name="Sajan").tool_calls, *chart_call().tool_calls])
+    model, agent = counted_agent(together, AIMessage(content="Done."))
+    events = turn(agent, "show me Sajan's sales")
+    assert len(model.offered) == 2 and events[0] == TextEvent("Done.")
+
+
+def test_a_chart_that_failed_does_not_end_the_turn_so_the_model_can_try_again():
+    bad = call("show_chart", title="x", chart_type="line", x_key="month", series=[{"key": "sales"}], data=[{"month": "Jan", "sales": "lots"}])
+    model, agent = counted_agent(bad, chart_call())
+    events = turn(agent, "chart please")
+    assert len(model.offered) == 2
+    assert sum(isinstance(e, A2uiEvent) for e in events) == 1
+
+
+def test_the_config_can_turn_the_early_end_off():
+    model, agent = counted_agent(chart_call(), AIMessage(content="Here it is."), widgets=WidgetConfig(end_turn_after_widgets=False))
+    events = turn(agent, "chart please")
+    assert len(model.offered) == 2 and events[0] == TextEvent("Here it is.")
+
+
+def test_a_form_question_is_not_cut_short():
+    model, agent = counted_agent(AIMessage(content="Which customer?"))
+    assert turn(agent, "details please") == [TextEvent("Which customer?")]
+
+
+def test_the_reply_text_is_the_last_sentence_even_when_the_last_message_is_a_tool_result():
+    from langchain_core.messages import HumanMessage, ToolMessage
+
+    from ask_agent.san_agent import reply_text
+
+    ai = AIMessage(content="Here it is.", tool_calls=chart_call().tool_calls)
+    assert reply_text([HumanMessage("hi"), ai, ToolMessage("drawn", tool_call_id="show_chart")]) == "Here it is."
+    assert reply_text([HumanMessage("hi"), AIMessage(content="plain")]) == "plain"
+    assert reply_text([HumanMessage("hi"), call("show_chart"), ToolMessage("drawn", tool_call_id="show_chart")]) == ""
+
+
+def test_a_new_user_message_after_a_drawn_chart_still_reaches_the_model():
+    from langchain_core.messages import HumanMessage, ToolMessage
+
+    from ask_agent.end_turn import drew_only_widgets
+
+    asked = [HumanMessage("chart"), AIMessage(content="", tool_calls=chart_call().tool_calls)]
+    drawn = [*asked, ToolMessage("drawn", tool_call_id="show_chart")]
+    assert drew_only_widgets(drawn)
+    assert not drew_only_widgets([*drawn, HumanMessage("thanks")])
+    assert not drew_only_widgets(asked)  # not answered yet
+    assert not drew_only_widgets([HumanMessage("hi")])
+    assert not drew_only_widgets([*asked, ToolMessage("bad", tool_call_id="show_chart", status="error")])
+
+
+def test_every_turn_logs_its_token_usage_but_never_the_text(caplog):
+    import logging
+
+    from langchain_core.messages import AIMessage as AI
+
+    reply = AI(
+        content="a secret answer",
+        usage_metadata={
+            "input_tokens": 9000,
+            "output_tokens": 12,
+            "total_tokens": 9012,
+            "input_token_details": {"cache_read": 8900, "cache_creation": 100},
+        },
+        response_metadata={"response_cost": 0.0001},
+    )
+    with caplog.at_level(logging.INFO, logger="ask_agent.san_agent"):
+        turn(scripted_agent(reply), "a secret question")
+    usage = [r.getMessage() for r in caplog.records if "usage calls=" in r.getMessage()]
+    assert len(usage) == 1 and "cached=8900 (99%)" in usage[0] and "session=s1" in usage[0]
+    assert "a secret" not in caplog.text
+
+
+def test_the_agent_can_make_five_tool_rounds_and_answer_in_one_turn():
+    """Each round costs the graph three steps (the early-end middleware's, the model's and the tools'), so the old cap
+    of 10 cut a compare-two-customers turn short. The cap must not cut a normal turn short."""
+    rounds = [call("user_name") for _ in range(5)]
+    agent = scripted_agent(*rounds, AIMessage(content="All done."))
+    assert turn(agent, "look a lot of things up") == [TextEvent("All done.")]

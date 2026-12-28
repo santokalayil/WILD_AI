@@ -39,4 +39,6 @@ The official React renderer is a web one, so this does not run in React Native y
 - [A2UI Versions and Renderers](a2ui-versions-and-renderers.md)
 - [Locking an Answered A2UI Form](a2ui-locking-answered-forms.md)
 - [Asking the User with Forms](asking-the-user-with-forms.md)
+- [Building Your Own A2UI Widgets](own-a2ui-widgets.md)
+- [Asking with Choices](asking-with-choices-and-capabilities.md)
 - [The ask-* Stack](ask-stack-decisions.md)

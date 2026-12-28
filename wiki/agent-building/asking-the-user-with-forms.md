@@ -1,8 +1,8 @@
 # Asking the User with Forms
 
 > Sources: LangChain and LangGraph documentation (interrupts, human-in-the-loop), collected 2026-12-25; LangGraph 1.3.6 source for `interrupt`; this repo's [ask_user.py](../../projects/ask-agent/ask_agent/ask_user.py), [ask_form.py](../../projects/ask-agent/ask_agent/ask_form.py), [forms.py](../../projects/ask-agent/ask_agent/forms.py), [san_agent.py](../../projects/ask-agent/ask_agent/san_agent.py) and [tests](../../projects/ask-agent/tests/test_ask_user.py)
-> Raw: [Claude Platform Docs: Define tools](../../raw/agent-building/claude-define-tools.md); [LangGraph interrupts](../../raw/agent-building/langgraph-interrupts.md); [LangChain human-in-the-loop](../../raw/agent-building/langchain-human-in-the-loop.md); [LangGraph source: interrupt](../../raw/agent-building/langgraph-source-interrupt-function.md)
-> Updated: 2026-12-25
+> Raw: [Claude Platform Docs: Define tools](../../raw/agent-building/claude-define-tools.md); [LangGraph interrupts](../../raw/agent-building/langgraph-interrupts.md); [LangChain human-in-the-loop](../../raw/agent-building/langchain-human-in-the-loop.md); [LangGraph source: interrupt](../../raw/agent-building/langgraph-source-interrupt-function.md); [Slim catalog spike: our own run output](../../raw/agent-building/slim-catalog-spike-results.md)
+> Updated: 2026-12-28
 
 ## Overview
 When an agent needs a value it cannot get from a tool, it should ask the user, and the user's answer must come back in a shape the agent can trust. We first let the model write the form. A real model wired the button wrong, so a click sent an empty answer. The working pattern is an `ask_user` tool: the model only says which fields it needs, code builds the form, `interrupt` pauses the run, and the click resumes it.
@@ -46,9 +46,21 @@ We use fix 3 for questions and keep fix 2 for UI the model still writes freely.
 ## Alternative
 LangChain's human-in-the-loop middleware gives a ready-made decision set for tool calls: approve, edit, reject, or respond, the last meant for ask-user style tools. It fits approving a tool call better than collecting a free-form value, which is why we used `interrupt` directly.
 
+## Choice fields
+A field can carry a list of options. Code then draws buttons, a dropdown or chips instead of a text box (the rules are in [Asking with Choices](asking-with-choices-and-capabilities.md)). With no "other" box, the answer is checked against the options before the model sees it, so an answer that is not on the list is rejected and the same form can be answered again; with an other box, a typed answer is accepted. The prompt tells the model to pass options only when it knows every valid value, for example from a lookup tool. The basic A2UI catalog has no dropdown, so such a form names the page's own catalog. See [Building Your Own A2UI Widgets](own-a2ui-widgets.md) and [Asking with Choices](asking-with-choices-and-capabilities.md).
+
+## Making the model ask instead of guessing
+With a table tool available, "Give me the customer details" (no customer named) often got the customers table instead of a question: 3 tables, 1 dropdown form and 1 other widget in 5 fresh sessions. Two plain rules in the form part of the system prompt changed that, and neither names a customer or a tool of ours:
+- When a request needs one specific item and the user has not named it in this message, ask which one; do not pick one from earlier messages and do not show every item instead of asking. That gave 4 dropdown forms and 1 table in 5.
+- If a tool can list the valid values, call it first and pass them as the options. The unnamed chart request then gave a dropdown 4 times out of 4; before this line, 3 of 4 asked with a plain text box.
+
+A request that names the customer still drew its chart. The two lines are dropped for a page that cannot draw forms, because the form tool is hidden there. See [A2UI Custom Catalogs in Practice](a2ui-slim-catalogs-and-capabilities.md) for how the prompt adapts, and [the offline eval scenarios](ask-ui-offline-eval-scenarios.md), where scenarios 13 and 18 should be run several times and judged by rate.
+
 ## Not verified yet
 Several `ask_user` calls in one turn (a second pause at the same time) are untested. The prompt asks for one call with every field.
 
 ## See Also
 - [A2UI: Showing UI from an Agent](a2ui-for-agents.md)
 - [Locking an Answered A2UI Form](a2ui-locking-answered-forms.md)
+- [Building Your Own A2UI Widgets](own-a2ui-widgets.md)
+- [Asking with Choices](asking-with-choices-and-capabilities.md)

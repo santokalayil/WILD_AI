@@ -28,11 +28,15 @@ class TurnRunner(ABC):
     """Every adapter inherits from this and implements `run_turn`."""
 
     @abstractmethod
-    def run_turn(self, session_id: str, message: str) -> AsyncIterator[Event]:
+    def run_turn(
+        self, session_id: str, message: str, renderer_capabilities: dict[str, Any] | None = None
+    ) -> AsyncIterator[Event]:
         """Run one turn and stream its events.
 
         `message` is either the user's text or, when the user clicked a button in a
-        form, the JSON text of the A2UI `action` message.
+        form, the JSON text of the A2UI `action` message. `renderer_capabilities` is what the
+        page says it can draw for this turn (A2UI `{"1.0": {"supportedCatalogIds": [...]}}`),
+        or None when it sent nothing.
         """
 
 

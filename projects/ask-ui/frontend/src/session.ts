@@ -50,17 +50,24 @@ export class AgentSession {
   private readonly handlers: SessionHandlers;
   private readonly endpoint: string;
   private readonly fetchFn: typeof fetch;
+  private readonly capabilities?: () => unknown;
 
+  /**
+   * `capabilities` says what the page can draw (A2UI renderer capabilities). It is asked for again on
+   * every message, because the spec scopes capabilities to the message that carries them.
+   */
   constructor(
     sessionId: string,
     handlers: SessionHandlers,
     endpoint = '/api/agent',
     fetchFn: typeof fetch = (...args) => fetch(...args),
+    capabilities?: () => unknown,
   ) {
     this.sessionId = sessionId;
     this.handlers = handlers;
     this.endpoint = endpoint;
     this.fetchFn = fetchFn;
+    this.capabilities = capabilities;
   }
 
   /** The user typed a message. */
@@ -79,7 +86,11 @@ export class AgentSession {
       const response = await this.fetchFn(this.endpoint, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({session_id: this.sessionId, ...body}),
+        body: JSON.stringify({
+          session_id: this.sessionId,
+          ...body,
+          ...(this.capabilities ? {renderer_capabilities: this.capabilities()} : {}),
+        }),
       });
       if (!response.ok || !response.body) {
         this.handlers.onError(`The server answered ${response.status}.`);

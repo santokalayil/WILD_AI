@@ -75,3 +75,47 @@ def get_sales(customer_name: str) -> str:
     if key not in found:
         return "Customer name not found. please provide the valid customer name"
     return json.dumps([{"month": month, "sales": sales} for month, sales in found[key]])
+
+
+CUSTOMERS = [
+    {"name": "Sajan", "role": "Sales executive", "place": "Pathanamathitta"},
+    {"name": "kunjumon", "role": "Farmer", "place": "Malayalappuzha"},
+]
+
+
+@tool(
+    description=(
+        "Returns every customer as JSON rows like {\"name\": \"Sajan\", \"role\": \"Sales executive\", "
+        "\"place\": \"Pathanamathitta\"}. Use it when the user asks who the customers are. "
+        "The rows can be shown with show_table."
+    ),
+    return_direct=False,
+)
+def list_customers() -> str:
+    return json.dumps(CUSTOMERS)
+
+
+@tool(
+    description=(
+        "Returns one customer's sales summary as JSON rows like {\"label\": \"Total sales\", \"value\": 850}. "
+        "Use it when the user wants headline numbers (total, best month, average). "
+        "The rows can be shown with show_stats."
+    ),
+    args_schema=CustomerArgs,
+    return_direct=False,
+)
+def get_sales_summary(customer_name: str) -> str:
+    found = {name.casefold(): rows for name, rows in SALES.items()}
+    key = customer_name.strip().casefold()
+    if key not in found:
+        return "Customer name not found. please provide the valid customer name"
+    rows = found[key]
+    total = sum(sales for _, sales in rows)
+    best_month, _ = max(rows, key=lambda r: r[1])
+    return json.dumps(
+        [
+            {"label": "Total sales", "value": total},
+            {"label": "Best month", "value": best_month},
+            {"label": "Average per month", "value": round(total / len(rows), 1)},
+        ]
+    )

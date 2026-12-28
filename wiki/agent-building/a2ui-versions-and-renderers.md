@@ -1,8 +1,8 @@
 # A2UI Versions and Renderers: What Runs Where
 
 > Sources: A2UI project documentation (ecosystem renderers page, SDKs page, v1.0 specification page, v0.9.1 specification page), a pull request discussion about a React Native renderer, the google/a2ui README and a CopilotKit post (2026-11-11), all collected 2026-12-25
-> Raw: [Community renderers page](../../raw/agent-building/a2ui-community-renderers.md); [SDKs page](../../raw/agent-building/a2ui-sdks-official-renderers.md); [React Native pull request](../../raw/agent-building/a2ui-pr-430-react-native-renderer.md); [Which version is current](../../raw/agent-building/a2ui-which-version-is-current.md); [v1.0 protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md)
-> Updated: 2026-12-25
+> Raw: [CopilotKit generative UI docs (excerpts)](../../raw/agent-building/copilotkit-generative-ui-docs.md); [Community renderers page](../../raw/agent-building/a2ui-community-renderers.md); [SDKs page](../../raw/agent-building/a2ui-sdks-official-renderers.md); [React Native pull request](../../raw/agent-building/a2ui-pr-430-react-native-renderer.md); [Which version is current](../../raw/agent-building/a2ui-which-version-is-current.md); [v1.0 protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md)
+> Updated: 2026-12-28
 
 ## Overview
 Our agent speaks A2UI v1.0, and the page uses the official React renderer, which lists v1.0. Mobile is the sticking point. React Native has no official renderer, and the one community React Native renderer on the ecosystem page lists only `v0.8`. This article records which renderers speak which version, so the mobile choice is not made blind later. The ecosystem page is a snapshot; its cache date was 2026-12-24.
@@ -10,6 +10,8 @@ Our agent speaks A2UI v1.0, and the page uses the official React renderer, which
 ## Which version is current
 > **Status: Disputed**
 > The v0.9.1 specification page says new projects should target v1.0, "the current version". The README of the google/a2ui repository says the current production release is v0.9.1 and calls v1.0 a release candidate. A CopilotKit post dated November 11, 2026 says A2UI 1.0 is the first stable version. We follow the specification page and the launch post. The README looks like the older of the pages, but that is our reading, not something the sources say.
+>
+> CopilotKit's own integration docs (collected 2026-12-28) say the same thing from the other side: its support table is for A2UI 1.0 "as of spec revision `cbaa5ee` (October 2026)" and "upstream still calls 1.0 a candidate", and its standard components render DOM, so React Native has no standard catalog yet.
 
 ## Official renderers and the versions they list
 | Framework | Package | Versions listed |

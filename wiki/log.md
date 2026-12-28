@@ -74,3 +74,81 @@
 ## [2026-12-25] ingest | A2UI: Showing UI from an Agent
 - Disposition: Update
 - Raw: raw/agent-building/a2ui-issue-4621-express-prompt-update.md
+
+## [2026-12-28] ingest | Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Disposition: New
+- Raw: raw/agent-building/a2ui-basic-catalog-guide-excerpt.md
+- Raw: raw/agent-building/a2ui-v1-0-protocol-specification.md
+
+## [2026-12-28] ingest | Evaluating CopilotKit's Generative UI
+- Disposition: New
+- Raw: raw/agent-building/copilotkit-generative-ui-docs.md
+- Updated: A2UI Versions and Renderers: What Runs Where
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-28] ingest | Asking with Choices: Who Decides the Widget
+- Disposition: New
+- Raw: raw/agent-building/claude-agent-sdk-ask-user-question.md
+- Raw: raw/agent-building/a2ui-sdk-inline-catalog-source.md
+- Updated: Asking the User with Forms
+
+## [2026-12-28] ingest | A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Disposition: New
+- Raw: raw/agent-building/a2ui-defining-a-catalog-excerpt.md
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Asking with Choices: Who Decides the Widget
+- Updated: Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+- Disposition: New
+- Sources: repo files read in place (projects/ask-agent, projects/ask-ui) and our own manual test runs; no raw file
+
+## [2026-12-28] ingest | A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: Asking with Choices: Who Decides the Widget
+
+## [2026-12-28] ingest | A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Asking with Choices: Who Decides the Widget
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+
+## [2026-12-28] ingest | Asking the User with Forms
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+
+## [2026-12-28] ingest | Asking with Choices: Who Decides the Widget
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Asking the User with Forms
+- Updated: A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+
+## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Asking with Choices: Who Decides the Widget
+- Updated: A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+
+## [2026-12-28] ingest | ask-agent Cost: Prompt Caching and What We Changed
+- Disposition: New
+- Raw: raw/agent-building/ask-agent-cost-and-prompt-caching.md
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | ask-agent Cost: Prompt Caching and What We Changed
+- Disposition: Update
+- Raw: raw/agent-building/ask-agent-cost-and-prompt-caching.md
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)

@@ -6,7 +6,7 @@ from collections.abc import AsyncIterable, AsyncIterator
 from pathlib import Path
 from typing import Any
 
-from a2ui.core.schema.v1_0 import A2uiRendererActionMessage, RendererToAgentMessage
+from a2ui.core.schema.v1_0 import A2uiRendererActionMessage, A2uiRendererCapabilities, RendererToAgentMessage
 from a2ui.rpc import RendererToAgentMessageProcessor
 from fastapi import FastAPI
 from fastapi.sse import EventSourceResponse, ServerSentEvent
@@ -25,6 +25,15 @@ class AgentRequest(BaseModel):
     session_id: str = Field(min_length=1)
     text: str | None = None
     renderer_message: dict[str, Any] | None = None
+    # What the page can draw this turn; the spec scopes capabilities to one message, so it is sent every time.
+    renderer_capabilities: dict[str, Any] | None = None
+
+    @field_validator("renderer_capabilities")
+    @classmethod
+    def _is_a_capabilities_object(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is not None:
+            A2uiRendererCapabilities.model_validate(value)  # raises, so the client gets a 422
+        return value
 
     @field_validator("renderer_message")
     @classmethod
@@ -48,7 +57,9 @@ def _sse(event: Event) -> ServerSentEvent:
 
 async def _turn(runner: TurnRunner, req: AgentRequest) -> AsyncIterator[Event]:
     if req.text is not None:
-        async for event in runner.run_turn(req.session_id, req.text):
+        async for event in runner.run_turn(
+            req.session_id, req.text, renderer_capabilities=req.renderer_capabilities
+        ):
             yield event
         return
 
@@ -63,7 +74,9 @@ async def _turn(runner: TurnRunner, req: AgentRequest) -> AsyncIterator[Event]:
         yield A2uiEvent(as_dict(reply))
     for action in actions:
         payload = action.model_dump(by_alias=True, exclude_unset=True)
-        async for event in runner.run_turn(req.session_id, json.dumps(payload)):
+        async for event in runner.run_turn(
+            req.session_id, json.dumps(payload), renderer_capabilities=req.renderer_capabilities
+        ):
             yield event
 
 

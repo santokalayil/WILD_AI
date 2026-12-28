@@ -5,18 +5,16 @@ A2UI message, checks that the chart can really be drawn, and gives every chart i
 id. The message goes to the page as an artifact of the tool result, not through the model, so
 the numbers are not copied again as text.
 
-The catalog id below names the page's catalog that has a `Chart` next to the basic components.
-The page (ask-ui, `src/catalog.ts`) writes the same id; a test compares the two.
+The page's own catalog (see catalog.py) has the `Chart`; the Card around it is a basic component.
 """
 
-import uuid
 from typing import Annotated, Any, Literal
 
 from langchain_core.tools import tool
 from pydantic import BaseModel, model_validator
 from pydantic import Field as PydanticField
 
-CHART_CATALOG_ID = "https://ask.local/catalogs/basic-chart/v1.json"
+from ask_agent.catalog import custom, surface_message
 
 Key = Annotated[str, PydanticField(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,39}$")]
 
@@ -59,13 +57,11 @@ class ChartArgs(BaseModel):
 
 def build_chart(chart: ChartArgs) -> dict[str, Any]:
     """One `createSurface` message (A2UI v1.0) with a card around the chart."""
-    return {
-        "version": "1.0",
-        "createSurface": {
-            "surfaceId": f"chart-{uuid.uuid4().hex[:8]}",
-            "catalogId": CHART_CATALOG_ID,
-            "components": [
-                {"id": "root", "component": "Card", "child": "chart"},
+    return surface_message(
+        "chart",
+        [
+            {"id": "root", "component": "Card", "child": "chart"},
+            custom(
                 {
                     "id": "chart",
                     "component": "Chart",
@@ -74,10 +70,10 @@ def build_chart(chart: ChartArgs) -> dict[str, Any]:
                     "xKey": chart.x_key,
                     "series": [s.model_dump(exclude_none=True) for s in chart.series],
                     "data": chart.data,
-                },
-            ],
-        },
-    }
+                }
+            ),
+        ],
+    )
 
 
 @tool(args_schema=ChartArgs, response_format="content_and_artifact")

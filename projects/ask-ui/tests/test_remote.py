@@ -25,9 +25,9 @@ def runner_with(handler) -> RemoteTurnRunner:
     return RemoteTurnRunner("http://agent.test/", transport=httpx2.MockTransport(handler))
 
 
-def collect(runner, message="hello", session="s1"):
+def collect(runner, message="hello", session="s1", renderer_capabilities=None):
     async def go():
-        return [e async for e in runner.run_turn(session, message)]
+        return [e async for e in runner.run_turn(session, message, renderer_capabilities=renderer_capabilities)]
 
     return asyncio.run(go())
 
@@ -101,3 +101,17 @@ def test_with_agent_url_the_remote_runner_is_used():
     runner = runner_from_env({"AGENT_URL": "http://localhost:9000/"})
     assert isinstance(runner, RemoteTurnRunner)
     assert runner.base_url == "http://localhost:9000"
+
+
+def test_the_capabilities_go_to_the_agent_in_the_body_and_are_left_out_when_there_are_none():
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return sse_response(b"event: done\ndata: {}\n\n")
+
+    caps = {"1.0": {"supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]}}
+    collect(runner_with(handler), renderer_capabilities=caps)
+    collect(runner_with(handler))
+    assert bodies[0]["renderer_capabilities"] == caps
+    assert "renderer_capabilities" not in bodies[1]
