@@ -33,3 +33,4 @@ Notes from building and running agents with forms, tracing and middleware.
 | [Evaluating CopilotKit's Generative UI](agent-building/copilotkit-generative-ui-evaluation.md) | What its 69-component catalog offers, what it requires, and why we did not adopt it | 2026-12-28 |
 | [Asking with Choices: Who Decides the Widget](agent-building/asking-with-choices-and-capabilities.md) | Claude's question tool, A2UI's ChoicePicker, our model-says-what rule, and capability negotiation | 2026-12-28 |
 | [A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats](agent-building/a2ui-slim-catalogs-and-capabilities.md) | Why sending the whole catalog inline failed, and the documented slim-catalog route | 2026-12-28 |
+| [ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)](agent-building/ask-ui-offline-eval-scenarios.md) | The prompts we try by hand for every widget, with expected tools, widgets and must-not rules | 2026-12-28 |
