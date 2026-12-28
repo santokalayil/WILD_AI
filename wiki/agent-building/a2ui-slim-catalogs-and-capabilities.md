@@ -5,7 +5,7 @@
 > Updated: 2026-12-28
 
 ## Overview
-We wanted the agent to learn what the page can draw from the page itself, so nothing about the page's widgets is hardcoded in the agent. The spike showed this works, but the first way we tried it, sending the page's whole catalog as an inline catalog every turn, hit three problems: the SDK rejects the export, the prompt doubles, and the message is large. The A2UI documentation has a standard answer to all three: keep the custom catalog small (only your own components), give the agent its schema as a file, and have the page advertise catalog ids only. The slim catalog was verified end to end on the page library and the Python SDK in our spike. It is not built into ask-agent and ask-ui yet.
+We wanted the agent to learn what the page can draw from the page itself, so nothing about the page's widgets is hardcoded in the agent. The spike showed this works, but the first way we tried it, sending the page's whole catalog as an inline catalog every turn, hit three problems: the SDK rejects the export, the prompt doubles, and the message is large. The A2UI documentation has a standard answer to all three: keep the custom catalog small (only your own components), give the agent its schema as a file, and have the page advertise catalog ids only. The slim catalog was verified end to end on the page library and the Python SDK in our spike, and is now built into ask-agent and ask-ui and checked in a headless browser. Sending the page's catalog ids to the agent each turn is not built yet.
 
 ## What we tried
 The page already had one "ask" catalog: a copy of the basic catalog plus our four own components (Chart, Table, Stat, Select). We asked the page library to export that catalog as an inline catalog, and gave the result to the Python SDK as the renderer's capabilities, with `accepts_inline_catalogs=True`. The SDK then made the page's components part of the prompt. That is the dynamic path: the agent's prompt follows what the page says it can draw.
@@ -29,14 +29,16 @@ A fourth, smaller trap: a slim catalog that we wrote by hand and that kept the b
 - The model does not need to write catalog ids. With two catalogs the prompt tells it that each component is found by name in whichever catalog defines it, and to add `catalogId` only when two catalogs share a name. The compiled output has no catalog on the surface and every component carries its own `@catalogId`.
 - On the page, a surface created with the basic catalog as default and a `Stat` tagged with the ask catalog id was processed with no error. The same surface without the tag also processed and found the `Stat`, although the spec says a component's own tag or the surface's default catalog must name its catalog, with "no fallback to catalogs advertised in capabilities". We would tag to follow the spec.
 
-## What this means for our code (planned, not built)
-- The page's ask catalog should become the slim one (our four components only), registered next to the basic catalog. Today it is a copy of the basic catalog plus ours.
-- Surfaces built by our own tools (chart, table, stat, dropdown form) currently use the ask catalog as the surface default and put basic components such as `Card` in the same catalog. They would switch to the basic catalog as default, with each custom component tagged.
-- The agent needs the slim catalog as a file. To keep one source of truth, it should be generated from the page's export, with a test that fails when the two drift, in the same spirit as the test that already compares the catalog ids.
-- The capabilities plan in [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md) still holds: the page sends its catalog ids with each turn, the agent narrows its prompt and widget choice to them, and falls back to simpler widgets or plain text. Inline catalogs stay available for prototyping and for a page that offers components the agent has never seen.
+## What we built from it
+- The page's ask catalog is now the slim one (our four components only), registered next to the basic catalog. It was a copy of the basic catalog plus ours.
+- Surfaces built by our own tools (chart, table, stat, dropdown form) now use the basic catalog as the surface default, with each of our components tagged. Before, they used the ask catalog as the default and put basic components such as `Card` in it.
+- The agent holds the slim catalog as a file and loads it with `Catalog.from_json`. The page's export is the source: a page test fails when the file drifts, and a command rewrites it. The agent's tests apply every widget message to the SDK's renderer state with both catalogs, so a wrong value in one of our components is rejected.
+- Not built yet: the capabilities plan in [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md) still holds: the page sends its catalog ids with each turn, the agent narrows its prompt and widget choice to them, and falls back to simpler widgets or plain text. Inline catalogs stay available for prototyping and for a page that offers components the agent has never seen.
+
+## Browser check
+Mixed surfaces render in the real React renderer. A headless Chrome run against a scripted agent drew the table, the number cards, the dropdown form (including its lock after an answer) and the chart, with no console errors.
 
 ## Not verified
-- Whether a mixed surface renders in the React renderer; the spike stopped at the page library's message processor.
 - Whether the page library will add `allowedCallers` to its export. We saw it missing in the version we installed.
 - How well the model chooses between a custom component and a basic one when both could fit; this needs a run with the real model.
 

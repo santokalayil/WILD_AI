@@ -103,3 +103,10 @@
 ## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
 - Disposition: New
 - Sources: repo files read in place (projects/ask-agent, projects/ask-ui) and our own manual test runs; no raw file
+
+## [2026-12-28] ingest | A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: Asking with Choices: Who Decides the Widget
