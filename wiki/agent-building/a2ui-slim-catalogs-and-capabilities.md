@@ -40,6 +40,8 @@ A middleware reads the catalog names the page sent this turn and picks one of th
 
 Checked with the real model on a bar-chart request: both catalogs gave a chart, basic only gave a markdown table, and an unknown catalog gave plain text with the question asked in words. The prompt was cut into pieces that join back into the exact old text, and the middleware swaps that text inside the system message, so the instructions Deep Agents adds around it survive.
 
+Later change: the A2UI writing guide that used to close this prompt is now sent only when the config asks for it, because it was most of the prompt and every model call re-read it. Forms, charts, tables and number cards are drawn by code, so the model does not need the guide; it matters only if the model writes its own free-form UI. See [ask-agent Cost](ask-agent-cost-and-prompt-caching.md).
+
 Two things we learned:
 - **Test runs were sending traces.** The repo's env file turns tracing on when the agent package is imported, so scripted test runs had been creating real traces. Once the new middleware step was traced, LangSmith serialized the scripted test model, which read its reply list to the end; the model's next call then failed (45 tests failed in that first run). A test setup file now turns tracing off before anything is imported.
 - **Use the real id.** A guessed basic catalog id was read as an unknown catalog, so a test that meant "basic only" silently tested "none". The basic catalog's id ends in `catalog.json`.

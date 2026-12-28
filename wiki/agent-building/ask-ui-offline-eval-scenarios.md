@@ -1,7 +1,7 @@
 # ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
 
 > Sources: this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md) projects, their tools and system prompt, and our own manual test runs on 2026-12-28
-> Updated: 2026-12-28
+> Updated: 2026-12-29
 
 ## Overview
 These are the prompts we use to try every widget in the chat page by hand, written down so they can become an offline eval dataset later. Each scenario gives the prompt, the tools the agent should call, the widget the user should see, and what must not happen. Nothing here is automated yet. The agent's data is a fixture with two made-up customers, called customer A (a sales executive) and customer B (a farmer) below; lookups ignore case and surrounding spaces.
@@ -48,6 +48,9 @@ Scenario 13 comes from a real failure: the model once took the user's own name a
 
 ## Last real-model run
 Each scenario was run in 3 fresh sessions, with Sajan and kunjumon in place of "customer A" and "customer B" and the checks written as code. Scenarios 1 to 6, 8, 11 to 18 passed 3 of 3. Scenarios 7 and 19 passed 2 of 3 (the miss was a first turn without a form; 12 more sessions all showed a form), scenario 10 passed 2 of 3 (the miss was a turn that kept failing on the model service's rate limit) and scenario 9 passed 0 of 3: the model asked only which customer and did not add an email field to the same form. No reply was empty in 57 turns. Run no more than 2 sessions at once: the model deployment's token limit refuses more, and a run with 6 at once failed almost every turn. Scenarios 20 and 21 need a config file and were checked by hand in the browser. Scenarios 9, and the other misses, come down to how the model reads the prompt, so we left them untuned for now.
+
+## Run after the cost changes
+After the guide was switched off and the turn was made to end once a widget is drawn (see [ask-agent Cost](ask-agent-cost-and-prompt-caching.md)), all 19 scenarios were run again, 3 fresh sessions each. Scenarios 1 to 7, 10, 11, 12 and 14 to 19 passed 3 of 3; scenario 9 failed 3 of 3 as before. Scenarios 8 and 13 missed once each, and over two runs scenario 8 passed 8 of 9 and scenario 13 passed 7 of 9. A first run with the unused built-in tools hidden failed scenario 13 three times (a table instead of a question) and scenario 10 three times (a step cap that was too low for the extra middleware step). Both are fixed, and the lesson is to run this set after any change to the tool list or the step cap, not only after prompt changes.
 
 ## To do later: prompt fixes
 - **Scenario 9** (details plus an email in one form): the model asks only which customer and leaves the email field out. A prompt rule such as "when the user asks for several things, ask for all missing inputs in one form" is the likely fix.

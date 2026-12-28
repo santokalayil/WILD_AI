@@ -141,3 +141,14 @@
 ## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
 - Disposition: Update
 - Raw: raw/agent-building/slim-catalog-spike-results.md
+
+## [2026-12-28] ingest | ask-agent Cost: Prompt Caching and What We Changed
+- Disposition: New
+- Raw: raw/agent-building/ask-agent-cost-and-prompt-caching.md
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | ask-agent Cost: Prompt Caching and What We Changed
+- Disposition: Update
+- Raw: raw/agent-building/ask-agent-cost-and-prompt-caching.md
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
