@@ -7,12 +7,13 @@ from a2ui.core import A2uiError
 from deepagents import create_deep_agent
 from deepagents.graph import DeepAgentState
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import AnyMessage, SystemMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from pydantic import ValidationError
 
 from ask_agent import atoui
+from ask_agent.ask_chart import show_chart
 from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
 from ask_agent.context import SanContext
@@ -21,13 +22,24 @@ from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
-from ask_agent.tools import agent_name, get_customer_details, user_name
+from ask_agent.tools import agent_name, get_customer_details, get_sales, user_name
 from ask_agent.turnlog import describe_a2ui, describe_event_text, describe_request
 
 log = get_logger(__name__)
 
 FILL_IN = "Please fill in every field of the form above, then click again."
 MAX_ATTEMPTS = 2  # the first try, and one retry after telling the model what was wrong
+
+
+def charts_of_this_turn(messages: list[AnyMessage]) -> list[dict]:
+    """The A2UI messages that tools handed over (as artifacts) since the user's last message."""
+    start = max((i for i, m in enumerate(messages) if m.type == "human"), default=-1) + 1
+    found = []
+    for message in messages[start:]:
+        artifact = getattr(message, "artifact", None) if message.type == "tool" else None
+        if isinstance(artifact, dict) and "a2ui" in artifact:
+            found.append(artifact["a2ui"])
+    return found
 
 
 class SanDeepAgentState(DeepAgentState): ...
@@ -43,6 +55,7 @@ If you are unsure what the user means, ask before acting.
 
 To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.
 Its result is the user's answer as JSON. A user message that is JSON with an 'action' key is also an answer to a form.
+To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.
 For any other UI you write, every surface is new: always use surface("new-unique-id") and never use update=true.
 
 """
@@ -59,7 +72,7 @@ def build_agent(model: BaseChatModel, checkpointer=None):
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
         middleware=[],
-        tools=[agent_name, user_name, get_customer_details, ask_user],
+        tools=[agent_name, user_name, get_customer_details, get_sales, ask_user, show_chart],
         context_schema=SanContext,
     )
 
@@ -113,6 +126,7 @@ class SanAgent(Agent):
 
         events: list[Event] = []
         problems: list[str] = []
+        charts: list[dict] = []
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 result = await self.graph.ainvoke(
@@ -128,6 +142,7 @@ class SanAgent(Agent):
                     for form in pause.value["a2ui"]:
                         yield self._sent(session_id, A2uiEvent(form))
                 return
+            charts += charts_of_this_turn(result["messages"])
             try:
                 events = split_reply(result["messages"][-1].text)
                 problems = form_problems(events)
@@ -143,6 +158,8 @@ class SanAgent(Agent):
 
         for event in events:
             yield self._sent(session_id, event)
+        for chart in charts:  # drawn after the sentence that introduces them
+            yield self._sent(session_id, A2uiEvent(chart))
 
     def _said(self, session_id: str, text: str) -> TextEvent:
         return self._sent(session_id, TextEvent(text))

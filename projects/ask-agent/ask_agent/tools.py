@@ -1,3 +1,5 @@
+import json
+
 from pydantic import BaseModel, Field
 from langchain.tools import tool, ToolRuntime
 from ask_agent.context import SanContext
@@ -51,3 +53,25 @@ def get_customer_details(customer_name: str) -> str:
     if key not in found:
         return "Customer name not found. please provide the valid customer name"
     return found[key]
+
+
+SALES = {
+    "Sajan": [("Jan", 120), ("Feb", 90), ("Mar", 150), ("Apr", 170), ("May", 130), ("Jun", 190)],
+    "kunjumon": [("Jan", 40), ("Feb", 55), ("Mar", 35), ("Apr", 70), ("May", 80), ("Jun", 65)],
+}
+
+
+@tool(
+    description=(
+        "Returns one customer's monthly sales as JSON rows like {\"month\": \"Jan\", \"sales\": 120}. "
+        "Use it when the user asks about a customer's sales. The rows can be drawn with show_chart."
+    ),
+    args_schema=CustomerArgs,
+    return_direct=False,
+)
+def get_sales(customer_name: str) -> str:
+    found = {name.casefold(): rows for name, rows in SALES.items()}
+    key = customer_name.strip().casefold()
+    if key not in found:
+        return "Customer name not found. please provide the valid customer name"
+    return json.dumps([{"month": month, "sales": sales} for month, sales in found[key]])
