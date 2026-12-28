@@ -130,3 +130,14 @@
 - Updated: A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
 - Updated: The ask-* Stack: Decisions and Reasons
 - Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+
+## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Asking with Choices: Who Decides the Widget
+- Updated: A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-28] ingest | ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+- Disposition: Update
+- Raw: raw/agent-building/slim-catalog-spike-results.md

@@ -45,11 +45,13 @@ Two things we learned:
 - **Use the real id.** A guessed basic catalog id was read as an unknown catalog, so a test that meant "basic only" silently tested "none". The basic catalog's id ends in `catalog.json`.
 
 ## Browser check
+A page that lists only the basic catalog, and one that lists only an unknown catalog, were also run in the real page (the test rewrote the capabilities the page sends): no chart or widget from us was drawn, the model wrote a text bar chart or asked in words, and the form drew as buttons on the basic-only page.
+
 Mixed surfaces render in the real React renderer. A headless Chrome run against a scripted agent drew the table, the number cards, the dropdown form (including its lock after an answer) and the chart, with no console errors.
 
 ## Not verified
 - Whether the page library will add `allowedCallers` to its export. We saw it missing in the version we installed.
-- How well the model chooses between a custom component and a basic one when both could fit. We ran the real model only on a bar-chart request; the other widgets and the choice between a form and a plain question still need runs.
+- How well the model chooses between a custom component and a basic one when both could fit. The set of scenarios now runs against the real model (see [the offline eval scenarios](ask-ui-offline-eval-scenarios.md)): most pass 3 of 3, and the misses are about whether the model asks first or asks for everything in one form.
 
 ## See Also
 - [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md)
