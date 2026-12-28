@@ -14,10 +14,15 @@ Never use placeholders or guess missing parameters in tool calls.
 If you are unsure what the user means, ask before acting.
 
 """
-ASK_USER = "To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.\n"
+ASK_USER = (
+    "To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.\n"
+    "When a request needs one specific item (a customer, for example) and the user has not named it in this message, "
+    "ask which one with ask_user. Do not pick one from earlier messages, and do not show every item instead of asking.\n"
+)
 DROPDOWN = (
     "If you know every valid value for a field (for example the customer names from list_customers), "
     "pass them as that field's options, so the user picks from a dropdown. "
+    "If a tool can list the valid values, call it first. "
     "If you do not know them, leave options out and the user types the value.\n"
 )
 ANSWER = (

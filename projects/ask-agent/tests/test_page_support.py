@@ -116,3 +116,16 @@ def test_the_tests_themselves_never_send_traces():
     import os
 
     assert os.environ["LANGSMITH_TRACING"] == "false"
+
+
+def test_the_prompt_says_to_ask_when_the_item_is_not_named():
+    for level in ("all", "basic"):
+        text = system_prompt(level)
+        assert "has not named" in text  # ask which one; do not pick from earlier turns or show everything
+        assert "earlier messages" in text and "instead of asking" in text
+    assert "has not named" not in system_prompt("none")  # no form tool there, so the rule is not given
+
+
+def test_the_prompt_says_to_look_up_the_valid_values_before_asking():
+    assert "call it first" in system_prompt("all")
+    assert "call it first" not in system_prompt("basic")  # no dropdown there, so no reason to look them up
