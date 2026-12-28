@@ -91,3 +91,11 @@
 - Raw: raw/agent-building/claude-agent-sdk-ask-user-question.md
 - Raw: raw/agent-building/a2ui-sdk-inline-catalog-source.md
 - Updated: Asking the User with Forms
+
+## [2026-12-28] ingest | A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats
+- Disposition: New
+- Raw: raw/agent-building/a2ui-defining-a-catalog-excerpt.md
+- Raw: raw/agent-building/slim-catalog-spike-results.md
+- Updated: Asking with Choices: Who Decides the Widget
+- Updated: Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Updated: The ask-* Stack: Decisions and Reasons

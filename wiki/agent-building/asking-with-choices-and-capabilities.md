@@ -26,9 +26,10 @@ Our agent currently writes the page's catalog id into every message. That is an 
 
 Both libraries we use already support this. The page library has `getRendererCapabilities` with an `includeInlineCatalogs` option. The Python SDK's generator takes `accepts_inline_catalogs=True`, and inline catalogs sent in the renderer capabilities then become active, so the prompt describes whatever the page offers. The plan, in order: check that the page can export its own custom components this way, send capabilities with each turn, build the prompt and the widget choice from them with fallbacks (buttons or dropdown, then chips, then a text box; a table, then plain text), then add a configuration file that restricts what is allowed (`all` for no limit).
 
-Not verified yet: whether the page's export works for our zod-based custom components, and how much the prompt grows when many components are offered each turn.
+The spike has since run: the page's export works for our custom components, but sent inline each turn it was rejected by the SDK, doubled the prompt and was large. The documented fix is a slim custom catalog held by the agent as a file, with the page advertising ids only. See [A2UI Custom Catalogs in Practice](a2ui-slim-catalogs-and-capabilities.md).
 
 ## See Also
+- [A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats](a2ui-slim-catalogs-and-capabilities.md)
 - [Building Your Own A2UI Widgets](own-a2ui-widgets.md)
 - [Asking the User with Forms](asking-the-user-with-forms.md)
 - [Evaluating CopilotKit's Generative UI](copilotkit-generative-ui-evaluation.md)

@@ -11,7 +11,7 @@ The A2UI basic catalog is small on purpose. It has no chart, no table, no stat c
 The component headings of the v1.0 basic catalog guide are Text, Image, Icon, Video, AudioPlayer, Row, Column, List, Card, Tabs, Divider, Button, TextField, CheckBox, ChoicePicker, Slider and DateTimeInput. `ChoicePicker` is the nearest thing to a dropdown, but its two display styles are a list of checkboxes or radio buttons, and a row of chips. Neither is a dropdown. See [Asking with Choices](asking-with-choices-and-capabilities.md) for how that shaped the form design.
 
 ## The page side
-- **A catalog on top of the basic one.** The page builds a second catalog with the basic components plus its own, under its own catalog id, and registers both with the message processor. A surface that uses only basic components keeps working.
+- **A catalog on top of the basic one.** The page builds a second catalog with the basic components plus its own, under its own catalog id, and registers both with the message processor. A surface that uses only basic components keeps working. This copy repeats all the basic components, which makes the agent's prompt bigger than it needs to be; a catalog with only our own components is planned instead (see [A2UI Custom Catalogs in Practice](a2ui-slim-catalogs-and-capabilities.md)).
 - **One component is a schema and a React part.** The schema (zod) says what the agent may send. The React part reads the resolved props.
 - **Keep a plain view apart from the A2UI wrapper.** The A2UI surface component cannot be rendered to a string in a test (it reads a store, and the server render fails with a missing server snapshot). Put the drawing in a plain view that takes ordinary props, test that, and test the catalog and processor separately.
 - **A value the user edits is a dynamic string.** The binder gives the component the current value and a setter, so a dropdown writes into the data model exactly as a text box does, and the submit button passes it the same way.
@@ -32,6 +32,7 @@ Charts were checked with a real model once: it fetched the numbers with one tool
 One user report remains unconfirmed: a tab that was already open showed the reply text and then the page's own error that a form could not be drawn, for a chart, while a fresh load of the same page worked. The likely cause is a tab still running the old page code without the new catalog. A hard refresh is the first thing to try.
 
 ## See Also
+- [A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats](a2ui-slim-catalogs-and-capabilities.md)
 - [A2UI: Showing UI from an Agent](a2ui-for-agents.md)
 - [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md)
 - [Evaluating CopilotKit's Generative UI](copilotkit-generative-ui-evaluation.md)
