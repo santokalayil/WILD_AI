@@ -19,14 +19,14 @@ The basic catalog's `ChoicePicker` has two display styles. The default is a list
 - **Every choice gets an "Other" box**, as in Claude's tool, so a wrong or incomplete option list never traps the user.
 - **An optional style hint from the model** is accepted but checked by code, with the automatic rule as the default.
 
-Status: the dropdown is built (an option list becomes a `Select`, and the answer is checked against the options). The automatic buttons, the "Other" box and the configuration file are decided but not built.
+Status: the dropdown is built (an option list becomes a `Select`, and the answer is checked against the options). The page also sends its catalog ids each turn and the agent hides what the page cannot draw: a dropdown becomes a text box, and charts or tables become plain text. The automatic buttons, the chips fallback, the "Other" box and the configuration file are decided but not built.
 
 ## Do not assume the page's catalog
 Our agent currently writes catalog ids into every message (the basic one as the surface default, ours on each of our components). That is an assumption, and the spec has a better way. The renderer sends its capabilities with each turn: `supportedCatalogIds` (required, ordered by renderer preference) and optionally `inlineCatalogs`, full catalog definitions the renderer provides itself. Capabilities carried per message are scoped to that turn, and omitting them withdraws A2UI for that turn. The agent declares whether it accepts inline catalogs.
 
 Both libraries we use already support this. The page library has `getRendererCapabilities` with an `includeInlineCatalogs` option. The Python SDK's generator takes `accepts_inline_catalogs=True`, and inline catalogs sent in the renderer capabilities then become active, so the prompt describes whatever the page offers. The plan, in order: check that the page can export its own custom components this way, send capabilities with each turn, build the prompt and the widget choice from them with fallbacks (buttons or dropdown, then chips, then a text box; a table, then plain text), then add a configuration file that restricts what is allowed (`all` for no limit).
 
-The spike has since run: the page's export works for our custom components, but sent inline each turn it was rejected by the SDK, doubled the prompt and was large. The documented fix is a slim custom catalog held by the agent as a file, with the page advertising ids only. See [A2UI Custom Catalogs in Practice](a2ui-slim-catalogs-and-capabilities.md).
+The spike has since run: the page's export works for our custom components, but sent inline each turn it was rejected by the SDK, doubled the prompt and was large. The documented fix is a slim custom catalog held by the agent as a file, with the page advertising ids only. That is built, including the agent narrowing its tools and prompt per turn. See [A2UI Custom Catalogs in Practice](a2ui-slim-catalogs-and-capabilities.md).
 
 ## See Also
 - [A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats](a2ui-slim-catalogs-and-capabilities.md)

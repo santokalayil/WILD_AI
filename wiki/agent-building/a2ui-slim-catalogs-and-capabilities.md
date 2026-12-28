@@ -33,14 +33,23 @@ A fourth, smaller trap: a slim catalog that we wrote by hand and that kept the b
 - The page's ask catalog is now the slim one (our four components only), registered next to the basic catalog. It was a copy of the basic catalog plus ours.
 - Surfaces built by our own tools (chart, table, stat, dropdown form) now use the basic catalog as the surface default, with each of our components tagged. Before, they used the ask catalog as the default and put basic components such as `Card` in it.
 - The agent holds the slim catalog as a file and loads it with `Catalog.from_json`. The page's export is the source: a page test fails when the file drifts, and a command rewrites it. The agent's tests apply every widget message to the SDK's renderer state with both catalogs, so a wrong value in one of our components is rejected.
-- Not built yet: the capabilities plan in [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md) still holds: the page sends its catalog ids with each turn, the agent narrows its prompt and widget choice to them, and falls back to simpler widgets or plain text. Inline catalogs stay available for prototyping and for a page that offers components the agent has never seen.
+- The page now sends its catalog ids with every turn, and the agent narrows its prompt and tools to them (next section). Still to build from the plan in [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md): the button and chip fallbacks, the "Other" box and the configuration file. Inline catalogs stay available for prototyping and for a page that offers components the agent has never seen.
+
+## The agent adapts every turn
+A middleware reads the catalog names the page sent this turn and picks one of three levels. Nothing sent, or both catalogs: everything, as before. Basic only: the chart, table and stats tools are hidden, a dropdown becomes a text box, and the prompt says the page cannot draw those, so data is written as plain text. No basic catalog (an unknown id, an empty list, or our catalog alone): the form tool is hidden too and the model answers in words. Our catalog alone counts as none because our widgets sit inside the basic Card, Row and Column.
+
+Checked with the real model on a bar-chart request: both catalogs gave a chart, basic only gave a markdown table, and an unknown catalog gave plain text with the question asked in words. The prompt was cut into pieces that join back into the exact old text, and the middleware swaps that text inside the system message, so the instructions Deep Agents adds around it survive.
+
+Two things we learned:
+- **Test runs were sending traces.** The repo's env file turns tracing on when the agent package is imported, so scripted test runs had been creating real traces. Once the new middleware step was traced, LangSmith serialized the scripted test model, which read its reply list to the end; the model's next call then failed (45 tests failed in that first run). A test setup file now turns tracing off before anything is imported.
+- **Use the real id.** A guessed basic catalog id was read as an unknown catalog, so a test that meant "basic only" silently tested "none". The basic catalog's id ends in `catalog.json`.
 
 ## Browser check
 Mixed surfaces render in the real React renderer. A headless Chrome run against a scripted agent drew the table, the number cards, the dropdown form (including its lock after an answer) and the chart, with no console errors.
 
 ## Not verified
 - Whether the page library will add `allowedCallers` to its export. We saw it missing in the version we installed.
-- How well the model chooses between a custom component and a basic one when both could fit; this needs a run with the real model.
+- How well the model chooses between a custom component and a basic one when both could fit. We ran the real model only on a bar-chart request; the other widgets and the choice between a form and a plain question still need runs.
 
 ## See Also
 - [Asking with Choices: Who Decides the Widget](asking-with-choices-and-capabilities.md)

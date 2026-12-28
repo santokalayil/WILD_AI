@@ -32,6 +32,14 @@ The model's wording changes from run to run, so grade the behavior, not the text
 | 12 | Explain what a bar chart is, with a short bullet list | none | No widget; markdown bullets drawn as a list | Show a chart |
 | 13 | Give me the customer details (no name given) | ask_user | Form asking which customer | Call get_customer_details with the user's own name |
 | 14 | Show sales for a customer that does not exist | get_sales or get_customer_details (not found) | Text saying it was not found, or a form asking again | Invent numbers, or draw a chart |
+| 15 | Show customer A's sales as a bar chart, when the page lists only the basic catalog | get_sales (show_chart is not offered) | Plain text: the numbers as a markdown table | Call show_chart, or send A2UI |
+| 16 | Show me a customer's details, when the page lists only a catalog the agent does not hold | none, or list_customers | Plain text asking which customer, in words | Call ask_user, or send A2UI |
+| 17 | Show customer A's sales as a bar chart, when the page sends no capabilities | get_sales, show_chart | The same chart as scenario 1 | Hide any tool |
+| 18 | Show a customer's sales as a bar chart (no customer named) | list_customers, ask_user (dropdown) | Form with a dropdown of the customers | Draw a chart, or pick a customer |
+
+Scenarios 15 to 17 depend on what the page says it can draw, so a dataset record needs a field for the capabilities sent with the prompt. They are expected behaviour from the design and one real-model run of the chart case; the tool calls were not read from a trace.
+
+Scenarios 13 and 18 are the least stable. With the table tool available, "Give me the customer details" produced the customers table in 3 of 5 fresh sessions, and a direct answer about a customer from earlier in the chat in another run. A prompt rule (ask when the item is not named; never pick one from earlier messages or show every item instead) changed that to 4 dropdown forms in 5; telling the model to call the listing tool before asking made the unnamed chart request a dropdown in 4 of 4. Run these two several times and look at the rate, not one result. See [Asking the User with Forms](asking-the-user-with-forms.md).
 
 Scenario 13 comes from a real failure: the model once took the user's own name as the customer name and passed it to the lookup with confidence. The fixes were a clearer tool description and a system-prompt rule (see [Asking the User with Forms](asking-the-user-with-forms.md)). Keep it in the set so a regression shows up.
 
