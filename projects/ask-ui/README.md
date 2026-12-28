@@ -49,8 +49,13 @@ cd frontend && npm test          # transport code (no browser)
 
 The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Only `frontend/src/a2ui.ts` and `App.tsx` know about the renderer, so a different view layer can replace them later.
 
+## Charts
+
+`src/catalog.ts` makes a second catalog: the basic one plus a `Chart` (bar, line or pie, drawn with `recharts`; the numbers are also written out in a table under it). A surface that uses it says so in `createSurface`, and the page knows both catalogs. The basic A2UI catalog has no chart. CopilotKit's standard catalog has one, but it comes with CopilotKit's own provider and runtime, so we did not take it. The `Chart` props (`data`, `xKey`, `series`, `chartType`) follow CopilotKit's, to make a later swap easier.
+
 ## Known limits
 
 - Only v1.0 of the A2UI protocol is used. The official React renderer is a web one, so this does not run in React Native yet.
 - `npm audit` reports a high-severity `zod` issue (memory use on oversized collections) through `@a2ui/react` and `@a2ui/web_core`, which pin zod 3.x. Do not run `npm audit fix --force`: it downgrades `@a2ui/react` to 0.8.0.
-- Not tried with a real model yet, only the scripted demo agent.
+- Charts were checked in a real browser only with a scripted agent, not with a real model.
+- The built page is over 500 kB after minification (recharts is most of the growth). Split it with a dynamic import if load time matters.

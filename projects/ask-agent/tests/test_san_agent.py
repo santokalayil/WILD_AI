@@ -356,3 +356,46 @@ def test_without_a_login_the_user_id_is_a_fixed_placeholder():
     spy = SpyGraph()
     turn(SanAgent(spy, user_name="x"), "hi")
     assert spy.calls[0][1]["metadata"]["user_id"] == "demo-user"
+
+
+SALES_ROWS = [{"month": "Jan", "sales": 120}, {"month": "Feb", "sales": 90}]
+
+
+def chart_call():
+    return call(
+        "show_chart",
+        title="Sajan's sales",
+        chart_type="line",
+        x_key="month",
+        series=[{"key": "sales", "label": "Sales"}],
+        data=SALES_ROWS,
+    )
+
+
+def test_the_agent_is_offered_the_sales_and_chart_tools():
+    model = ScriptedModel(messages=iter([AIMessage(content="hi")]), offered=[])
+    run(build_agent(model), "hello")
+    assert {"get_sales", "show_chart"} <= set(model.offered[0])
+
+
+def test_a_chart_the_model_asked_for_reaches_the_page_after_its_text():
+    agent = scripted_agent(call("get_sales", customer_name="Sajan"), chart_call(), AIMessage(content="Here are Sajan's sales."))
+    events = turn(agent, "show me Sajan's sales")
+    assert events[0] == TextEvent("Here are Sajan's sales.")
+    assert isinstance(events[1], A2uiEvent) and len(events) == 2
+    chart = {c["id"]: c for c in events[1].message["createSurface"]["components"]}["chart"]
+    assert chart["component"] == "Chart" and chart["data"] == SALES_ROWS
+
+
+def test_a_chart_is_sent_once_and_not_again_on_the_next_turn():
+    agent = scripted_agent(chart_call(), AIMessage(content="Here it is."), AIMessage(content="Anything else?"))
+    first = turn(agent, "chart please", session="s")
+    second = turn(agent, "thanks", session="s")
+    assert sum(isinstance(e, A2uiEvent) for e in first) == 1
+    assert second == [TextEvent("Anything else?")]
+
+
+def test_a_chart_that_cannot_be_drawn_is_sent_back_to_the_model_not_to_the_page():
+    bad = call("show_chart", title="x", chart_type="line", x_key="month", series=[{"key": "sales"}], data=[{"month": "Jan", "sales": "lots"}])
+    events = turn(scripted_agent(bad, AIMessage(content="Sorry, I could not draw it.")), "chart please")
+    assert events == [TextEvent("Sorry, I could not draw it.")]
