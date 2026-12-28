@@ -12,7 +12,6 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from ask_agent import atoui
 from ask_agent.ask_chart import show_chart
 from ask_agent.ask_widgets import show_stats, show_table
 from ask_agent.ask_form import ANSWER_EVENT
@@ -22,6 +21,7 @@ from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
+from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
@@ -47,24 +47,6 @@ def charts_of_this_turn(messages: list[AnyMessage]) -> list[dict]:
 class SanDeepAgentState(DeepAgentState): ...
 
 
-SYSTEM_PROMPT = (
-    """You are SanAI, a helpful assistant.
-
-When a tool needs a value you don't have, first try to get it with another tool.
-If no tool can supply it, ask the user.
-Never use placeholders or guess missing parameters in tool calls.
-If you are unsure what the user means, ask before acting.
-
-To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.
-If you know every valid value for a field (for example the customer names from list_customers), pass them as that field's options, so the user picks from a dropdown. If you do not know them, leave options out and the user types the value.
-Its result is the user's answer as JSON. A user message that is JSON with an 'action' key is also an answer to a form.
-To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.
-To show rows of data, call show_table. To show a few headline numbers, call show_stats. Get the data from a tool first.
-For any other UI you write, every surface is new: always use surface("new-unique-id") and never use update=true.
-
-"""
-    + atoui.gen.create_processor(atoui.caps).prompt_snippet
-)
 system_message = SystemMessage(content=SYSTEM_PROMPT)
 
 
@@ -75,7 +57,7 @@ def build_agent(model: BaseChatModel, checkpointer=None):
         system_prompt=system_message,
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
-        middleware=[],
+        middleware=[PageSupport()],
         tools=[
             agent_name,
             user_name,
@@ -154,7 +136,7 @@ class SanAgent(Agent):
                 result = await self.graph.ainvoke(
                     graph_input,
                     config=self._config(session_id, catalogs),
-                    context=SanContext(user_name=self.user_name),
+                    context=SanContext(user_name=self.user_name, catalogs=catalogs),
                 )
             except ValidationError:  # the answer did not fit; nothing was saved, the form is still open
                 yield self._said(session_id, FILL_IN)
