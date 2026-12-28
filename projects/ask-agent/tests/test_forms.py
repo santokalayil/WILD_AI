@@ -57,3 +57,17 @@ def test_the_retry_message_lists_the_problems_and_shows_the_fix():
     text = retry_message(['surface "f1": nope'])
     assert 'surface "f1": nope' in text
     assert "Event(" in text and "$/form/" in text
+
+
+def test_a_select_that_no_button_passes_is_flagged():
+    message = {
+        "version": "1.0",
+        "createSurface": {
+            "surfaceId": "s",
+            "components": [
+                {"id": "pick", "component": "Select", "value": {"@path": "/form/c"}, "options": [{"label": "A", "value": "A"}]},
+                {"id": "go", "component": "Button", "action": {"event": {"name": "x", "context": {}}}},
+            ],
+        },
+    }
+    assert any("/form/c" in p for p in form_problems([A2uiEvent(message)]))

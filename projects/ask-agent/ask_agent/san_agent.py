@@ -55,6 +55,7 @@ Never use placeholders or guess missing parameters in tool calls.
 If you are unsure what the user means, ask before acting.
 
 To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.
+If you know every valid value for a field (for example the customer names from list_customers), pass them as that field's options, so the user picks from a dropdown. If you do not know them, leave options out and the user types the value.
 Its result is the user's answer as JSON. A user message that is JSON with an 'action' key is also an answer to a form.
 To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.
 To show rows of data, call show_table. To show a few headline numbers, call show_stats. Get the data from a tool first.

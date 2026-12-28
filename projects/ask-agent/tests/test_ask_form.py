@@ -3,6 +3,7 @@ from a2ui.utils import RendererState
 from pydantic import ValidationError
 
 from ask_agent.ask_form import ANSWER_EVENT, Field, build_form
+from ask_agent.catalog import ASK_CATALOG_ID
 from ask_agent.forms import form_problems
 from ask_agent.port import A2uiEvent
 from ask_agent.reply import CATALOG
@@ -76,3 +77,48 @@ def test_at_least_one_field_and_no_duplicate_names():
         build_form("t", [])
     with pytest.raises(ValueError):
         build_form("t", [NAME, NAME])
+
+
+# ---- a field with a fixed list of options is a dropdown
+
+PICK = Field(name="customer_name", label="Customer", options=["Sajan", "kunjumon"])
+
+
+def test_a_field_with_options_is_a_select_bound_to_its_own_path():
+    _, by_id, _ = parts(build_form("t", [PICK]))
+    select = by_id["field_customer_name"]
+    assert select["component"] == "Select"
+    assert select["label"] == "Customer"
+    assert select["value"] == {"@path": "/form/customer_name"}
+    assert select["options"] == [{"label": "Sajan", "value": "Sajan"}, {"label": "kunjumon", "value": "kunjumon"}]
+
+
+def test_a_form_with_a_select_names_the_page_catalog_and_a_plain_form_keeps_the_basic_one():
+    assert build_form("t", [PICK])["createSurface"]["catalogId"] == ASK_CATALOG_ID
+    assert build_form("t", [NAME])["createSurface"]["catalogId"] == CATALOG.catalog_id
+
+
+def test_an_unselected_select_blocks_the_button_like_an_empty_text_box():
+    _, by_id, _ = parts(build_form("t", [PICK]))
+    for component in (by_id["field_customer_name"], by_id["submit"]):
+        check = component["@checks"][0]["condition"]
+        assert check["@call"] == "required" and check["args"]["value"] == {"@path": "/form/customer_name"}
+    assert by_id["submit"]["action"]["event"]["context"] == {"customer_name": {"@path": "/form/customer_name"}}
+
+
+def test_text_and_select_fields_can_share_a_form():
+    _, by_id, _ = parts(build_form("t", [PICK, Field(name="note", label="Note")]))
+    assert by_id["field_customer_name"]["component"] == "Select" and by_id["field_note"]["component"] == "TextField"
+
+
+def test_a_form_with_a_select_passes_our_own_form_check():
+    assert form_problems([A2uiEvent(build_form("t", [PICK]))]) == []
+
+
+@pytest.mark.parametrize(
+    "options",
+    [[], ["a", "a"], ["a", ""], ["a", "   "], [f"o{i}" for i in range(51)]],
+)
+def test_options_that_cannot_be_chosen_from_are_refused(options):
+    with pytest.raises(ValidationError):
+        Field(name="x", label="X", options=options)

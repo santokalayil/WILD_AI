@@ -43,3 +43,10 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 .stat-label { font-size: 0.8rem; opacity: 0.75; }
 .stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
 .stat-note { font-size: 0.75rem; opacity: 0.65; }
+
+/* A dropdown in an agent form. */
+.select-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.select-label { font-size: 0.875rem; font-weight: 500; }
+.select-field select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid #a1a1aa; border-radius: 0.4rem; background: inherit; color: inherit; }
+.select-field[data-touched] select[aria-invalid='true'] { border-color: #dc2626; }
+.select-error { font-size: 0.8rem; color: #dc2626; }

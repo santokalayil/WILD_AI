@@ -6,7 +6,7 @@ made from the same fields, so an empty or unknown answer is rejected before the 
 """
 
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 
 from langchain_core.tools import tool
 from langgraph.types import interrupt
@@ -20,11 +20,12 @@ Answer = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 def answer_model(fields: list[FormField]):
-    """A model of the expected answer: every field is a non-empty string, nothing else."""
+    """A model of the expected answer: every field is a non-empty string, nothing else.
+    A dropdown field must be one of its options."""
     return create_model(
         "UserAnswer",
         __config__=ConfigDict(extra="forbid"),
-        **{f.name: (Answer, ...) for f in fields},
+        **{f.name: (Literal[tuple(f.options)] if f.options else Answer, ...) for f in fields},
     )
 
 
