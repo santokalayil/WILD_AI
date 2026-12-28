@@ -22,6 +22,7 @@ def test_the_shipped_config_file_loads_with_the_documented_defaults():
     assert config.buttons_max_options == 3
     assert config.buttons_max_label_chars == 24
     assert config.allow_other is True
+    assert config.allow_style_hint is False  # off: the model over-used it when it was on
 
 
 def test_a_config_file_can_limit_the_widgets_and_change_the_thresholds(tmp_path):
@@ -102,3 +103,23 @@ def test_an_other_box_is_for_one_field_choice_forms_when_the_config_allows_it():
         assert other_enabled(kind, 1, off) is False
         assert other_enabled(kind, 2, on) is False  # two fields share one submit button
     assert other_enabled("text", 1, on) is False
+
+
+def test_a_style_hint_from_the_model_is_used_when_it_fits_and_the_page_can_draw_it():
+    config = WidgetConfig()
+    everything = effective("all", config)
+    assert choose_widget(MANY, 1, everything, config, hint="chips") == "chips"  # automatic would be a dropdown
+    assert choose_widget(FEW, 1, everything, config, hint="dropdown") == "dropdown"  # automatic would be buttons
+    assert choose_widget(FEW, 1, everything, config, hint="buttons") == "buttons"
+
+
+def test_a_style_hint_that_cannot_work_is_ignored_and_the_automatic_rule_decides():
+    config = WidgetConfig()
+    everything, basic = effective("all", config), effective("basic", config)
+    assert choose_widget(MANY, 1, everything, config, hint="buttons") == "dropdown"  # too many options
+    assert choose_widget(["x" * 25, "y"], 1, everything, config, hint="buttons") == "dropdown"  # labels too long
+    assert choose_widget(FEW, 2, everything, config, hint="buttons") == "dropdown"  # two fields share a button
+    assert choose_widget(MANY, 1, basic, config, hint="dropdown") == "chips"  # the page cannot draw a dropdown
+    limited = WidgetConfig(allow=["text", "dropdown"])
+    assert choose_widget(FEW, 1, effective("all", limited), limited, hint="chips") == "dropdown"  # config forbids chips
+    assert choose_widget(None, 1, everything, config, hint="chips") == "text"  # nothing to choose from

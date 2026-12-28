@@ -12,3 +12,7 @@ buttons_max_label_chars = 24
 
 # Add a box to type another answer under a one-field choice.
 allow_other = true
+
+# The model may suggest how a choice is drawn (a `style` on a field). Code still checks it. Off by default:
+# in our runs the model used it often and picked a dropdown where two buttons were better.
+allow_style_hint = false

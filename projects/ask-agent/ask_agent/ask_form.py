@@ -7,7 +7,7 @@ source text, so quotes or brackets in a label cannot break the form.
 """
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, StringConstraints, field_validator
 from pydantic import Field as PydanticField
@@ -36,6 +36,15 @@ class Field(BaseModel):
         description=(
             "Give this when you know every valid value (for example from a tool): the user then picks "
             "one from a dropdown. Leave it out for a free text box."
+        ),
+    )
+
+    style: Literal["buttons", "chips", "dropdown"] | None = PydanticField(
+        default=None,
+        description=(
+            "Only set this when the user asked for a particular style (for example 'show them as chips'). "
+            "Otherwise leave it out: code picks how a choice is drawn. "
+            "It is only a suggestion, and is ignored when the page cannot draw it or it does not fit."
         ),
     )
 

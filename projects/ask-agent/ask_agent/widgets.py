@@ -27,6 +27,7 @@ class WidgetConfig(BaseModel):
     buttons_max_options: int = Field(default=3, ge=1)
     buttons_max_label_chars: int = Field(default=24, ge=1)
     allow_other: bool = True
+    allow_style_hint: bool = False  # honor the model's optional style hint; off, because it over-used it
 
 
 def load_widget_config(path: Path | str | None = None) -> WidgetConfig:
@@ -43,12 +44,24 @@ def effective(level: str, config: WidgetConfig) -> set[str]:
     return page & allowed
 
 
-def choose_widget(options: list[str] | None, fields_in_form: int, usable: set[str], config: WidgetConfig) -> str:
-    """The widget for one field. No options: a text box. Options: buttons, dropdown, chips, then text."""
+def choose_widget(
+    options: list[str] | None,
+    fields_in_form: int,
+    usable: set[str],
+    config: WidgetConfig,
+    hint: str | None = None,
+) -> str:
+    """The widget for one field. No options: a text box. Options: buttons, dropdown, chips, then text.
+
+    `hint` is the model's optional suggestion. It is used only if the page can draw it, the config allows it
+    and it fits (buttons need a one-field form, few options and short labels); otherwise the rule decides."""
     if not options:
         return "text"
     few = len(options) <= config.buttons_max_options and max(len(o) for o in options) <= config.buttons_max_label_chars
-    if "buttons" in usable and fields_in_form == 1 and few:
+    fits_buttons = fields_in_form == 1 and few
+    if hint in CHOICE_WIDGETS and hint in usable and (hint != "buttons" or fits_buttons):
+        return hint
+    if "buttons" in usable and fits_buttons:
         return "buttons"
     if "dropdown" in usable:
         return "dropdown"

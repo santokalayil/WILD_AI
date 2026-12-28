@@ -100,3 +100,32 @@ def test_the_answer_comes_back_to_the_model_as_json():
     result = asyncio.run(agent.ainvoke(Command(resume={"customer_name": "Sajan"}), config=config, context=context))
     tool = [m for m in result["messages"] if m.type == "tool"][-1]
     assert json.loads(tool.content) == {"customer_name": "Sajan"}
+
+
+SUGGESTIONS_ON = WidgetConfig(allow_style_hint=True)
+
+
+def test_the_model_can_suggest_a_style_when_the_config_allows_it_and_code_checks_it():
+    chips = {**MANY, "style": "chips"}
+    assert "ChoicePicker" in form_for([chips], BOTH, SUGGESTIONS_ON)  # a fitting suggestion is used
+    too_many_for_buttons = {**MANY, "style": "buttons"}
+    text = form_for([too_many_for_buttons], BOTH, SUGGESTIONS_ON)
+    assert "Select" in text and '"option_0"' not in text  # an unfitting one is ignored
+
+
+def test_by_default_the_suggestion_is_ignored_so_the_automatic_rule_always_decides():
+    dropdown_for_two = {**FEW, "style": "dropdown"}
+    text = form_for([dropdown_for_two], BOTH)
+    assert '"option_0"' in text and "Select" not in text  # two short options stay buttons
+
+
+def test_the_style_field_is_optional_and_only_allows_the_three_choice_styles():
+    assert Field(**FEW).style is None
+    with pytest.raises(ValidationError):
+        Field(**FEW, style="carousel")
+    assert "style" not in Field.model_json_schema().get("required", [])
+
+
+def test_the_style_hint_is_described_as_only_for_when_the_user_asked_for_a_style():
+    description = Field.model_json_schema()["properties"]["style"]["description"]
+    assert "the user asked" in description and "Otherwise leave it out" in description

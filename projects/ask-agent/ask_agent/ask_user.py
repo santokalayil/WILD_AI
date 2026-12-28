@@ -59,7 +59,10 @@ def ask_user(
     context = runtime.context
     config = getattr(context, "widgets", None) or load_widget_config()
     usable = effective(tier(getattr(context, "catalogs", None)), config)
-    kinds = {f.name: choose_widget(f.options, len(fields), usable, config) for f in fields}
+    kinds = {
+        f.name: choose_widget(f.options, len(fields), usable, config, f.style if config.allow_style_hint else None)
+        for f in fields
+    }
     other = other_enabled(kinds[fields[0].name], len(fields), config)
     answer = interrupt(
         {"a2ui": [build_form(title, fields, kinds, other)]},
