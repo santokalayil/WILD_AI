@@ -18,6 +18,7 @@ from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
 from ask_agent.capabilities import catalog_names, supported_catalog_ids
 from ask_agent.context import SanContext
+from ask_agent.end_turn import EndAfterWidgets
 from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
@@ -26,11 +27,15 @@ from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
 from ask_agent.widgets import WidgetConfig, load_widget_config
-from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request
+from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request, describe_usage
 
 log = get_logger(__name__)
 
 FILL_IN = "Please fill in every field of the form above, then click again."
+# The notebook's cap was 10, which allowed three tool rounds and the answer. A round now costs three graph steps (the
+# early-end middleware's, the model's and the tools'), and a turn needs four more at its start and end, so 20 allows
+# five rounds and the answer. It is a safety cap against a runaway loop, not a budget.
+RECURSION_LIMIT = 20
 MAX_ATTEMPTS = 2  # the first try, and one retry after telling the model what was wrong
 
 
@@ -43,6 +48,15 @@ def charts_of_this_turn(messages: list[AnyMessage]) -> list[dict]:
         if isinstance(artifact, dict) and "a2ui" in artifact:
             found.append(artifact["a2ui"])
     return found
+
+
+def reply_text(messages: list[AnyMessage]) -> str:
+    """What the model said this turn. When the turn ended right after the widgets were drawn, the last message
+    is a tool result, so the sentence is the one the model wrote together with the widget call."""
+    last = messages[-1]
+    if last.type != "tool":
+        return last.text
+    return next((m.text for m in reversed(messages) if m.type == "ai"), "")
 
 
 class SanDeepAgentState(DeepAgentState): ...
@@ -58,7 +72,7 @@ def build_agent(model: BaseChatModel, checkpointer=None):
         system_prompt=system_message,
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
-        middleware=[PageSupport()],
+        middleware=[PageSupport(), EndAfterWidgets()],
         tools=[
             agent_name,
             user_name,
@@ -102,7 +116,7 @@ class SanAgent(Agent):
             "run_name": "ask-agent turn",
             "metadata": metadata,
             "max_concurrency": 4,
-            "recursion_limit": 10,
+            "recursion_limit": RECURSION_LIMIT,
             "configurable": {"thread_id": session_id},
             "run_id": uuid.uuid7(),  # new for every run, or only the first one is recorded
         }
@@ -143,6 +157,7 @@ class SanAgent(Agent):
             except ValidationError:  # the answer did not fit; nothing was saved, the form is still open
                 yield self._said(session_id, FILL_IN)
                 return
+            log.info("turn usage session=%s %s", session_id, describe_usage(result["messages"]))
             if result.get("__interrupt__"):  # the run paused on ask_user: the form was built in code
                 for pause in result["__interrupt__"]:
                     for form in pause.value["a2ui"]:
@@ -150,7 +165,7 @@ class SanAgent(Agent):
                 return
             charts += charts_of_this_turn(result["messages"])
             try:
-                events = split_reply(result["messages"][-1].text)
+                events = split_reply(reply_text(result["messages"]))
                 problems = form_problems(events)
             except A2uiError as exc:  # the text is not valid A2UI
                 events, problems = [], [str(exc)]

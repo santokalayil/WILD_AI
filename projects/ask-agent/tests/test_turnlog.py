@@ -66,3 +66,43 @@ def test_the_catalogs_line_says_what_the_client_supports_or_that_nothing_was_sen
     assert describe_catalogs(None) == "catalogs=not sent"
     assert describe_catalogs([]) == "catalogs=none"
     assert describe_catalogs(["basic", "ask"]) == "catalogs=basic,ask"
+
+
+def test_the_usage_line_sums_the_calls_of_the_turn_and_shows_the_cache_hit_rate():
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+    from ask_agent.turnlog import describe_usage
+
+    def reply(input_tokens, read, written, output, cost, **extra):
+        return AIMessage(
+            content="x",
+            usage_metadata={
+                "input_tokens": input_tokens,
+                "output_tokens": output,
+                "total_tokens": input_tokens + output,
+                "input_token_details": {"cache_read": read, "cache_creation": written},
+            },
+            response_metadata={"response_cost": cost},
+            **extra,
+        )
+
+    old = reply(9000, 0, 9000, 10, 0.5)  # an earlier turn: must not be counted
+    messages = [
+        HumanMessage("first"),
+        old,
+        HumanMessage("second"),
+        reply(9000, 8900, 100, 40, 0.000120, tool_calls=[{"name": "get_sales", "args": {}, "id": "1"}]),
+        ToolMessage("rows", tool_call_id="1"),
+        reply(9100, 9000, 100, 30, 0.000110),
+    ]
+    line = describe_usage(messages)
+    assert line == "usage calls=2 input=18100 cached=17900 (99%) written=200 output=70 cost=$0.000230"
+
+
+def test_the_usage_line_copes_with_replies_that_report_no_usage():
+    from langchain_core.messages import AIMessage, HumanMessage
+
+    from ask_agent.turnlog import describe_usage
+
+    assert describe_usage([HumanMessage("hi"), AIMessage(content="hello")]) == "usage calls=1 not reported"
+    assert describe_usage([HumanMessage("hi")]) == "usage calls=0 not reported"

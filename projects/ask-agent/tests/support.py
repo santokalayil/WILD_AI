@@ -44,3 +44,15 @@ def ask(agent, catalogs, thread="t", widgets=None):
 def paused_form(agent, thread="t"):
     state = asyncio.run(agent.aget_state({"configurable": {"thread_id": thread}}))
     return json.dumps(state.interrupts[0].value)
+
+
+class PrefixSpy(Spy):
+    """Also remembers the full tool schemas, in the order they were offered, for each model call."""
+
+    schemas: list = []
+
+    def bind_tools(self, tools, **kwargs):
+        from langchain_core.utils.function_calling import convert_to_openai_tool
+
+        self.schemas.append(json.dumps([convert_to_openai_tool(t) for t in tools], sort_keys=False))
+        return super().bind_tools(tools, **kwargs)

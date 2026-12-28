@@ -16,3 +16,23 @@ allow_other = true
 # The model may suggest how a choice is drawn (a `style` on a field). Code still checks it. Off by default:
 # in our runs the model used it often and picked a dropdown where two buttons were better.
 allow_style_hint = false
+
+# End the turn as soon as a chart, table or number cards are drawn, so the model is not called again just
+# to write a closing line (that call re-reads the whole prompt). The model is told to write its sentence in
+# the same message as the widget call, and to call every widget it needs in one step.
+end_turn_after_widgets = true
+
+# The A2UI writing guide is about 4,500 tokens, most of the prompt, and every model call re-reads it. Forms, charts,
+# tables and number cards are drawn by code, so the model only needs it to write its own free-form UI.
+#   "off"  - no guide: the model cannot write UI itself (the cheapest)
+#   "lean" - the guide for only the components and functions listed below
+#   "full" - the whole guide
+a2ui_prompt = "off"
+a2ui_components = ["Text", "Column", "Row", "Card", "Button", "TextField", "ChoicePicker", "CheckBox", "Divider", "Image", "List", "Icon"]
+a2ui_functions = ["required", "regex", "length", "numeric", "email", "and", "or", "not", "formatString", "formatNumber", "openUrl"]
+
+# Deep Agents adds file and subagent tools (ls, read_file, write_file, edit_file, glob, grep, delete, execute, task)
+# that this agent never uses. Hiding them cuts about a quarter of the prompt start, but in our runs the model then
+# showed a table instead of asking which customer was meant (forms in about 2 of 22 runs, against 18 of 24 with the
+# tools visible). So they stay visible. Turn this on only if you re-check that the agent still asks.
+hide_builtin_tools = false

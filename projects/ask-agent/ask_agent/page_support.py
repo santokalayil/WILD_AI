@@ -3,7 +3,7 @@
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.messages import SystemMessage
 
-from ask_agent import atoui
+from ask_agent.guide import FULL, a2ui_guide
 from ask_agent.widgets import CHOICE_WIDGETS, WidgetConfig, effective, load_widget_config, tier
 
 # The prompt is cut into pieces. With everything allowed they join into the one text the agent always had.
@@ -34,11 +34,15 @@ CHART = "To show numbers as a picture, get them from a tool first, then call sho
 TABLE = "To show rows of data, call show_table. "
 STATS = "To show a few headline numbers, call show_stats. "
 FROM_A_TOOL = "Get the data from a tool first.\n"
+ENDS_TURN = (
+    "Drawing a chart, table or number cards will end your turn, so call every one you need in the same step, "
+    "and write anything you want to tell the user in that same message.\n"
+)
 OTHER_UI = (
     'For any other UI you write, every surface is new: always use surface("new-unique-id") '
     "and never use update=true.\n\n"
 )
-SNIPPET = atoui.gen.create_processor(atoui.caps).prompt_snippet
+SNIPPET = FULL  # the whole guide; what the model gets depends on the config's a2ui_prompt
 
 # What to tell the model when the page cannot draw something, or the config does not allow it.
 NOTE_NONE = (
@@ -55,13 +59,21 @@ TOOL_WIDGET = {"show_chart": "chart", "show_table": "table", "show_stats": "stat
 THINGS = {"chart": "charts", "table": "tables", "stats": "number cards"}
 
 
-def hidden_tools(usable: set[str]) -> set[str]:
-    return {tool for tool, widget in TOOL_WIDGET.items() if widget not in usable}
+# Deep Agents adds file and subagent tools of its own, which this agent never uses. Hiding them saves about a quarter
+# of the prompt start, but the model then behaves differently: it stopped asking which customer was meant and showed
+# a table instead. So they stay visible unless the config's `hide_builtin_tools` says otherwise.
+UNUSED_BUILTINS = {"ls", "read_file", "write_file", "edit_file", "glob", "grep", "delete", "execute", "task"}
+
+
+def hidden_tools(usable: set[str], hide_builtins: bool = False) -> set[str]:
+    hidden = {tool for tool, widget in TOOL_WIDGET.items() if widget not in usable}
+    return hidden | UNUSED_BUILTINS if hide_builtins else hidden
 
 
 def system_prompt(level: str, config: WidgetConfig | None = None) -> str:
     """The prompt for a page at this level, with this config. Everything allowed: the original text."""
-    usable = effective(level, config or WidgetConfig())
+    config = config or WidgetConfig()
+    usable = effective(level, config)
     if level == "none":
         return GENERAL + NOTE_NONE
     parts = [GENERAL]
@@ -75,7 +87,11 @@ def system_prompt(level: str, config: WidgetConfig | None = None) -> str:
     data_lines = [line for widget, line in (("table", TABLE), ("stats", STATS)) if widget in usable]
     if data_lines:
         parts.append("".join(data_lines) + FROM_A_TOOL)
-    parts += [OTHER_UI, SNIPPET]
+    if config.end_turn_after_widgets and {"chart", "table", "stats"} & usable:
+        parts.append(ENDS_TURN)
+    guide = a2ui_guide(config)
+    if guide:  # only when the model may write UI itself
+        parts += [OTHER_UI, guide]
     missing = [THINGS[w] for w in ("chart", "table", "stats") if w not in usable]
     if missing:
         parts.append(CANNOT_SHOW.format(things=_listed(missing)))
@@ -99,10 +115,8 @@ class PageSupport(AgentMiddleware):
         context = getattr(request.runtime, "context", None)
         level = tier(getattr(context, "catalogs", None))
         config = getattr(context, "widgets", None) or load_widget_config()
-        hidden = hidden_tools(effective(level, config))
+        hidden = hidden_tools(effective(level, config), config.hide_builtin_tools)
         prompt = system_prompt(level, config)
-        if not hidden and prompt == SYSTEM_PROMPT:
-            return request
         tools = [t for t in request.tools if (getattr(t, "name", None) or t["name"]) not in hidden]
         swapped = request.system_message.text.replace(SYSTEM_PROMPT, prompt)
         return request.override(tools=tools, system_message=SystemMessage(content=swapped))

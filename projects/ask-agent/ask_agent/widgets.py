@@ -20,6 +20,10 @@ BASIC_ONLY: set[str] = {"text", "buttons", "chips"}  # what the basic A2UI catal
 CHOICE_WIDGETS = {"buttons", "chips", "dropdown"}
 
 
+LEAN_COMPONENTS = ["Text", "Column", "Row", "Card", "Button", "TextField", "ChoicePicker", "CheckBox", "Divider", "Image", "List", "Icon"]
+LEAN_FUNCTIONS = ["required", "regex", "length", "numeric", "email", "and", "or", "not", "formatString", "formatNumber", "openUrl"]
+
+
 class WidgetConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -28,6 +32,11 @@ class WidgetConfig(BaseModel):
     buttons_max_label_chars: int = Field(default=24, ge=1)
     allow_other: bool = True
     allow_style_hint: bool = False  # honor the model's optional style hint; off, because it over-used it
+    end_turn_after_widgets: bool = True  # no extra model call just to say a closing line after a widget
+    hide_builtin_tools: bool = False  # hide Deep Agents' file and subagent tools: cheaper, but see widgets.toml
+    a2ui_prompt: Literal["off", "lean", "full"] = "off"  # the A2UI writing guide: none, cut down, or everything
+    a2ui_components: list[str] = Field(default_factory=lambda: list(LEAN_COMPONENTS))  # for "lean"
+    a2ui_functions: list[str] = Field(default_factory=lambda: list(LEAN_FUNCTIONS))  # for "lean"
 
 
 def load_widget_config(path: Path | str | None = None) -> WidgetConfig:
