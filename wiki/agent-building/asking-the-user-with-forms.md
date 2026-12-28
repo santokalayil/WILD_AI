@@ -2,7 +2,7 @@
 
 > Sources: LangChain and LangGraph documentation (interrupts, human-in-the-loop), collected 2026-12-25; LangGraph 1.3.6 source for `interrupt`; this repo's [ask_user.py](../../projects/ask-agent/ask_agent/ask_user.py), [ask_form.py](../../projects/ask-agent/ask_agent/ask_form.py), [forms.py](../../projects/ask-agent/ask_agent/forms.py), [san_agent.py](../../projects/ask-agent/ask_agent/san_agent.py) and [tests](../../projects/ask-agent/tests/test_ask_user.py)
 > Raw: [Claude Platform Docs: Define tools](../../raw/agent-building/claude-define-tools.md); [LangGraph interrupts](../../raw/agent-building/langgraph-interrupts.md); [LangChain human-in-the-loop](../../raw/agent-building/langchain-human-in-the-loop.md); [LangGraph source: interrupt](../../raw/agent-building/langgraph-source-interrupt-function.md)
-> Updated: 2026-12-25
+> Updated: 2026-12-28
 
 ## Overview
 When an agent needs a value it cannot get from a tool, it should ask the user, and the user's answer must come back in a shape the agent can trust. We first let the model write the form. A real model wired the button wrong, so a click sent an empty answer. The working pattern is an `ask_user` tool: the model only says which fields it needs, code builds the form, `interrupt` pauses the run, and the click resumes it.
@@ -46,9 +46,14 @@ We use fix 3 for questions and keep fix 2 for UI the model still writes freely.
 ## Alternative
 LangChain's human-in-the-loop middleware gives a ready-made decision set for tool calls: approve, edit, reject, or respond, the last meant for ask-user style tools. It fits approving a tool call better than collecting a free-form value, which is why we used `interrupt` directly.
 
+## Dropdown fields
+A field can carry a list of options. The form builder then writes a dropdown instead of a text box, and the answer is checked against the options before the model sees it, so an answer that is not on the list is rejected and the same form can be answered again. The prompt tells the model to pass options only when it knows every valid value, for example from a lookup tool. The basic A2UI catalog has no dropdown, so such a form names the page's own catalog. See [Building Your Own A2UI Widgets](own-a2ui-widgets.md) and [Asking with Choices](asking-with-choices-and-capabilities.md).
+
 ## Not verified yet
 Several `ask_user` calls in one turn (a second pause at the same time) are untested. The prompt asks for one call with every field.
 
 ## See Also
 - [A2UI: Showing UI from an Agent](a2ui-for-agents.md)
 - [Locking an Answered A2UI Form](a2ui-locking-answered-forms.md)
+- [Building Your Own A2UI Widgets](own-a2ui-widgets.md)
+- [Asking with Choices](asking-with-choices-and-capabilities.md)

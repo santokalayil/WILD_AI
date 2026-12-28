@@ -74,3 +74,20 @@
 ## [2026-12-25] ingest | A2UI: Showing UI from an Agent
 - Disposition: Update
 - Raw: raw/agent-building/a2ui-issue-4621-express-prompt-update.md
+
+## [2026-12-28] ingest | Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Disposition: New
+- Raw: raw/agent-building/a2ui-basic-catalog-guide-excerpt.md
+- Raw: raw/agent-building/a2ui-v1-0-protocol-specification.md
+
+## [2026-12-28] ingest | Evaluating CopilotKit's Generative UI
+- Disposition: New
+- Raw: raw/agent-building/copilotkit-generative-ui-docs.md
+- Updated: A2UI Versions and Renderers: What Runs Where
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-28] ingest | Asking with Choices: Who Decides the Widget
+- Disposition: New
+- Raw: raw/agent-building/claude-agent-sdk-ask-user-question.md
+- Raw: raw/agent-building/a2ui-sdk-inline-catalog-source.md
+- Updated: Asking the User with Forms
