@@ -8,7 +8,8 @@ Status: the Deep Agent (the same one as in the scratch notebook) answers through
 
 - `ask_agent/llm.py`, `context.py`, `tools.py`, `atoui.py`: the agent's parts, same names as the notebook.
 - `ask_agent/san_agent.py`: the Deep Agent assembled as in the notebook (`build_agent`), plus `SanAgent`, the class that plugs it into the `Agent` port (`port.py`).
-- `ask_agent/ask_chart.py`: the `show_chart` tool. The model gives a chart type, a title and the rows it got from a tool (`get_sales` has made-up monthly sales); code checks that the chart can be drawn and writes the A2UI message. The message travels as the tool result's artifact, so the model never copies the numbers again. Its catalog id must equal the one in ask-ui `src/catalog.ts` (a test compares them).
+- `ask_agent/ask_chart.py`: the `show_chart` tool. The model gives a chart type, a title and the rows it got from a tool (`get_sales` has made-up monthly sales); code checks that the chart can be drawn and writes the A2UI message. The message travels as the tool result's artifact, so the model never copies the numbers again. The catalog id and the shared `createSurface` shape live in `ask_agent/catalog.py`; the id must equal the one in ask-ui `src/catalog.ts` (a test compares them).
+- `ask_agent/ask_widgets.py`: `show_table` (columns and rows) and `show_stats` (up to six number cards in a row), built the same way as `show_chart`. `list_customers` and `get_sales_summary` are made-up data for them to show. Component ids must be plain identifiers (`stat_1`, not `stat-1`); the page rejects hyphens.
 - `ask_agent/reply.py`: turns the model's text into chat text and A2UI messages.
 - `ask_agent/app.py`: the FastAPI app with `POST /turn`. `server.py` builds it with the real agent.
 

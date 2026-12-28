@@ -399,3 +399,29 @@ def test_a_chart_that_cannot_be_drawn_is_sent_back_to_the_model_not_to_the_page(
     bad = call("show_chart", title="x", chart_type="line", x_key="month", series=[{"key": "sales"}], data=[{"month": "Jan", "sales": "lots"}])
     events = turn(scripted_agent(bad, AIMessage(content="Sorry, I could not draw it.")), "chart please")
     assert events == [TextEvent("Sorry, I could not draw it.")]
+
+
+def table_call():
+    return call(
+        "show_table",
+        title="Customers",
+        columns=[{"key": "name", "label": "Name"}, {"key": "role"}],
+        rows=[{"name": "Sajan", "role": "Sales executive"}],
+    )
+
+
+def stats_call():
+    return call("show_stats", title="Sajan", stats=[{"label": "Total sales", "value": 850}])
+
+
+def test_the_agent_is_offered_the_table_and_stats_tools():
+    model = ScriptedModel(messages=iter([AIMessage(content="hi")]), offered=[])
+    run(build_agent(model), "hello")
+    assert {"list_customers", "get_sales_summary", "show_table", "show_stats"} <= set(model.offered[0])
+
+
+def test_a_table_and_stats_the_model_asked_for_reach_the_page_after_its_text():
+    agent = scripted_agent(table_call(), stats_call(), AIMessage(content="Here you go."))
+    events = turn(agent, "show customers and totals")
+    assert events[0] == TextEvent("Here you go.")
+    assert [e.message["createSurface"]["components"][1]["component"] for e in events[1:]] == ["Table", "Row"]

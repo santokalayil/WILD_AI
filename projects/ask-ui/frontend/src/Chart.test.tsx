@@ -3,13 +3,13 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {describe, expect, it} from 'vitest';
 
 import {ChartView} from './ChartView';
-import {appCatalog, basicCatalog, CHART_CATALOG_ID} from './catalog';
+import {appCatalog, basicCatalog, ASK_CATALOG_ID} from './catalog';
 
 const chartMessage = (extra: Record<string, unknown> = {}) => ({
   version: '1.0' as const,
   createSurface: {
     surfaceId: 'chart-1',
-    catalogId: CHART_CATALOG_ID,
+    catalogId: ASK_CATALOG_ID,
     components: [
       {id: 'root', component: 'Card', child: 'chart'},
       {
@@ -39,7 +39,7 @@ describe('page catalog', () => {
   it('has the Chart next to the basic components', () => {
     expect(appCatalog.components.has('Chart')).toBe(true);
     expect(appCatalog.components.has('Card')).toBe(true);
-    expect(appCatalog.id).toBe(CHART_CATALOG_ID);
+    expect(appCatalog.id).toBe(ASK_CATALOG_ID);
   });
 
   it('accepts a chart message and keeps the surface', async () => {

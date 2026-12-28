@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from ask_agent import atoui
 from ask_agent.ask_chart import show_chart
+from ask_agent.ask_widgets import show_stats, show_table
 from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
 from ask_agent.context import SanContext
@@ -22,7 +23,7 @@ from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
-from ask_agent.tools import agent_name, get_customer_details, get_sales, user_name
+from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
 from ask_agent.turnlog import describe_a2ui, describe_event_text, describe_request
 
 log = get_logger(__name__)
@@ -56,6 +57,7 @@ If you are unsure what the user means, ask before acting.
 To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.
 Its result is the user's answer as JSON. A user message that is JSON with an 'action' key is also an answer to a form.
 To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.
+To show rows of data, call show_table. To show a few headline numbers, call show_stats. Get the data from a tool first.
 For any other UI you write, every surface is new: always use surface("new-unique-id") and never use update=true.
 
 """
@@ -72,7 +74,18 @@ def build_agent(model: BaseChatModel, checkpointer=None):
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
         middleware=[],
-        tools=[agent_name, user_name, get_customer_details, get_sales, ask_user, show_chart],
+        tools=[
+            agent_name,
+            user_name,
+            get_customer_details,
+            get_sales,
+            get_sales_summary,
+            list_customers,
+            ask_user,
+            show_chart,
+            show_table,
+            show_stats,
+        ],
         context_schema=SanContext,
     )
 

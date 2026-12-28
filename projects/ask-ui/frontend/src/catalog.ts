@@ -1,15 +1,18 @@
-// The catalogs the page can draw: the basic one, and the same one plus a Chart. The agent
-// names the second one in `createSurface` when it wants to show a chart; its id is also
-// written in the agent's own code (ask_chart.py), so the two must stay the same.
+// The catalogs the page can draw: the basic one, and the same one plus the components this
+// page adds (Chart, Table, Stat). The agent names the second one in `createSurface` when it
+// wants to show one of them; its id is also written in the agent's own code
+// (ask_agent/catalog.py), so the two must stay the same (a test compares them).
 import {basicCatalog} from '@a2ui/web_core/catalogs/basic/v1';
 
 import {Chart} from './Chart';
+import {Stat} from './Stat';
+import {Table} from './Table';
 
-export const CHART_CATALOG_ID = 'https://ask.local/catalogs/basic-chart/v1.json';
+export const ASK_CATALOG_ID = 'https://ask.local/catalogs/ask/v1.json';
 
 export const appCatalog = basicCatalog.copyWith({
-  catalogId: CHART_CATALOG_ID,
-  components: [...basicCatalog.components.values(), Chart] as never,
+  catalogId: ASK_CATALOG_ID,
+  components: [...basicCatalog.components.values(), Chart, Table, Stat] as never,
 });
 
 export {basicCatalog};
