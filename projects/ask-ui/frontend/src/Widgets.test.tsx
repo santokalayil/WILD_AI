@@ -4,15 +4,15 @@ import {describe, expect, it} from 'vitest';
 
 import {StatView} from './StatView';
 import {TableView} from './TableView';
-import {appCatalog, ASK_CATALOG_ID, basicCatalog} from './catalog';
+import {askCatalog, ASK_CATALOG_ID, basicCatalog} from './catalog';
 
 const surface = (components: object[], surfaceId = 's-1') => ({
   version: '1.0' as const,
-  createSurface: {surfaceId, catalogId: ASK_CATALOG_ID, components},
+  createSurface: {surfaceId, catalogId: basicCatalog.id, components},
 });
 
 async function process(message: object) {
-  const processor = new MessageProcessor([basicCatalog, appCatalog]);
+  const processor = new MessageProcessor([basicCatalog, askCatalog]);
   await processor.processMessagesAsync([message] as never);
   return processor;
 }
@@ -21,6 +21,7 @@ const tableComponents = (extra: Record<string, unknown> = {}) => [
   {id: 'root', component: 'Card', child: 'table'},
   {
     id: 'table',
+    '@catalogId': ASK_CATALOG_ID,
     component: 'Table',
     title: 'Customers',
     columns: [{key: 'name', label: 'Name'}, {key: 'role'}],
@@ -35,14 +36,15 @@ const tableComponents = (extra: Record<string, unknown> = {}) => [
 const statsComponents = (extra: Record<string, unknown> = {}) => [
   {id: 'root', component: 'Card', child: 'row'},
   {id: 'row', component: 'Row', children: ['stat_1', 'stat_2']},
-  {id: 'stat_1', component: 'Stat', label: 'Total sales', value: 850, note: 'Jan to Jun', ...extra},
-  {id: 'stat_2', component: 'Stat', label: 'Best month', value: 'Jun'},
+  {id: 'stat_1', '@catalogId': ASK_CATALOG_ID, component: 'Stat', label: 'Total sales', value: 850, note: 'Jan to Jun', ...extra},
+  {id: 'stat_2', '@catalogId': ASK_CATALOG_ID, component: 'Stat', label: 'Best month', value: 'Jun'},
 ];
 
 describe('page catalog', () => {
-  it('has Table and Stat next to Chart and the basic components', () => {
-    for (const name of ['Table', 'Stat', 'Chart', 'Card', 'Row']) expect(appCatalog.components.has(name)).toBe(true);
-    expect(appCatalog.id).toBe(ASK_CATALOG_ID);
+  it('has Table and Stat next to Chart, and none of the basic components', () => {
+    for (const name of ['Table', 'Stat', 'Chart']) expect(askCatalog.components.has(name)).toBe(true);
+    for (const name of ['Card', 'Row']) expect(askCatalog.components.has(name)).toBe(false);
+    expect(askCatalog.id).toBe(ASK_CATALOG_ID);
   });
 
   it('accepts a table message and keeps the surface', async () => {

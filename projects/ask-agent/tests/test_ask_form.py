@@ -3,7 +3,7 @@ from a2ui.utils import RendererState
 from pydantic import ValidationError
 
 from ask_agent.ask_form import ANSWER_EVENT, Field, build_form
-from ask_agent.catalog import ASK_CATALOG_ID
+from ask_agent.catalog import ASK_CATALOG, ASK_CATALOG_ID
 from ask_agent.forms import form_problems
 from ask_agent.port import A2uiEvent
 from ask_agent.reply import CATALOG
@@ -93,8 +93,13 @@ def test_a_field_with_options_is_a_select_bound_to_its_own_path():
     assert select["options"] == [{"label": "Sajan", "value": "Sajan"}, {"label": "kunjumon", "value": "kunjumon"}]
 
 
-def test_a_form_with_a_select_names_the_page_catalog_and_a_plain_form_keeps_the_basic_one():
-    assert build_form("t", [PICK])["createSurface"]["catalogId"] == ASK_CATALOG_ID
+def test_every_form_defaults_to_the_basic_catalog_and_only_the_select_carries_ours():
+    message = build_form("t", [PICK])
+    assert message["createSurface"]["catalogId"] == CATALOG.catalog_id
+    _, by_id, components = parts(message)
+    assert by_id["field_customer_name"]["@catalogId"] == ASK_CATALOG_ID
+    assert [c["id"] for c in components if "@catalogId" in c] == ["field_customer_name"]
+    RendererState([CATALOG, ASK_CATALOG]).apply([message])
     assert build_form("t", [NAME])["createSurface"]["catalogId"] == CATALOG.catalog_id
 
 

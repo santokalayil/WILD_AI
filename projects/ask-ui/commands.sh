@@ -11,6 +11,7 @@ Commands:
   run       serve the API and the built page on http://localhost:8000
   dev       API with auto-reload on :8000 plus the page on :5173 (open :5173)
   test      run the server tests and the frontend tests
+  catalog   rewrite ask-agent's ask_catalog.json from the page's catalog (run after changing it)
   check     typecheck, lint and test everything
 EOF
 }
@@ -35,6 +36,9 @@ case "${1:-help}" in
   test)
     uv run pytest -q
     (cd frontend && npm test)
+    ;;
+  catalog)
+    (cd frontend && UPDATE_ASK_CATALOG=1 npx vitest run src/catalog.test.ts)
     ;;
   check)
     uv run pytest -q

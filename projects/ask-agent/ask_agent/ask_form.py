@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, StringConstraints, field_validator
 from pydantic import Field as PydanticField
 
-from ask_agent.catalog import ASK_CATALOG_ID
+from ask_agent.catalog import custom
 from ask_agent.reply import CATALOG
 
 ANSWER_EVENT = "user_answer"  # the name of the event the button sends when clicked
@@ -54,8 +54,8 @@ def _required(path: str, message: str) -> dict[str, Any]:
 def build_form(title: str, fields: list[Field], submit_label: str = "Continue") -> dict[str, Any]:
     """One `createSurface` message (A2UI v1.0) with a text box (or dropdown) per field and a submit button.
 
-    A form with a dropdown names the page's own catalog, because the basic A2UI catalog has no
-    dropdown (its ChoicePicker is a list of checkboxes or chips). A plain form keeps the basic one."""
+    A dropdown is the page's own `Select` (the basic A2UI catalog has none; its ChoicePicker is a list of
+    checkboxes or chips). It is tagged with our catalog; everything else in the form is basic."""
     if not fields:
         raise ValueError("a form needs at least one field")
     names = [f.name for f in fields]
@@ -67,14 +67,16 @@ def build_form(title: str, fields: list[Field], submit_label: str = "Continue") 
         path = f"/form/{f.name}"
         checks = [_required(path, f"Please fill in: {f.label}")]
         if f.options:
-            select: dict[str, Any] = {
-                "id": f"field_{f.name}",
-                "component": "Select",
-                "label": f.label,
-                "value": {"@path": path},
-                "options": [{"label": o, "value": o} for o in f.options],
-                "@checks": checks,
-            }
+            select: dict[str, Any] = custom(
+                {
+                    "id": f"field_{f.name}",
+                    "component": "Select",
+                    "label": f.label,
+                    "value": {"@path": path},
+                    "options": [{"label": o, "value": o} for o in f.options],
+                    "@checks": checks,
+                }
+            )
             if f.placeholder:
                 select["placeholder"] = f.placeholder
             components.append(select)
@@ -116,7 +118,7 @@ def build_form(title: str, fields: list[Field], submit_label: str = "Continue") 
         "version": "1.0",
         "createSurface": {
             "surfaceId": f"ask-{uuid.uuid4().hex[:8]}",
-            "catalogId": ASK_CATALOG_ID if any(f.options for f in fields) else CATALOG.catalog_id,
+            "catalogId": CATALOG.catalog_id,
             "components": components,
             "dataModel": {"form": {f.name: "" for f in fields}},
         },

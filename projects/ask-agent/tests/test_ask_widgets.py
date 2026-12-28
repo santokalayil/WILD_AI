@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from a2ui.utils import RendererState
 from pydantic import ValidationError
 
 from ask_agent.ask_widgets import (
@@ -13,7 +14,8 @@ from ask_agent.ask_widgets import (
     show_stats,
     show_table,
 )
-from ask_agent.catalog import ASK_CATALOG_ID
+from ask_agent.catalog import ASK_CATALOG, ASK_CATALOG_ID
+from ask_agent.reply import CATALOG
 from ask_agent.tools import get_sales_summary, list_customers
 
 ROWS = [
@@ -51,10 +53,12 @@ def test_the_catalog_id_matches_the_one_the_page_knows():
 # ---- table
 
 
-def test_a_table_message_names_the_catalog_and_has_a_card_around_the_table():
+def test_a_table_message_defaults_to_the_basic_catalog_and_tags_the_table_with_ours():
     message = build_table(table())
     assert message["version"] == "1.0"
-    assert message["createSurface"]["catalogId"] == ASK_CATALOG_ID
+    assert message["createSurface"]["catalogId"] == CATALOG.catalog_id
+    assert parts(message)["table"]["@catalogId"] == ASK_CATALOG_ID
+    RendererState([CATALOG, ASK_CATALOG]).apply([message])
     p = parts(message)
     assert p["root"]["component"] == "Card" and p["root"]["child"] == "table"
     t = p["table"]
@@ -86,7 +90,7 @@ def test_a_table_that_cannot_be_drawn_is_refused(changes):
 def test_the_table_tool_tells_the_model_it_was_shown_and_hands_the_message_on():
     result = show_table.invoke({"name": "show_table", "args": table().model_dump(), "id": "t1", "type": "tool_call"})
     assert result.content == "The table is now shown to the user. Do not repeat its rows."
-    assert result.artifact["a2ui"]["createSurface"]["catalogId"] == ASK_CATALOG_ID
+    assert result.artifact["a2ui"]["createSurface"]["catalogId"] == CATALOG.catalog_id
 
 
 # ---- stats
@@ -94,12 +98,16 @@ def test_the_table_tool_tells_the_model_it_was_shown_and_hands_the_message_on():
 
 def test_a_stats_message_puts_one_stat_per_item_in_a_row_inside_a_card():
     message = build_stats(stats())
-    assert message["createSurface"]["catalogId"] == ASK_CATALOG_ID
+    assert message["createSurface"]["catalogId"] == CATALOG.catalog_id
+    assert all(parts(message)[i]["@catalogId"] == ASK_CATALOG_ID for i in ("stat_1", "stat_2"))
+    assert "@catalogId" not in parts(message)["row"]
+    RendererState([CATALOG, ASK_CATALOG]).apply([message])
     p = parts(message)
     assert p["root"]["component"] == "Card" and p["root"]["child"] == "row"
     assert p["row"]["component"] == "Row" and p["row"]["children"] == ["stat_1", "stat_2"]
-    assert p["stat_1"] == {"id": "stat_1", "component": "Stat", "label": "Total sales", "value": 850, "note": "Jan to Jun"}
-    assert p["stat_2"] == {"id": "stat_2", "component": "Stat", "label": "Best month", "value": "Jun"}
+    tag = {"@catalogId": ASK_CATALOG_ID}
+    assert p["stat_1"] == {"id": "stat_1", "component": "Stat", "label": "Total sales", "value": 850, "note": "Jan to Jun", **tag}
+    assert p["stat_2"] == {"id": "stat_2", "component": "Stat", "label": "Best month", "value": "Jun", **tag}
 
 
 def test_every_stats_card_gets_its_own_surface_id():
@@ -123,7 +131,7 @@ def test_stats_that_cannot_be_drawn_are_refused(changes):
 def test_the_stats_tool_tells_the_model_it_was_shown_and_hands_the_message_on():
     result = show_stats.invoke({"name": "show_stats", "args": stats().model_dump(), "id": "s1", "type": "tool_call"})
     assert result.content == "The numbers are now shown to the user. Do not repeat them."
-    assert result.artifact["a2ui"]["createSurface"]["catalogId"] == ASK_CATALOG_ID
+    assert result.artifact["a2ui"]["createSurface"]["catalogId"] == CATALOG.catalog_id
 
 
 # ---- fixture data the new tools can show

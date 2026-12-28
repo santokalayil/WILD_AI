@@ -3,7 +3,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {describe, expect, it} from 'vitest';
 
 import {SelectView} from './SelectView';
-import {appCatalog, ASK_CATALOG_ID, basicCatalog} from './catalog';
+import {askCatalog, ASK_CATALOG_ID, basicCatalog} from './catalog';
 
 const required = (path: string) => ({
   condition: {'@call': 'required', args: {value: {'@path': path}}},
@@ -14,13 +14,14 @@ const formMessage = (extra: Record<string, unknown> = {}) => ({
   version: '1.0' as const,
   createSurface: {
     surfaceId: 'ask-1',
-    catalogId: ASK_CATALOG_ID,
+    catalogId: basicCatalog.id,
     dataModel: {form: {customer_name: ''}},
     components: [
       {id: 'root', component: 'Card', child: 'col'},
       {id: 'col', component: 'Column', children: ['field_customer_name', 'go_label', 'go']},
       {
         id: 'field_customer_name',
+        '@catalogId': ASK_CATALOG_ID,
         component: 'Select',
         label: 'Customer',
         value: {'@path': '/form/customer_name'},
@@ -45,14 +46,14 @@ const formMessage = (extra: Record<string, unknown> = {}) => ({
 });
 
 async function process(message: object) {
-  const processor = new MessageProcessor([basicCatalog, appCatalog]);
+  const processor = new MessageProcessor([basicCatalog, askCatalog]);
   await processor.processMessagesAsync([message] as never);
   return processor;
 }
 
 describe('Select in the page catalog', () => {
   it('is known next to the other components', () => {
-    expect(appCatalog.components.has('Select')).toBe(true);
+    expect(askCatalog.components.has('Select')).toBe(true);
   });
 
   it('accepts a form with a dropdown, bound to the data model, and keeps the surface', async () => {

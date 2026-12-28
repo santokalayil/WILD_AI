@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, model_validator
 from pydantic import Field as PydanticField
 
-from ask_agent.catalog import surface_message
+from ask_agent.catalog import custom, surface_message
 
 Key = Annotated[str, PydanticField(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,39}$")]
 Cell = str | int | float
@@ -48,13 +48,15 @@ def build_table(table: TableArgs) -> dict[str, Any]:
         "table",
         [
             {"id": "root", "component": "Card", "child": "table"},
-            {
-                "id": "table",
-                "component": "Table",
-                "title": table.title,
-                "columns": [c.model_dump(exclude_none=True) for c in table.columns],
-                "rows": table.rows,
-            },
+            custom(
+                {
+                    "id": "table",
+                    "component": "Table",
+                    "title": table.title,
+                    "columns": [c.model_dump(exclude_none=True) for c in table.columns],
+                    "rows": table.rows,
+                }
+            ),
         ],
     )
 
@@ -92,7 +94,7 @@ def build_stats(stats: StatsArgs) -> dict[str, Any]:
             {"id": "root", "component": "Card", "child": "row"},
             {"id": "row", "component": "Row", "children": ids},
             *[
-                {"id": id_, "component": "Stat", **s.model_dump(exclude_none=True)}
+                custom({"id": id_, "component": "Stat", **s.model_dump(exclude_none=True)})
                 for id_, s in zip(ids, stats.stats)
             ],
         ],

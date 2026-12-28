@@ -5,7 +5,7 @@ A2UI message, checks that the chart can really be drawn, and gives every chart i
 id. The message goes to the page as an artifact of the tool result, not through the model, so
 the numbers are not copied again as text.
 
-The catalog (see catalog.py) has a `Chart` next to the basic components.
+The page's own catalog (see catalog.py) has the `Chart`; the Card around it is a basic component.
 """
 
 from typing import Annotated, Any, Literal
@@ -14,7 +14,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, model_validator
 from pydantic import Field as PydanticField
 
-from ask_agent.catalog import surface_message
+from ask_agent.catalog import custom, surface_message
 
 Key = Annotated[str, PydanticField(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,39}$")]
 
@@ -61,15 +61,17 @@ def build_chart(chart: ChartArgs) -> dict[str, Any]:
         "chart",
         [
             {"id": "root", "component": "Card", "child": "chart"},
-            {
-                "id": "chart",
-                "component": "Chart",
-                "title": chart.title,
-                "chartType": chart.chart_type,
-                "xKey": chart.x_key,
-                "series": [s.model_dump(exclude_none=True) for s in chart.series],
-                "data": chart.data,
-            },
+            custom(
+                {
+                    "id": "chart",
+                    "component": "Chart",
+                    "title": chart.title,
+                    "chartType": chart.chart_type,
+                    "xKey": chart.x_key,
+                    "series": [s.model_dump(exclude_none=True) for s in chart.series],
+                    "data": chart.data,
+                }
+            ),
         ],
     )
 
