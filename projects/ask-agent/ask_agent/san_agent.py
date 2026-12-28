@@ -25,6 +25,7 @@ from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
+from ask_agent.widgets import WidgetConfig, load_widget_config
 from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request
 
 log = get_logger(__name__)
@@ -82,8 +83,9 @@ def build_default_agent():
 class SanAgent(Agent):
     """Plugs the Deep Agent graph into the `Agent` port, one `run_turn` per user turn."""
 
-    def __init__(self, graph, user_name: str, user_id: str = "demo-user") -> None:
+    def __init__(self, graph, user_name: str, user_id: str = "demo-user", widgets: WidgetConfig | None = None) -> None:
         self.graph = graph
+        self.widgets = widgets or load_widget_config()  # which widgets may be used; read once at start
         self.user_name = user_name
         self.user_id = user_id  # for traces only. It must be an id, never the name.
 
@@ -136,7 +138,7 @@ class SanAgent(Agent):
                 result = await self.graph.ainvoke(
                     graph_input,
                     config=self._config(session_id, catalogs),
-                    context=SanContext(user_name=self.user_name, catalogs=catalogs),
+                    context=SanContext(user_name=self.user_name, catalogs=catalogs, widgets=self.widgets),
                 )
             except ValidationError:  # the answer did not fit; nothing was saved, the form is still open
                 yield self._said(session_id, FILL_IN)

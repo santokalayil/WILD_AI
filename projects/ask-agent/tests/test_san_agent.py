@@ -14,6 +14,7 @@ from ask_agent.forms import FormRejected
 from ask_agent.port import A2uiEvent, Agent, TextEvent
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
+from ask_agent.widgets import WidgetConfig
 
 
 class ScriptedModel(GenericFakeChatModel):
@@ -160,7 +161,7 @@ def test_every_turn_gets_its_own_run_id():
 def test_the_user_name_goes_into_the_context():
     spy = SpyGraph()
     turn(SanAgent(spy, user_name="Pat Example"), "hi")
-    assert spy.calls[0][2] == SanContext(user_name="Pat Example")
+    assert spy.calls[0][2].user_name == "Pat Example"
 
 
 def test_the_same_session_remembers_across_turns_through_run_turn():
@@ -441,3 +442,13 @@ def test_when_the_client_sent_no_capabilities_the_metadata_does_not_claim_any():
     spy = SpyGraph()
     turn(SanAgent(spy, user_name="x"), "hi")
     assert "a2ui_catalogs" not in spy.calls[0][1]["metadata"]
+
+
+def test_the_widget_config_goes_to_the_graph_with_every_turn():
+    custom = WidgetConfig(allow=["text"], allow_other=False)
+    spy = SpyGraph()
+    turn(SanAgent(spy, user_name="x", widgets=custom), "hi")
+    assert spy.calls[0][2].widgets is custom
+    spy = SpyGraph()
+    turn(SanAgent(spy, user_name="x"), "hi")
+    assert spy.calls[0][2].widgets == WidgetConfig()  # the shipped file: everything allowed

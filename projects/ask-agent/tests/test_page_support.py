@@ -1,51 +1,11 @@
 """The agent only offers and describes what the page said it can draw."""
 
-import asyncio
-import json
-
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
+from support import WIDGETS, ask, call, paused_form, spy
 
-from ask_agent.context import SanContext
-from ask_agent.page_support import SYSTEM_PROMPT, tier, system_prompt
+from ask_agent.page_support import SYSTEM_PROMPT, system_prompt, tier
 from ask_agent.san_agent import build_agent
-
-WIDGETS = {"show_chart", "show_table", "show_stats"}
-
-
-class Spy(GenericFakeChatModel):
-    """Plays back fixed replies; remembers the tools it was offered and the prompt it saw."""
-
-    offered: list = []
-    prompts: list = []
-
-    def bind_tools(self, tools, **kwargs):
-        self.offered.append(sorted(getattr(t, "name", None) or t["name"] for t in tools))
-        return self
-
-    def _generate(self, messages, *args, **kwargs):
-        self.prompts.append(messages[0].text)
-        return super()._generate(messages, *args, **kwargs)
-
-
-def spy(*replies):
-    return Spy(messages=iter(replies), offered=[], prompts=[])
-
-
-def call(name, **args):
-    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": name}])
-
-
-def ask(agent, catalogs, thread="t"):
-    config = {"configurable": {"thread_id": thread}, "recursion_limit": 10}
-    context = SanContext(user_name="Test User", catalogs=catalogs)
-    messages = {"messages": [{"role": "user", "content": "hello"}]}
-    return asyncio.run(agent.ainvoke(messages, config=config, context=context))
-
-
-def paused_form(agent, thread="t"):
-    state = asyncio.run(agent.aget_state({"configurable": {"thread_id": thread}}))
-    return json.dumps(state.interrupts[0].value)
+from ask_agent.widgets import WidgetConfig
 
 
 def test_what_the_page_can_draw_sets_the_tier():
@@ -59,14 +19,14 @@ def test_what_the_page_can_draw_sets_the_tier():
 
 def test_the_full_prompt_is_the_one_the_agent_always_had():
     assert system_prompt("all") == SYSTEM_PROMPT
-    assert "show_chart" in SYSTEM_PROMPT and "dropdown" in SYSTEM_PROMPT and "surface(" in SYSTEM_PROMPT
+    assert "show_chart" in SYSTEM_PROMPT and "picks one instead of typing" in SYSTEM_PROMPT and "surface(" in SYSTEM_PROMPT
 
 
-def test_the_basic_prompt_drops_the_widgets_and_the_dropdown_and_says_so():
+def test_the_basic_prompt_drops_the_widget_tools_and_says_so():
     text = system_prompt("basic")
-    assert "show_chart" not in text and "show_table" not in text and "dropdown" not in text
-    assert "ask_user" in text and "surface(" in text
-    assert "cannot draw" in text
+    assert "show_chart" not in text and "show_table" not in text and "show_stats" not in text
+    assert "ask_user" in text and "surface(" in text and "list_customers" in text  # forms and choices still work
+    assert "cannot draw charts, tables or number cards" in text
 
 
 def test_the_plain_prompt_drops_all_ui():
@@ -103,15 +63,6 @@ def test_the_model_is_given_the_matching_prompt():
         assert system_prompt(tier_name) in model.prompts[0]
 
 
-def test_a_dropdown_becomes_a_text_box_when_the_page_has_no_select():
-    field = {"name": "customer_name", "label": "Customer", "options": ["Sajan", "kunjumon"]}
-    for catalogs, has_select in ((["basic", "ask"], True), (["basic"], False)):
-        model = spy(call("ask_user", title="Who?", fields=[field]))
-        agent = build_agent(model)
-        ask(agent, catalogs)
-        assert ("Select" in paused_form(agent)) is has_select
-
-
 def test_the_tests_themselves_never_send_traces():
     import os
 
@@ -127,5 +78,32 @@ def test_the_prompt_says_to_ask_when_the_item_is_not_named():
 
 
 def test_the_prompt_says_to_look_up_the_valid_values_before_asking():
-    assert "call it first" in system_prompt("all")
-    assert "call it first" not in system_prompt("basic")  # no dropdown there, so no reason to look them up
+    assert "call it first" in system_prompt("all") and "call it first" in system_prompt("basic")
+    assert "call it first" not in system_prompt("none")
+
+
+def test_the_config_can_hide_tools_even_when_the_page_can_draw_everything():
+    only_tables = WidgetConfig(allow=["text", "table"])
+    model = spy(AIMessage(content="hi"))
+    ask(build_agent(model), ["basic", "ask"], widgets=only_tables)
+    offered = set(model.offered[0])
+    assert "show_table" in offered and "ask_user" in offered
+    assert not {"show_chart", "show_stats"} & offered
+    prompt = model.prompts[0]
+    assert "show_table" in prompt and "show_chart" not in prompt and "show_stats" not in prompt
+    assert "cannot draw charts or number cards" in prompt
+
+
+def test_a_config_without_text_hides_the_form_tool_and_tells_the_model_to_ask_in_words():
+    no_forms = WidgetConfig(allow=["chart", "table", "stats", "buttons"])
+    model = spy(AIMessage(content="hi"))
+    ask(build_agent(model), ["basic", "ask"], widgets=no_forms)
+    assert "ask_user" not in model.offered[0] and "show_chart" in model.offered[0]
+    assert "ask for it in words" in model.prompts[0]
+
+
+def test_the_default_config_changes_nothing_for_a_full_page():
+    model = spy(AIMessage(content="hi"))
+    ask(build_agent(model), ["basic", "ask"])
+    assert SYSTEM_PROMPT in model.prompts[0]
+    assert WIDGETS | {"ask_user"} <= set(model.offered[0])

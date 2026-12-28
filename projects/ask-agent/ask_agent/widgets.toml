@@ -1,0 +1,14 @@
+# Which widgets the agent may use, and when a choice becomes buttons instead of a dropdown.
+# The agent also respects what the page says it can draw: it uses a widget only if the page can
+# draw it AND it is allowed here. Point ASK_WIDGETS_FILE at another file to change this.
+
+# "all", or a list of: text, dropdown, buttons, chips, chart, table, stats
+allow = "all"
+
+# A choice becomes buttons when the form has one field, at most this many options,
+# and every option label is at most this many characters. Otherwise it is a dropdown.
+buttons_max_options = 3
+buttons_max_label_chars = 24
+
+# Add a box to type another answer under a one-field choice.
+allow_other = true
