@@ -23,6 +23,13 @@ def describe_request(message: str) -> str:
     return f"action {action.get('name')} surface={action.get('surfaceId')} context={action.get('context')}"
 
 
+def describe_catalogs(names: list[str] | None) -> str:
+    """What the client said it can draw this turn: its catalogs, none, or that it sent nothing."""
+    if names is None:
+        return "catalogs=not sent"
+    return f"catalogs={','.join(names)}" if names else "catalogs=none"
+
+
 def describe_a2ui(message: dict[str, Any]) -> str:
     """The kind and surface of an A2UI wire message, plus each field's and button's bindings."""
     kind = next((key for key in message if key != "version"), "?")

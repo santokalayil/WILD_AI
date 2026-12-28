@@ -1,6 +1,6 @@
 import {A2uiSurface} from '@a2ui/react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {createProcessor, type Processor} from './a2ui';
+import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
 import {SurfaceFrame} from './SurfaceFrame';
 import {AgentSession} from './session';
@@ -38,7 +38,7 @@ export default function App() {
       onA2ui: async (message) => {
         await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
       },
-    });
+    }, '/api/agent', undefined, () => capabilitiesOf(made));
     const made: Processor = createProcessor((action) => {
       // Lock the form the moment it is answered, before the server replies, so it cannot be sent twice.
       setAnswered((ids) => new Set(ids).add(action.surfaceId));

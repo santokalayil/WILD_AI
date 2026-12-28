@@ -58,3 +58,11 @@ def test_a_button_with_a_check_says_so():
 
 def test_other_messages_just_show_kind_and_surface():
     assert describe_a2ui({"version": "1.0", "deleteSurface": {"surfaceId": "x"}}) == "deleteSurface surface=x"
+
+
+def test_the_catalogs_line_says_what_the_client_supports_or_that_nothing_was_sent():
+    from ask_agent.turnlog import describe_catalogs
+
+    assert describe_catalogs(None) == "catalogs=not sent"
+    assert describe_catalogs([]) == "catalogs=none"
+    assert describe_catalogs(["basic", "ask"]) == "catalogs=basic,ask"

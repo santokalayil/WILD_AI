@@ -84,6 +84,29 @@ describe('AgentSession', () => {
     });
   });
 
+  it('sends what the page can draw with every typed message and every click, asking again each time', async () => {
+    const {handlers} = recorder();
+    const {calls, fetchFn} = fakeFetch(() => new Response(bodyOf(['event: done\ndata: {}\n\n'])));
+    let n = 0;
+    const capabilities = () => ({'1.0': {supportedCatalogIds: [`catalog-${++n}`]}});
+    const session = new AgentSession('s1', handlers, '/api/agent', fetchFn, capabilities);
+    await session.sendText('hello');
+    await session.sendAction({name: 'go'});
+    expect(calls[0].body).toEqual({
+      session_id: 's1',
+      text: 'hello',
+      renderer_capabilities: {'1.0': {supportedCatalogIds: ['catalog-1']}},
+    });
+    expect(calls[1].body).toMatchObject({renderer_capabilities: {'1.0': {supportedCatalogIds: ['catalog-2']}}});
+  });
+
+  it('leaves the field out when the page gives no capabilities', async () => {
+    const {handlers} = recorder();
+    const {calls, fetchFn} = fakeFetch(() => new Response(bodyOf(['event: done\ndata: {}\n\n'])));
+    await new AgentSession('s1', handlers, '/api/agent', fetchFn).sendText('hello');
+    expect(calls[0].body).toEqual({session_id: 's1', text: 'hello'});
+  });
+
   it('reports a server error status and always clears busy', async () => {
     const {log, handlers} = recorder();
     const {fetchFn} = fakeFetch(() => new Response('nope', {status: 500}));

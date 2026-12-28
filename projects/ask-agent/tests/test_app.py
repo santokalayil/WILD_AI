@@ -14,9 +14,11 @@ class Scripted(Agent):
         self.events = events or []
         self.fail = fail
         self.calls = []
+        self.capabilities = []
 
-    async def run_turn(self, session_id, message):
+    async def run_turn(self, session_id, message, renderer_capabilities=None):
         self.calls.append((session_id, message))
+        self.capabilities.append(renderer_capabilities)
         for event in self.events:
             yield event
         if self.fail:
@@ -68,3 +70,25 @@ def test_a_failing_agent_gives_an_error_event_without_leaking_details():
 )
 def test_bad_requests_are_rejected_before_streaming(body):
     assert post(Scripted(), body).status_code == 422
+
+
+CAPS = {"1.0": {"supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]}}
+
+
+def test_the_agent_gets_the_renderer_capabilities_of_this_turn():
+    agent = Scripted()
+    post(agent, {"session_id": "s1", "message": "hello", "renderer_capabilities": CAPS})
+    assert agent.capabilities == [CAPS]
+
+
+def test_a_turn_without_capabilities_reaches_the_agent_as_none():
+    agent = Scripted()
+    post(agent, {"session_id": "s1", "message": "hello"})
+    assert agent.capabilities == [None]
+
+
+def test_capabilities_of_the_wrong_shape_get_a_422_and_the_agent_is_not_called():
+    agent = Scripted()
+    response = post(agent, {"session_id": "s1", "message": "hello", "renderer_capabilities": {"1.0": {}}})
+    assert response.status_code == 422
+    assert agent.calls == []

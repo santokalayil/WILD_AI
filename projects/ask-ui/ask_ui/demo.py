@@ -23,7 +23,9 @@ class DemoTurnRunner(TurnRunner):
     def __init__(self) -> None:
         self._form_ids = itertools.count(1)
 
-    async def run_turn(self, session_id: str, message: str) -> AsyncIterator[Event]:
+    async def run_turn(
+        self, session_id: str, message: str, renderer_capabilities: dict | None = None
+    ) -> AsyncIterator[Event]:
         action = parse_action(message)
         if action is not None:
             name = action.get("context", {}).get("customer_name", "")

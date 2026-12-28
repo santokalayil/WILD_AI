@@ -9,3 +9,12 @@ export function createProcessor(onAction: (action: ActionPayload) => void) {
 }
 
 export type Processor = ReturnType<typeof createProcessor>;
+
+/**
+ * What this page can draw, to send with every message: the catalogs it holds, by id. Inline catalogs
+ * stay off, as the A2UI client guide advises for production when the agent holds the matching schemas
+ * (ours is the file ask-agent/ask_agent/ask_catalog.json).
+ */
+export function capabilitiesOf(processor: Processor) {
+  return processor.getRendererCapabilities({versions: ['1.0']});
+}

@@ -45,8 +45,12 @@ class RemoteTurnRunner(TurnRunner):
         self._timeout = timeout or httpx2.Timeout(connect=5, read=120, write=10, pool=5)
         self._transport = transport
 
-    async def run_turn(self, session_id: str, message: str) -> AsyncIterator[Event]:
-        body = {"session_id": session_id, "message": message}
+    async def run_turn(
+        self, session_id: str, message: str, renderer_capabilities: dict[str, Any] | None = None
+    ) -> AsyncIterator[Event]:
+        body: dict[str, Any] = {"session_id": session_id, "message": message}
+        if renderer_capabilities is not None:
+            body["renderer_capabilities"] = renderer_capabilities
         try:
             async with httpx2.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
                 async with client.stream("POST", f"{self.base_url}/turn", json=body) as response:

@@ -43,7 +43,7 @@ cd frontend && npm test          # transport code (no browser)
 
 ## How a turn works
 
-1. The page posts `{session_id, text}` to `POST /api/agent`. A click posts `{session_id, renderer_message}` with the A2UI action.
+1. The page posts `{session_id, text, renderer_capabilities}` to `POST /api/agent`. A click posts `{session_id, renderer_message, renderer_capabilities}` with the A2UI action. `renderer_capabilities` is what the page can draw, built by the page library's `getRendererCapabilities` (catalog ids only, no inline catalogs) and sent with every message, because the spec scopes it to one message. The server checks its shape (422 if wrong) and passes it on to the agent.
 2. The server streams events: `text`, `a2ui` (a wire message for the renderer), `error`, then `done`.
 3. A click comes back as an `action` message, which the server hands to the agent as the next user message.
 

@@ -93,9 +93,9 @@ root = Card(Column([field, submit]))
 </a2ui>"""
 
 
-def turn(agent, message, session="s1"):
+def turn(agent, message, session="s1", renderer_capabilities=None):
     async def go():
-        return [e async for e in agent.run_turn(session, message)]
+        return [e async for e in agent.run_turn(session, message, renderer_capabilities=renderer_capabilities)]
 
     return asyncio.run(go())
 
@@ -425,3 +425,19 @@ def test_a_table_and_stats_the_model_asked_for_reach_the_page_after_its_text():
     events = turn(agent, "show customers and totals")
     assert events[0] == TextEvent("Here you go.")
     assert [e.message["createSurface"]["components"][1]["component"] for e in events[1:]] == ["Table", "Row"]
+
+
+def test_the_catalogs_the_client_supports_are_in_the_trace_metadata():
+    from ask_agent.catalog import ASK_CATALOG_ID
+    from ask_agent.reply import CATALOG
+
+    spy = SpyGraph()
+    caps = {"1.0": {"supportedCatalogIds": [CATALOG.catalog_id, ASK_CATALOG_ID]}}
+    turn(SanAgent(spy, user_name="x"), "hi", renderer_capabilities=caps)
+    assert spy.calls[0][1]["metadata"]["a2ui_catalogs"] == ["basic", "ask"]
+
+
+def test_when_the_client_sent_no_capabilities_the_metadata_does_not_claim_any():
+    spy = SpyGraph()
+    turn(SanAgent(spy, user_name="x"), "hi")
+    assert "a2ui_catalogs" not in spy.calls[0][1]["metadata"]

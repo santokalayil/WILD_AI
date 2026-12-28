@@ -17,6 +17,7 @@ from ask_agent.ask_chart import show_chart
 from ask_agent.ask_widgets import show_stats, show_table
 from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
+from ask_agent.capabilities import catalog_names, supported_catalog_ids
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
@@ -24,7 +25,7 @@ from ask_agent.logger import get_logger
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
 from ask_agent.reply import split_reply
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
-from ask_agent.turnlog import describe_a2ui, describe_event_text, describe_request
+from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request
 
 log = get_logger(__name__)
 
@@ -104,15 +105,18 @@ class SanAgent(Agent):
         self.user_name = user_name
         self.user_id = user_id  # for traces only. It must be an id, never the name.
 
-    def _config(self, session_id: str) -> dict:
+    def _config(self, session_id: str, catalogs: list[str] | None = None) -> dict:
         # Same fields as the notebook's tracing_config. The session id is the thread id, so
         # the checkpointer keeps one conversation per session.
+        metadata = {  # for tracing only
+            "user_id": self.user_id,
+            "thread_id": session_id,  # groups turns into a thread in LangSmith
+        }
+        if catalogs is not None:  # what the client said it can draw this turn
+            metadata["a2ui_catalogs"] = catalogs
         return {
             "run_name": "ask-agent turn",
-            "metadata": {  # for tracing only
-                "user_id": self.user_id,
-                "thread_id": session_id,  # groups turns into a thread in LangSmith
-            },
+            "metadata": metadata,
             "max_concurrency": 4,
             "recursion_limit": 10,
             "configurable": {"thread_id": session_id},
@@ -124,8 +128,12 @@ class SanAgent(Agent):
         state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
         return bool(state.interrupts)
 
-    async def run_turn(self, session_id: str, message: str) -> AsyncIterator[Event]:
-        log.info("turn in  session=%s %s", session_id, describe_request(message))
+    async def run_turn(
+        self, session_id: str, message: str, renderer_capabilities: dict | None = None
+    ) -> AsyncIterator[Event]:
+        ids = supported_catalog_ids(renderer_capabilities)
+        catalogs = None if ids is None else catalog_names(ids)
+        log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), describe_request(message))
         graph_input: dict | Command = {"messages": [{"role": "user", "content": message}]}
         if await self._waiting(session_id):
             action = parse_action(message)
@@ -145,7 +153,7 @@ class SanAgent(Agent):
             try:
                 result = await self.graph.ainvoke(
                     graph_input,
-                    config=self._config(session_id),
+                    config=self._config(session_id, catalogs),
                     context=SanContext(user_name=self.user_name),
                 )
             except ValidationError:  # the answer did not fit; nothing was saved, the form is still open
