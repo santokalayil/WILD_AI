@@ -26,7 +26,7 @@ Notes from building and running agents with forms, tracing and middleware.
 | [Asking the User with Forms](agent-building/asking-the-user-with-forms.md) | A form built in code plus LangGraph interrupt, with the gotchas | 2026-12-28 |
 | [LangSmith Ids and Metadata](agent-building/langsmith-ids-and-metadata.md) | Which id goes where, and what checkpoints keep | 2026-12-25 |
 | [Deep Agents Middleware Notes](agent-building/deep-agents-middleware-notes.md) | The hooks, skipping a model call, and the async gotcha | 2026-12-25 |
-| [The ask-* Stack: Decisions and Reasons](agent-building/ask-stack-decisions.md) | Ports, separate agent server, web-first, operational notes | 2026-12-28 |
+| [The ask-* Stack: Decisions and Reasons](agent-building/ask-stack-decisions.md) | Ports, separate agent server, web-first, diagrams and tabs kept separate, operational notes | 2026-12-29 |
 | [A2UI Versions and Renderers: What Runs Where](agent-building/a2ui-versions-and-renderers.md) | Which renderer speaks which A2UI version, and why React Native is not ready for v1.0 | 2026-12-28 |
 | [Run, Trace, Turn, Thread, Task: One Vocabulary](agent-building/run-trace-turn-thread-vocabulary.md) | LangSmith, LangGraph and A2A words side by side, with the edge cases | 2026-12-25 |
 | [Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown](agent-building/own-a2ui-widgets.md) | Why the basic catalog is not enough, the page and agent pattern, and the gotchas | 2026-12-28 |
@@ -42,4 +42,4 @@ Design editors and how agents can drive them.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [OpenPencil: Open-Source Design Editor That Agents Can Drive](design-tools/openpencil.md) | What it does, its CLI, MCP server and skills, releases 0.17 to 0.19, and what to check before adopting | 2026-12-29 |
+| [OpenPencil: Open-Source Design Editor That Agents Can Drive](design-tools/openpencil.md) | What it does, its CLI, MCP server and skills, releases 0.17 to 0.19, how we drew diagrams with it, and what to check before adopting | 2026-12-29 |

@@ -1,7 +1,7 @@
 # OpenPencil: Open-Source Design Editor That Agents Can Drive
 
-> Sources: OpenPencil project README, GitHub releases page and documentation (MCP Server and AI Chat pages), read 2026-12-29; https://github.com/open-pencil/open-pencil; https://github.com/open-pencil/open-pencil/releases; https://openpencil.dev/developers/mcp-server; https://openpencil.dev/user-guide/ai-chat; our adapted skill in [.agents/skills/open-pencil](../../.agents/skills/open-pencil/SKILL.md)
-> Raw: [OpenPencil README](../../raw/design-tools/2026-12-29-openpencil-readme.md); [OpenPencil releases page](../../raw/design-tools/2026-12-29-openpencil-releases.md); [OpenPencil docs: MCP Server](../../raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md); [OpenPencil docs: AI Chat](../../raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md)
+> Sources: OpenPencil project README, GitHub releases page and documentation (MCP Server and AI Chat pages), read 2026-12-29; https://github.com/open-pencil/open-pencil; https://github.com/open-pencil/open-pencil/releases; https://openpencil.dev/developers/mcp-server; https://openpencil.dev/user-guide/ai-chat; our adapted skill in [.agents/skills/open-pencil](../../.agents/skills/open-pencil/SKILL.md); our [ask-diagrams](../../projects/ask-diagrams/README.md) project
+> Raw: [OpenPencil README](../../raw/design-tools/2026-12-29-openpencil-readme.md); [OpenPencil releases page](../../raw/design-tools/2026-12-29-openpencil-releases.md); [OpenPencil docs: MCP Server](../../raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md); [OpenPencil docs: AI Chat](../../raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md); [OpenPencil diagram spike results](../../raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md)
 > Updated: 2026-12-29
 
 ## Overview
@@ -58,6 +58,17 @@ Between stables there are `-beta` pre-releases. Installed apps on the stable rel
 - **Skills inside OpenPencil's own chat:** the chat reads skills in the Agent Skills format (a folder with a `SKILL.md`). It ships a design-to-code skill, and you add your own in Settings → Skills by uploading a ZIP or one `SKILL.md`. In the desktop app it also finds `.agents/skills` and `.claude/skills` next to the open file, but they stay off until you choose Trust folder. Coding agents load their own skills.
 - **Other chat features that matter for agents:** Plan mode writes a plan as a spec on the canvas before building, `/review` runs a design review, the chat can call other MCP servers you add (asking before each call when using an API model), and the maximum steps per message default to 50.
 
+## Drawing diagrams with it: what we found
+We used the CLI headless (version 0.19.0) to draw two diagrams for the ask-ui page: a flat architecture flowchart from Mermaid, and a colored seven-step explainer from design JSX. The project is [ask-diagrams](../../projects/ask-diagrams/README.md).
+- **Two ways in.** `import_mermaid` draws a Mermaid flowchart and `render` draws design JSX (Frame, Text, colors, rounded cards), both through `openpencil tool call` on a `.fig` file. Mermaid suits boxes and arrows; JSX suits an explanation with color and layout.
+- **Headless needs a starting document.** `create_document` and `get_authoring_reference` are "Unknown tool" there. An empty `.fig` made by importing a tiny HTML file works as the base. For JSX guidance, read upstream's `design-authoring.md`.
+- **Mermaid `subgraph` crashes** with an ELK layout error in this version, so diagrams are flat boxes.
+- **Direction matters.** For a page about 680 wide, left to right gave an SVG 1558 by 276 and tiny text; top to bottom gave 761 by 666.
+- **Export with the `export` command**, not `export_svg` with a path (that returned the SVG inside JSON). The SVG names the Inter font with no fallback, so a browser without it showed a serif font; we add a fallback list. It also needs a final newline for our pre-commit check.
+- **Dashed strokes** set in JSX came out solid in the PNG.
+- **Audit.** The CLI's dependencies (`pptxgenjs`, then `image-size`) add high-severity `npm audit` findings. We keep it in its own build-time folder so the page's audit is unchanged.
+- **Where the pictures go.** The SVGs are checked in under ask-ui's `public/diagrams` and shown in a "How it works" tab, so building the page needs no OpenPencil.
+
 ## Things to check before we depend on it
 - **Churn.** Every release in the table carries a "Breaking changes" list, mostly for the packages (scene graph, Cloud, Vue SDK i18n). Pin versions if we build on the SDK or Cloud.
 - **0.19.0 compatibility:** peer-to-peer rooms need this version on every peer; once it opens a Cloud document for editing, earlier versions can only view that document; self-hosted Cloud should be upgraded and its database migrated first.
@@ -68,4 +79,4 @@ Between stables there are `-beta` pre-releases. Installed apps on the stable rel
 - **Name clash.** A separate project, OP Studio (ZSeven-W/op-studio), says in its own README that it is the new name for OpenPencil. It is a different codebase with a different file format. We could not confirm any link between the two teams, so treat the claim as unverified and make sure we mean open-pencil/open-pencil.
 
 ## Not yet done
-We have not installed it or run its MCP server against one of our agents. The skill is in the repo so any agent can follow the rules when we do. Nothing here is a decision to adopt it.
+We have used its CLI to draw diagrams (see above) but have not run its MCP server against one of our agents, and have not used the editor itself. The skill is in the repo so any agent can follow the rules when we do. Nothing here is a decision to adopt it as our design tool.

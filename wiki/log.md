@@ -162,3 +162,8 @@
 - Disposition: Update
 - Raw: raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md
 - Raw: raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: Update
+- Raw: raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md
+- Updated: The ask-* Stack: Decisions and Reasons
