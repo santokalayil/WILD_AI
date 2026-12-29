@@ -1,0 +1,12 @@
+flowchart TB
+  UI[Browser: React page with A2UI renderer]
+  API[ask-ui :8000 - FastAPI relay over SSE]
+  SAN[ask-agent :9000 - SanAgent on Deep Agents and LangGraph]
+  TOOLS[Tools: customer lookup, forms, charts]
+  LLM[Azure OpenAI through LiteLLM]
+  LS[LangSmith traces]
+  UI -->|POST /api/agent| API
+  API -->|POST /turn, SSE| SAN
+  SAN --> TOOLS
+  SAN --> LLM
+  SAN -.-> LS
