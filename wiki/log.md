@@ -196,3 +196,9 @@
 ## [2026-12-29] ingest | Streaming an Agent Turn
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | AG-UI Compared With Our Own Stream
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-ag-ui-langgraph-docs.md
+- Updated: OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Updated: The ask-* Stack: Decisions and Reasons
