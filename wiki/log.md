@@ -172,3 +172,7 @@
 - Disposition: Update
 - Raw: raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md
 - Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | Streaming an Agent Turn
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
