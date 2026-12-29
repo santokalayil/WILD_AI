@@ -55,6 +55,10 @@ The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Onl
 
 `Table` (`columns`, `rows`) scrolls sideways when it is wider than the chat. `Stat` (`label`, `value`, `note`) is one headline number; several sit side by side in a basic-catalog `Row`. `Select` is a dropdown for the agent's forms (the basic catalog has none: its `ChoicePicker` is checkboxes or chips). Its value is a plain string bound to the data model, like a `TextField`, and it blocks the submit button until something is chosen. We build more components ourselves when we need them, with CopilotKit's prop names, and keep their full catalog as a later option.
 
+## Tabs and the architecture picture
+
+`src/main.tsx` puts the chat and the "How it works" pictures (the architecture diagram and a step-by-step explainer) behind two tabs. The tab layer (`src/shell/`) and the picture (`src/diagram/`) are separate from the chat: `App.tsx`, `session.ts`, the A2UI code and the Python server do not know about them. The picture is a plain file, `public/diagrams/architecture.svg`, which is checked in. It is drawn by the separate `ask-diagrams` project (OpenPencil, build time only); to change it, edit the diagram there and run `./commands.sh to-ask-ui` in `ask-diagrams`, then `./commands.sh build` here. Both tabs stay mounted, so switching tabs does not lose the conversation.
+
 ## Known limits
 
 - Only v1.0 of the A2UI protocol is used. The official React renderer is a web one, so this does not run in React Native yet.
