@@ -37,12 +37,16 @@ The rules are in [AGENTS.md](../../AGENTS.md) under Git workflow. The reasoning 
 - **Changelog: per project, from its first tag.** Until then the git history and this wiki carry the record, and a changelog nobody reads costs more than it gives.
 - **Names: lowercase and hyphenated for new projects and repos.** The existing repo name `WILD_AI` does not follow this and is left as is, since renaming a public repo breaks links.
 
-## Why AGENTS.md and not a skill
-The rules apply to every commit and every agent, so they are in the file every agent always loads. A skill loads only when its description matches the request, which risks the rule not being in context when a commit is made. A skill would make sense later for a repeated procedure, such as cutting a release (bump the manifest, update the changelog, tag), once there is a first release to practise on.
+## Rules in AGENTS.md, procedure in two skills
+The rules apply to every commit and every agent, so they are in [AGENTS.md](../../AGENTS.md), the file every agent always loads. A skill loads only when its description matches the request, which risks the rule being absent when a commit is made. The procedure for applying the rules is in two skills, kept in git under `.agents/skills`:
+- `commit-and-pr-messages`: draft a commit from the staged diff, split mixed changes, write the PR title and body (what changed, why, tested, known limits).
+- `versioning-and-releases`: pick the SemVer bump, the release steps, the `<project>-v<version>` tag and the changelog format.
+
+They are two skills, not one, because they trigger on different requests: writing a commit or PR happens daily, cutting a release rarely. Both say that `AGENTS.md` wins if they ever differ.
 
 ## What is not checked
 - No commit linter or hook enforces the format yet; it is a written rule.
-- The tag format with a project prefix has not been used yet.
+- The tag format with a project prefix has not been used yet, and the release steps in the skill have not been run on a real release.
 
 ## See Also
 - [The ask-* Stack: Decisions and Reasons](../agent-building/ask-stack-decisions.md)
