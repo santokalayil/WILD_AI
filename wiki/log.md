@@ -202,3 +202,9 @@
 - Raw: raw/agent-building/2026-12-29-ag-ui-langgraph-docs.md
 - Updated: OpenPencil: Open-Source Design Editor That Agents Can Drive
 - Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | Where AG-UI, A2UI, A2A and MCP Sit
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-protocol-map-sources.md
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: AG-UI Compared With Our Own Stream
