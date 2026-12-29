@@ -10,6 +10,7 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 .bubble.markdown > :first-child { margin-top: 0; }
 .bubble.markdown > :last-child { margin-bottom: 0; }
 .bubble.markdown pre { overflow-x: auto; background: #f6f8fa; padding: 8px; border-radius: 8px; }
+.status { margin: 0; padding: 6px 4px 0; color: #57606a; font-size: 0.9em; font-style: italic; }
 .bubble.error { align-self: flex-start; background: #ffebe9; border: 1px solid #ff8182; }
 .surface { align-self: flex-start; width: 100%; transition: opacity 0.2s; }
 .surface.answered { opacity: 0.45; cursor: not-allowed; }

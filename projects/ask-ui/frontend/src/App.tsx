@@ -4,12 +4,7 @@ import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
 import {SurfaceFrame} from './SurfaceFrame';
 import {AgentSession} from './session';
-
-type Item =
-  | {kind: 'user'; text: string}
-  | {kind: 'agent'; text: string}
-  | {kind: 'error'; text: string}
-  | {kind: 'surface'; id: string};
+import {appendDelta, type Item} from './transcript';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -24,6 +19,7 @@ function sessionId(): string {
 export default function App() {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null); // what the agent is doing now
   const [draft, setDraft] = useState('');
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [, redraw] = useState(0);
@@ -33,9 +29,18 @@ export default function App() {
   const [{session, processor}] = useState(() => {
     const created = new AgentSession(sessionId(), {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
+      onTextDelta: (id, text) => {
+        setStatus(null);
+        setItems((list) => appendDelta(list, id, text));
+      },
+      onStatus: setStatus,
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
-      onBusy: setBusy,
+      onBusy: (isBusy) => {
+        setBusy(isBusy);
+        if (!isBusy) setStatus(null);
+      },
       onA2ui: async (message) => {
+        setStatus(null);
         await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
       },
     }, '/api/agent', undefined, () => capabilitiesOf(made));
@@ -105,6 +110,11 @@ export default function App() {
         })}
         <div ref={bottom} />
       </div>
+      {status && (
+        <p className="status" role="status">
+          {status}
+        </p>
+      )}
       <form className="composer" onSubmit={submit}>
         <input
           value={draft}

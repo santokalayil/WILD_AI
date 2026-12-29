@@ -44,7 +44,7 @@ cd frontend && npm test          # transport code (no browser)
 ## How a turn works
 
 1. The page posts `{session_id, text, renderer_capabilities}` to `POST /api/agent`. A click posts `{session_id, renderer_message, renderer_capabilities}` with the A2UI action. `renderer_capabilities` is what the page can draw, built by the page library's `getRendererCapabilities` (catalog ids only, no inline catalogs) and sent with every message, because the spec scopes it to one message. The server checks its shape (422 if wrong) and passes it on to the agent.
-2. The server streams events: `text`, `a2ui` (a wire message for the renderer), `error`, then `done`.
+2. The server streams events: `status` (what the agent is doing, shown as a line above the box), `text_delta` (`{id, text}`: pieces of one message, appended to the bubble with that id), `text` (a whole message), `a2ui` (a wire message for the renderer), `error`, then `done`. The relay passes them on as the agent sends them. A server that does not know `status` or `text_delta` (an older ask-ui against a newer agent) drops them, so restart both together.
 3. A click comes back as an `action` message, which the server hands to the agent as the next user message.
 
 The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Only `frontend/src/a2ui.ts` and `App.tsx` know about the renderer, so a different view layer can replace them later.

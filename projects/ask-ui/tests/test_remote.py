@@ -6,7 +6,7 @@ import pytest
 
 from ask_ui.config import runner_from_env
 from ask_ui.demo import DemoTurnRunner
-from ask_ui.port import A2uiEvent, TextEvent, TurnRunner
+from ask_ui.port import A2uiEvent, StatusEvent, TextDelta, TextEvent, TurnRunner
 from ask_ui.remote import AgentServerError, RemoteTurnRunner, read_sse
 
 STREAM = (
@@ -115,3 +115,17 @@ def test_the_capabilities_go_to_the_agent_in_the_body_and_are_left_out_when_ther
     collect(runner_with(handler))
     assert bodies[0]["renderer_capabilities"] == caps
     assert "renderer_capabilities" not in bodies[1]
+
+
+def test_streamed_pieces_and_status_lines_are_passed_on_as_they_come():
+    body = (
+        b'event: status\ndata: {"text": "Looking up the customer\xe2\x80\xa6"}\n\n'
+        b'event: text_delta\ndata: {"id": "m1", "text": "Hel"}\n\n'
+        b'event: text_delta\ndata: {"id": "m1", "text": "lo"}\n\n'
+        b'event: done\ndata: {}\n\n'
+    )
+    assert collect(runner_with(lambda request: sse_response(body))) == [
+        StatusEvent("Looking up the customer\u2026"),
+        TextDelta("m1", "Hel"),
+        TextDelta("m1", "lo"),
+    ]
