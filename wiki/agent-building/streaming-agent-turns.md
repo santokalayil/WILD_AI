@@ -38,6 +38,26 @@ Status: built and committed in ask-agent and ask-ui (2026-12-29). Our chat did n
 - A short line the model writes before a tool call now shows as its own bubble. Before, only the final reply was shown.
 - An older ask-ui in front of a newer agent drops the new events and shows nothing, so restart both together.
 
+## Why three widgets in one turn appear at once
+
+Asking for three charts in one turn showed all three at once. Timed on a real turn, the cause is the order of work, not the drawing:
+
+- A data call came first ("Reading the sales figures…" at 2437 ms). Then the model wrote one message holding all three chart calls. The three "Drawing a chart…" lines arrived in the same millisecond, at 6305 ms.
+- LangGraph starts tools only after the model has finished the whole message. The three tools then run side by side and each builds a chart in about a millisecond, so the charts arrived at 6461 ms and 6462 ms. The roughly 4 seconds of waiting before them was the model writing.
+- Drawing each chart the moment its call is complete would not help with this model and bridge, because the calls themselves arrive in one burst.
+
+Options we weighed: ask for one chart per step (looks staggered, but every step is another model call, slower and dearer, so no); leave it (the charts show a fraction of a second after the model finishes); or fade them in one after another on the page. We chose the third.
+
+## The widget fade-in and its setting
+
+The page fades widgets in. Widgets that arrive together are spaced out one step (250 ms) apart. This is only for the eye: all the widgets are already there. It is a page setting, on by default: `staggerWidgets` in `frontend/src/config.ts`, with `?stagger=off` to turn it off for one visit, and it is also off for reduced motion. Measured in a real browser with three charts: fully visible at 4755, 4984 and 5252 ms with it on, and all three at 4622 ms with `?stagger=off`.
+
+Two catches. The fade-in must use `animation-fill-mode: backwards`: with `forwards` or `both` the animation would hold opacity at 1 and undo the faded look of an answered form (we checked the answered form still reads 0.45). And a widget that arrives long after the previous one must not wait for it, so the delay counts only from the last reveal.
+
+## Does A2UI itself stream a widget part by part?
+
+A2UI is built for it. Its documents describe the UI as a flat list of components with ID references, "easy for LLMs to generate incrementally", with renderers showing placeholders for children that have not arrived yet. For us this matters only when the model writes A2UI text, and only if it writes the root first (a form written root-first gave six separate parts while text was still arriving; written root-last it gave nothing until the closing tag). Our charts, tables, stat cards and the `ask_user` form are built in code by tools and arrive whole in one `createSurface` message, so they appear at once. A model-written form is held until it is checked (see the retry section), so that case also shows whole.
+
 ## Decision: subagent tokens stay in for now
 
 Deep Agents has a built-in subagent. With `subgraphs=True`, its tokens would show in the chat too. We decided that is fine at this stage and we will not filter them. If it gets noisy, the main agent's tokens can be told apart by an empty namespace (`ns`) or by the `lc_agent_name` metadata.
