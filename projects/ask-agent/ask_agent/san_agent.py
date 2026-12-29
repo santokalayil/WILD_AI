@@ -24,6 +24,7 @@ from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
 from ask_agent.port import A2uiEvent, Agent, Event, StatusEvent, TextEvent, parse_action
+from ask_agent.progress import ToolLabel, labels_of
 from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
 from ask_agent.widgets import WidgetConfig, load_widget_config
@@ -44,6 +45,20 @@ class SanDeepAgentState(DeepAgentState): ...
 
 system_message = SystemMessage(content=SYSTEM_PROMPT)
 
+# One list, so the graph and the status labels (`labels_of(TOOLS)`) can never disagree about which tools exist.
+TOOLS = [
+    agent_name,
+    user_name,
+    get_customer_details,
+    get_sales,
+    get_sales_summary,
+    list_customers,
+    ask_user,
+    show_chart,
+    show_table,
+    show_stats,
+]
+
 
 def build_agent(model: BaseChatModel, checkpointer=None):
     """The notebook's `create_deep_agent(...)` call. Tests pass a scripted model."""
@@ -53,18 +68,7 @@ def build_agent(model: BaseChatModel, checkpointer=None):
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
         middleware=[PageSupport(), EndAfterWidgets()],
-        tools=[
-            agent_name,
-            user_name,
-            get_customer_details,
-            get_sales,
-            get_sales_summary,
-            list_customers,
-            ask_user,
-            show_chart,
-            show_table,
-            show_stats,
-        ],
+        tools=TOOLS,
         context_schema=SanContext,
     )
 
@@ -77,8 +81,16 @@ def build_default_agent():
 class SanAgent(Agent):
     """Plugs the Deep Agent graph into the `Agent` port, one `run_turn` per user turn."""
 
-    def __init__(self, graph, user_name: str, user_id: str = "demo-user", widgets: WidgetConfig | None = None) -> None:
+    def __init__(
+        self,
+        graph,
+        user_name: str,
+        user_id: str = "demo-user",
+        widgets: WidgetConfig | None = None,
+        labels: dict[str, ToolLabel] | None = None,
+    ) -> None:
         self.graph = graph
+        self.labels = labels if labels is not None else labels_of(TOOLS)  # each tool's own status label
         self.widgets = widgets or load_widget_config()  # which widgets may be used; read once at start
         self.user_name = user_name
         self.user_id = user_id  # for traces only. It must be an id, never the name.
@@ -100,6 +112,13 @@ class SanAgent(Agent):
             "configurable": {"thread_id": session_id},
             "run_id": uuid.uuid7(),  # new for every run, or only the first one is recorded
         }
+
+    def _stream_modes(self) -> list[str]:
+        # The switch does two things on purpose. Not asking for "custom" at all makes LangGraph's stream writer a
+        # no-op, so a tool that reports progress costs nothing when it is off; the reader also drops such parts
+        # (`progress=`) as a second guard. The lines that name the tool and "Thinking…" never depend on this.
+        modes = ["messages", "updates", "tasks"]
+        return modes + ["custom"] if self.widgets.tool_progress else modes  # "custom" is what tools report about themselves
 
     async def _waiting(self, session_id: str) -> bool:
         """True while this session's run is paused on an ask_user form."""
@@ -128,13 +147,13 @@ class SanAgent(Agent):
         first = True
         problems: list[str] = []
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            reader = TurnStream(show_text=attempt == 1)  # a retry must not say the words again
+            reader = TurnStream(show_text=attempt == 1, labels=self.labels, progress=self.widgets.tool_progress)  # a retry must not say the words again
             try:
                 async for part in self.graph.astream(
                     graph_input,
                     config=self._config(session_id, catalogs),
                     context=SanContext(user_name=self.user_name, catalogs=catalogs, widgets=self.widgets),
-                    stream_mode=["messages", "updates", "tasks"],
+                    stream_mode=self._stream_modes(),
                     version="v2",
                     subgraphs=True,
                 ):

@@ -8,7 +8,12 @@ from support import call, spy
 
 from ask_agent.port import A2uiEvent, StatusEvent, TextDelta
 from ask_agent.san_agent import SanAgent, build_agent
+from ask_agent.progress import labels_of
+from ask_agent.san_agent import TOOLS
 from ask_agent.stream import THINKING, status_for
+
+LABELS = labels_of(TOOLS)
+CUSTOMER_LINE = status_for("get_customer_details", LABELS, "Sajan")  # the line announcing the lookup for Sajan
 
 FORM = """Which customer?
 
@@ -64,20 +69,20 @@ def statuses(events):
 
 def test_a_tool_call_is_announced_before_the_answer():
     events = events_of(call("get_customer_details", customer_name="Sajan"), AIMessage(content="Found him."))
-    assert status_for("get_customer_details") in statuses(events)
-    announced = events.index(StatusEvent(status_for("get_customer_details")))
+    assert CUSTOMER_LINE in statuses(events)
+    announced = events.index(StatusEvent(CUSTOMER_LINE))
     assert announced < events.index(deltas(events)[0])
 
 
 def test_a_tool_is_announced_once_even_though_its_arguments_arrive_in_pieces():
     events = events_of(call("get_customer_details", customer_name="Sajan"), AIMessage(content="ok"))
-    assert statuses(events).count(status_for("get_customer_details")) == 1
+    assert statuses(events).count(CUSTOMER_LINE) == 1
 
 
 def test_the_turn_says_it_is_thinking_each_time_the_model_starts_a_step():
     events = events_of(call("get_customer_details", customer_name="Sajan"), AIMessage(content="Found him."))
     # thinking, then the tool it chose, then thinking again while it writes the answer (not a stale tool line)
-    assert statuses(events) == [THINKING, status_for("get_customer_details"), THINKING]
+    assert statuses(events) == [THINKING, CUSTOMER_LINE, THINKING]
     assert events[0] == StatusEvent(THINKING)  # the very first thing the page hears
 
 
@@ -85,7 +90,7 @@ def test_no_thinking_line_is_left_hanging_after_the_widgets_end_the_turn():
     chart = call("show_chart", title="t", chart_type="line", x_key="m", series=[{"key": "s", "label": "S"}],
                  data=[{"m": "Jan", "s": 1}])
     events = events_of(chart)
-    assert statuses(events) == [THINKING, status_for("show_chart")]
+    assert statuses(events) == [THINKING, status_for("show_chart", LABELS, "t")]
     assert isinstance(events[-1], A2uiEvent)  # nothing, not even a status, after the widget
 
 

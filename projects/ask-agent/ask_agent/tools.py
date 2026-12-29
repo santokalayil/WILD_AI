@@ -2,9 +2,11 @@ import json
 
 from pydantic import BaseModel, Field
 from langchain.tools import tool, ToolRuntime
+from ask_agent.progress import labeled, report_progress
 from ask_agent.context import SanContext
 
 
+@labeled("Checking my name")
 @tool(
         description="Agent name need to be return from here, if use asks what is your name, then call this tool and the reply",
         return_direct=False,
@@ -13,6 +15,7 @@ def agent_name(runtime: ToolRuntime[SanContext]) -> str:
     return "Agent Name is SanAI, developed by SanCorporation"
 
 
+@labeled("Checking your name")
 @tool(
         description="if uses asks to tell his/her name, then call this tool and the reply",
         return_direct=False,
@@ -37,6 +40,7 @@ tool_description = (
 )
 
 
+@labeled("Looking up the customer", detail="customer_name")
 @tool(
         description=tool_description,
         args_schema=CustomerArgs,
@@ -61,6 +65,7 @@ SALES = {
 }
 
 
+@labeled("Reading the sales figures", detail="customer_name")
 @tool(
     description=(
         "Returns one customer's monthly sales as JSON rows like {\"month\": \"Jan\", \"sales\": 120}. "
@@ -74,6 +79,9 @@ def get_sales(customer_name: str) -> str:
     key = customer_name.strip().casefold()
     if key not in found:
         return "Customer name not found. please provide the valid customer name"
+    # These demo tools answer in about a millisecond, so this line flashes by; it is here so the whole path (a tool
+    # reporting, the stream, the page) is exercised by the real agent. A slow tool (a database, an API) is the use.
+    report_progress(f"Found {len(found[key])} months of sales for {customer_name.strip()}")
     return json.dumps([{"month": month, "sales": sales} for month, sales in found[key]])
 
 
@@ -83,6 +91,7 @@ CUSTOMERS = [
 ]
 
 
+@labeled("Listing the customers")
 @tool(
     description=(
         "Returns every customer as JSON rows like {\"name\": \"Sajan\", \"role\": \"Sales executive\", "
@@ -92,9 +101,11 @@ CUSTOMERS = [
     return_direct=False,
 )
 def list_customers() -> str:
+    report_progress(f"Found {len(CUSTOMERS)} customers")
     return json.dumps(CUSTOMERS)
 
 
+@labeled("Adding up the sales", detail="customer_name")
 @tool(
     description=(
         "Returns one customer's sales summary as JSON rows like {\"label\": \"Total sales\", \"value\": 850}. "
@@ -110,6 +121,7 @@ def get_sales_summary(customer_name: str) -> str:
     if key not in found:
         return "Customer name not found. please provide the valid customer name"
     rows = found[key]
+    report_progress(f"Adding up {len(rows)} months of sales")
     total = sum(sales for _, sales in rows)
     best_month, _ = max(rows, key=lambda r: r[1])
     return json.dumps(

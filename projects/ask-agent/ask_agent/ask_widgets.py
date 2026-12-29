@@ -11,6 +11,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, model_validator
 from pydantic import Field as PydanticField
 
+from ask_agent.progress import labeled
 from ask_agent.catalog import custom, surface_message
 
 Key = Annotated[str, PydanticField(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,39}$")]
@@ -61,6 +62,7 @@ def build_table(table: TableArgs) -> dict[str, Any]:
     )
 
 
+@labeled("Building a table", detail="title")
 @tool(args_schema=TableArgs, response_format="content_and_artifact")
 def show_table(title, columns, rows):
     """Show rows of data to the user as a table, after you have the rows from a tool.
@@ -101,6 +103,7 @@ def build_stats(stats: StatsArgs) -> dict[str, Any]:
     )
 
 
+@labeled("Working out the figures", detail="title")
 @tool(args_schema=StatsArgs, response_format="content_and_artifact")
 def show_stats(title, stats):
     """Show a few key numbers to the user as cards (a label, a big value, a small note).

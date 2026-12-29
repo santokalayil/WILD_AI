@@ -20,40 +20,38 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent import atoui
 from ask_agent.port import A2uiEvent, Event, StatusEvent, TextDelta
+from ask_agent.progress import ToolLabel, detail_from_args
 from ask_agent.reply import as_dict
-
-_STATUS = {
-    "get_customer_details": "Looking up the customer…",
-    "get_sales": "Reading the sales figures…",
-    "get_sales_summary": "Adding up the sales…",
-    "list_customers": "Listing the customers…",
-    "ask_user": "Preparing a question…",
-    "show_chart": "Drawing a chart…",
-    "show_table": "Building a table…",
-    "show_stats": "Working out the figures…",
-}
-
 
 THINKING = "Thinking…"
 
 
-def status_for(tool_name: str) -> str:
-    return _STATUS.get(tool_name, f"Using {tool_name}…")
+def status_for(tool_name: str, labels: dict[str, ToolLabel] | None = None, detail: str | None = None) -> str:
+    """The line for a tool call: its own label (with the detail after a colon), else "Using <name>…"."""
+    label = (labels or {}).get(tool_name)
+    if label is None:
+        return f"Using {tool_name}…"
+    return f"{label.text}: {detail}…" if detail else f"{label.text}…"
 
 
 class TurnStream:
     """Feed it the graph's stream parts one by one; it returns the events to send now.
 
     `show_text=False` is for a retry: the words were already shown, so only the form is wanted again.
+    `labels` are the tools' own status labels; `progress=False` drops what tools report about themselves.
     """
 
-    def __init__(self, show_text: bool = True) -> None:
+    def __init__(self, show_text: bool = True, labels: dict[str, ToolLabel] | None = None, progress: bool = True) -> None:
         self.show_text = show_text
+        self.labels = labels or {}
+        self.progress = progress
+        self._names: dict[tuple[str, int], str] = {}  # (message id, tool call index) -> tool name
+        self._args: dict[tuple[str, int], Any] = {}  # ... -> the arguments written so far (text, or a dict)
+        self._detail: dict[tuple[str, int], str | None] = {}  # ... -> the detail already shown
         self.said: dict[str, str] = {}  # message id -> the words shown for it
         self._streams: dict[str, Any] = {}  # message id -> the A2UI reader for that message
         self._held: dict[str, list[dict]] = {}  # message id -> A2UI wire messages held back
         self._errors: dict[str, str] = {}  # message id -> why its A2UI text was not valid
-        self._announced: set[tuple[str, int]] = set()  # (message id, tool call index) already announced
         self._order: list[str] = []  # tool call ids, in the order the model made them
         self._done: dict[str, Event | None] = {}  # finished tool call id -> the widget it built, if any
         self._open: str | None = None  # the message being written
@@ -64,6 +62,10 @@ class TurnStream:
             return self._words(*part["data"])
         if part["type"] == "updates":
             return self._widgets(part["data"])
+        if part["type"] == "custom":  # what a tool reported about itself (see progress.report_progress)
+            data = part["data"]
+            text = data.get("progress") if isinstance(data, dict) else None
+            return [StatusEvent(text.strip())] if self.progress and isinstance(text, str) and text.strip() else []
         if part["type"] == "tasks":
             task = part["data"]
             started = "input" in task  # a finished task carries its result instead
@@ -99,15 +101,39 @@ class TurnStream:
         self._open = self._last = mid
         calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
         for call in calls:
-            key = (mid, call.get("index") or 0)
-            if call.get("name") and key not in self._announced:
-                self._announced.add(key)
-                events.append(StatusEvent(status_for(call["name"])))
-                if call.get("id"):
-                    self._order.append(call["id"])
+            events += self._call_line(mid, call)
         if message.text:
             events += self._feed(mid, message.text)
         return events
+
+    def _call_line(self, mid: str, call: dict) -> list[Event]:
+        """The status line for one tool call: when it is first seen, and again when its detail is complete.
+
+        The arguments arrive in pieces, so they are collected per (message, call index): parallel calls in one
+        message must not mix. The detail is announced once, when it first becomes complete, because a line that
+        changed on every piece would flicker. With the Azure model through LiteLLM the name and all the
+        arguments come in the same burst at the end of the model's step, so in practice this adds the detail
+        to the line but does not fill the wait; a provider that streams arguments would show it earlier."""
+        key = (mid, call.get("index") or 0)
+        first = bool(call.get("name")) and key not in self._names
+        if first:
+            self._names[key] = call["name"]
+            self._args[key] = ""
+            if call.get("id"):
+                self._order.append(call["id"])
+        if key not in self._names:
+            return []
+        args = call.get("args")
+        if isinstance(args, dict):
+            self._args[key] = args
+        elif isinstance(args, str) and isinstance(self._args[key], str):
+            self._args[key] += args
+        label = self.labels.get(self._names[key])
+        detail = detail_from_args(self._args[key], label.detail) if label and label.detail else None
+        if not first and (detail is None or detail == self._detail.get(key)):
+            return []  # nothing new to say about this call
+        self._detail[key] = detail
+        return [StatusEvent(status_for(self._names[key], self.labels, detail))]
 
     def _reader(self, mid: str) -> Any:
         if mid not in self._streams:
