@@ -18,6 +18,9 @@ for src in src/*.mmd src/*.jsx; do
   [ -z "$(tail -c1 "$svg")" ] || fail "$name.svg does not end with a newline"
 done
 
+# The flagged image-size 1.x (pulled in by pptxgenjs) must stay overridden; see README, Known limits.
+if npm ls image-size --all 2>/dev/null | grep -q "image-size@1\."; then fail "an image-size 1.x is installed again; the package.json override is not applied"; fi
+
 # The build must write only where it was told to.
 [ "$(ls "$out" | grep -vc '\.svg$')" = "0" ] || fail "build left other files in the output folder"
 
