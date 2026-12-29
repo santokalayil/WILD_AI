@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="742" viewBox="0 0 680 742">
+  <defs>
+    <clipPath id="clip0">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip1">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip2">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip3">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip4">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip5">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(8, 8)"/>
+  <g>
+    <rect width="680" height="742" rx="20" ry="20" fill="#F8FAFC"/>
+    <g transform="translate(24, 24)">
+      <g>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">OpenUI against A2UI</tspan></text>
+      </g>
+      <g transform="translate(0, 33)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">The benchmark run by Thesys, the maker of OpenUI.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 90)">
+      <g transform="translate(14, 5.5)">
+        <g transform="translate(0, 2.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#DB2777"/>
+        </g>
+        <g transform="translate(16, 0)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569" xml:space="preserve"><tspan x="0" y="11.87">OpenUI</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(87, 5.5)">
+        <g transform="translate(0, 2.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#7C3AED"/>
+        </g>
+        <g transform="translate(16, 0)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#475569" xml:space="preserve"><tspan x="0" y="11.87">A2UI</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(145, 5.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">Border: pink OpenUI ahead, grey about even, orange read with care</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 126)">
+      <rect width="632" height="84" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#64748B" stroke-width="4" clip-path="url(#clip0)"/>
+      <g transform="translate(14, 24.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">Valid output</tspan></text>
+        </g>
+        <g transform="translate(0, 20)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">share of tries that were valid</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(216, 22)">
+        <g>
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#DB2777" xml:space="preserve"><tspan x="0" y="11.87">OpenUI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="240" height="12" rx="6" ry="6" fill="#DB2777"/>
+          </g>
+          <g transform="translate(308, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">96.9%</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">A2UI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="237" height="12" rx="6" ry="6" fill="#7C3AED"/>
+          </g>
+          <g transform="translate(305, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">95.6%</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 220)">
+      <rect width="632" height="84" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#DB2777" stroke-width="4" clip-path="url(#clip1)"/>
+      <g transform="translate(14, 24.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">Blank screens</tspan></text>
+        </g>
+        <g transform="translate(0, 20)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">of 1,104 runs, fewer is better</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(216, 22)">
+        <g>
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#DB2777" xml:space="preserve"><tspan x="0" y="11.87">OpenUI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="6" height="12" rx="3" ry="3" fill="#DB2777"/>
+          </g>
+          <g transform="translate(74, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">1 of 1,104</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">A2UI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="240" height="12" rx="6" ry="6" fill="#7C3AED"/>
+          </g>
+          <g transform="translate(308, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">37 of 1,104</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 314)">
+      <rect width="632" height="84" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#DB2777" stroke-width="4" clip-path="url(#clip2)"/>
+      <g transform="translate(14, 24.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">System prompt size</tspan></text>
+        </g>
+        <g transform="translate(0, 20)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">tokens, fewer is better</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(216, 22)">
+        <g>
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#DB2777" xml:space="preserve"><tspan x="0" y="11.87">OpenUI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="96" height="12" rx="6" ry="6" fill="#DB2777"/>
+          </g>
+          <g transform="translate(164, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">5,031</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">A2UI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="240" height="12" rx="6" ry="6" fill="#7C3AED"/>
+          </g>
+          <g transform="translate(308, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">12,610</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 408)">
+      <rect width="632" height="84" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#DB2777" stroke-width="4" clip-path="url(#clip3)"/>
+      <g transform="translate(14, 24.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">Output per screen</tspan></text>
+        </g>
+        <g transform="translate(0, 20)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">tokens written for one screen</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(216, 22)">
+        <g>
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#DB2777" xml:space="preserve"><tspan x="0" y="11.87">OpenUI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="116" height="12" rx="6" ry="6" fill="#DB2777"/>
+          </g>
+          <g transform="translate(184, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">1,362</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">A2UI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="240" height="12" rx="6" ry="6" fill="#7C3AED"/>
+          </g>
+          <g transform="translate(308, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">2,823</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 502)">
+      <rect width="632" height="84" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#DB2777" stroke-width="4" clip-path="url(#clip4)"/>
+      <g transform="translate(14, 24.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">Cost per 46 screens</tspan></text>
+        </g>
+        <g transform="translate(0, 20)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">GPT-5.6 Sol, in dollars</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(216, 22)">
+        <g>
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#DB2777" xml:space="preserve"><tspan x="0" y="11.87">OpenUI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="108" height="12" rx="6" ry="6" fill="#DB2777"/>
+          </g>
+          <g transform="translate(176, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">$3.08</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <g transform="translate(0, 0.5)">
+            <g>
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">A2UI</tspan></text>
+            </g>
+          </g>
+          <g transform="translate(60, 2)">
+            <rect width="240" height="12" rx="6" ry="6" fill="#7C3AED"/>
+          </g>
+          <g transform="translate(308, 0)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="12.73">$6.84</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 596)">
+      <rect width="632" height="84" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 70A14 14 0 0 1 618 84L14 84A14 14 0 0 1 0 70L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip5)"/>
+      <g transform="translate(14, 24.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">Who ran it</tspan></text>
+        </g>
+        <g transform="translate(0, 20)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">and how it was scored</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(216, 32.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#334155" xml:space="preserve"><tspan x="0" y="14.23">Run by Thesys, scored with its own parser.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 690)">
+      <g transform="translate(0, 6.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">6 models, 46 briefs, 1,104 runs per format. Bars start at zero.</tspan></text>
+      </g>
+    </g>
+  </g>
+</svg>

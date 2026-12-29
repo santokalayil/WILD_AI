@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="611" viewBox="0 0 680 611">
+  <defs>
+    <clipPath id="clip0">
+      <path d="M11.5 0L60.5 0A11.5 11.5 0 0 1 72 11.5L72 11.5A11.5 11.5 0 0 1 60.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip1">
+      <path d="M11.5 0L41.5 0A11.5 11.5 0 0 1 53 11.5L53 11.5A11.5 11.5 0 0 1 41.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip2">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip3">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip4">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip5">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip6">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip7">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip8">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip9">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip10">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip11">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(8, 8)"/>
+  <g>
+    <rect width="680" height="611" rx="20" ry="20" fill="#F8FAFC"/>
+    <g transform="translate(24, 24)">
+      <g>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">What OpenUI would replace</tspan></text>
+      </g>
+      <g transform="translate(0, 33)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="15.09">Only the UI layer changes. The agent, the tools, the stream and the relay stay as they are.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 87)">
+      <g>
+        <rect width="72" height="23" rx="11.5" ry="11.5" fill="#FFF7ED"/>
+        <path d="M11.5 0L60.5 0A11.5 11.5 0 0 1 72 11.5L72 11.5A11.5 11.5 0 0 1 60.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#EA580C" stroke-width="3" clip-path="url(#clip0)"/>
+        <g transform="translate(10, 4)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#EA580C" xml:space="preserve"><tspan x="0" y="11.87">Changes</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(80, 0)">
+        <rect width="53" height="23" rx="11.5" ry="11.5" fill="#FFFFFF"/>
+        <path d="M11.5 0L41.5 0A11.5 11.5 0 0 1 53 11.5L53 11.5A11.5 11.5 0 0 1 41.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#64748B" stroke-width="3" clip-path="url(#clip1)"/>
+        <g transform="translate(10, 4)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">Stays</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 120)">
+      <g>
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="17.55">Today: A2UI</tspan></text>
+        </g>
+        <g transform="translate(0, 32)">
+          <rect width="304" height="63" rx="14" ry="14" fill="#FFF7ED"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip2)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">The page</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#334155" xml:space="preserve"><tspan x="0" y="13.73">Draws with @a2ui/react</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 105)">
+          <rect width="304" height="63" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip3)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">ask-ui</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B" xml:space="preserve"><tspan x="0" y="13.73">Unchanged: relays our own stream</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 178)">
+          <rect width="304" height="81" rx="14" ry="14" fill="#FFF7ED"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip4)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">A2UI layer in the agent</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#334155" xml:space="preserve"><tspan x="0" y="13.73">Our slim catalog, the A2UI Python SDK, and </tspan><tspan x="0" y="31.73">A2UI text from the model</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 269)">
+          <rect width="304" height="81" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip5)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">The agent</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B" xml:space="preserve"><tspan x="0" y="13.73">Unchanged: SanAgent, Deep Agents, </tspan><tspan x="0" y="31.73">LangGraph and the tools</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 360)">
+          <rect width="304" height="63" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip6)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">The model</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B" xml:space="preserve"><tspan x="0" y="13.73">Unchanged: any model through LiteLLM</tspan></text>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(328, 0)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#DB2777" xml:space="preserve"><tspan x="0" y="17.55">With OpenUI</tspan></text>
+        </g>
+        <g transform="translate(0, 32)">
+          <rect width="304" height="63" rx="14" ry="14" fill="#FFF7ED"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip7)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">The page</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#334155" xml:space="preserve"><tspan x="0" y="13.73">Draws with @openuidev/react-lang</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 105)">
+          <rect width="304" height="63" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip8)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">ask-ui</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B" xml:space="preserve"><tspan x="0" y="13.73">Unchanged: relays our own stream</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 178)">
+          <rect width="304" height="81" rx="14" ry="14" fill="#FFF7ED"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip9)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">OpenUI layer in the agent</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#334155" xml:space="preserve"><tspan x="0" y="13.73">A component library, a generated prompt, </tspan><tspan x="0" y="31.73">and OpenUI Lang text from the model</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 269)">
+          <rect width="304" height="81" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 67A14 14 0 0 1 290 81L14 81A14 14 0 0 1 0 67L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip10)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">The agent</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B" xml:space="preserve"><tspan x="0" y="13.73">Unchanged: SanAgent, Deep Agents, </tspan><tspan x="0" y="31.73">LangGraph and the tools</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 360)">
+          <rect width="304" height="63" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 49A14 14 0 0 1 290 63L14 63A14 14 0 0 1 0 49L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip11)"/>
+          <g transform="translate(12, 12)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="14.46">The model</tspan></text>
+          </g>
+          <g transform="translate(12, 33)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#64748B" xml:space="preserve"><tspan x="0" y="13.73">Unchanged: any model through LiteLLM</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 553)">
+      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="12.87">Also to redo: the widgets the page tells the agent it can draw, and the form that resumes from a click. From the </tspan><tspan x="0" y="29.87">documentation; we have not tried OpenUI.</tspan></text>
+    </g>
+  </g>
+</svg>
