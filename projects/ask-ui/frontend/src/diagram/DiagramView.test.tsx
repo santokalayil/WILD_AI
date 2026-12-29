@@ -18,10 +18,17 @@ describe('DiagramView', () => {
 
   it('describes each picture for people who cannot see it', () => {
     const alts = [...html().matchAll(/alt="([^"]*)"/g)].map((m) => m[1]);
-    expect(alts).toHaveLength(2);
+    expect(alts).toHaveLength(3); // the third is the first view of the AG-UI comparison
     alts.forEach((alt) => expect(alt.length).toBeGreaterThan(40));
     expect(alts[0]).toContain('ask-agent');
     expect(alts[1]).toContain('LangSmith');
+    expect(alts[2]).toContain('AG-UI');
+  });
+
+  it('has an interactive comparison with AG-UI after the step-by-step picture', () => {
+    const out = html();
+    expect(out).toContain('>Our way vs AG-UI</h2>');
+    expect(out.indexOf('/diagrams/turn.svg')).toBeLessThan(out.indexOf('/diagrams/agui-ours.svg'));
   });
 
   it('gives each picture a heading', () => {

@@ -5,3 +5,25 @@
 .diagram .hint { color: #57606a; font-size: 13px; }
 /* A picture that already draws its own card needs no frame around it. */
 .diagram img.plain { background: transparent; border: 0; padding: 0; border-radius: 20px; }
+
+/* Our way vs AG-UI: three views, and on the side-by-side one a button over each row of the picture. */
+.agui .seg { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.agui .seg button { padding: 6px 14px; border: 1px solid #d0d7de; border-radius: 999px; background: #fff; color: #24292f; font: inherit; font-size: 14px; cursor: pointer; }
+.agui .seg button[aria-pressed='true'] { background: #0f172a; border-color: #0f172a; color: #fff; }
+.agui .stage { position: relative; }
+.agui .stage img { display: block; }
+.agui .row-hit { position: absolute; padding: 0; border: 0; border-radius: 14px; background: rgba(248, 250, 252, 0.62); cursor: pointer; }
+.agui .row-hit:hover { background: rgba(248, 250, 252, 0.3); }
+.agui .row-hit.active { background: transparent; outline: 3px solid #0f172a; outline-offset: 2px; }
+.agui .row-hit:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.agui .row-detail { margin-top: 12px; padding: 12px 14px; border: 1px solid #d0d7de; border-radius: 10px; background: #fff; font-size: 14px; line-height: 1.5; }
+.agui .row-detail p { margin: 0 0 8px; }
+.agui .row-count { color: #24292f; }
+.agui .verdict { margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.agui .verdict.same { background: #f0fdf4; color: #16a34a; }
+.agui .verdict.different { background: #eff6ff; color: #2563eb; }
+.agui .verdict.adds { background: #fff7ed; color: #ea580c; }
+.agui .row-steps { display: flex; gap: 8px; }
+.agui .row-steps button { padding: 5px 14px; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.agui .row-steps button:disabled { opacity: 0.4; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .agui .row-hit { transition: background 0.15s ease; } }

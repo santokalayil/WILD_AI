@@ -1,3 +1,4 @@
+import {AguiCompare} from './AguiCompare';
 import './diagram.css';
 
 // Shows pictures that the ask-diagrams project draws. This file does not know about the chat or the agent.
@@ -19,6 +20,10 @@ export function DiagramView() {
           src="/diagrams/turn.svg"
           alt="Seven colored steps from a message to the answer on screen: you type or click, ask-ui passes it on, SanAgent gets ready, the model decides, tools run, a form asks for a missing detail, and the page draws the result. LangSmith records each turn behind every step."
         />
+      </section>
+      <section>
+        <h2>Our way vs AG-UI</h2>
+        <AguiCompare />
       </section>
       <p className="hint">
         Drawn with OpenPencil by the <code>ask-diagrams</code> project. Redraw them there with <code>./commands.sh to-ask-ui</code>.
