@@ -1,4 +1,5 @@
 import {AguiCompare} from './AguiCompare';
+import {OpenuiCompare} from './OpenuiCompare';
 import {ProtocolMap} from './ProtocolMap';
 import './diagram.css';
 
@@ -29,6 +30,10 @@ export function DiagramView() {
       <section>
         <h2>Where the protocols sit</h2>
         <ProtocolMap />
+      </section>
+      <section>
+        <h2>OpenUI vs A2UI</h2>
+        <OpenuiCompare />
       </section>
       <p className="hint">
         Drawn with OpenPencil by the <code>ask-diagrams</code> project. Redraw them there with <code>./commands.sh to-ask-ui</code>.

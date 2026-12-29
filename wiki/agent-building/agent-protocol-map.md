@@ -25,6 +25,8 @@ The AG-UI documentation puts the first three in one line each: MCP "Connects age
 
 A2UI is not a layer under AG-UI. Google's post says "The JSON payload can be sent to the client over A2A, AG UI, and potentially other transports", so the same screen description can ride any of the links. The AG-UI documentation says the same from its side: "AG-UI is not a generative UI specification". It lists A2UI, Open-JSON-UI and MCP-UI as specs it can carry.
 
+OpenUI, from Thesys, belongs next to A2UI: it is also something the model writes for the page to draw, not a link. See [OpenUI Against A2UI](openui-versus-a2ui.md) for what it would replace and its maker's benchmark.
+
 Two more facts from the A2UI post matter for a multi-agent app. "Orchestrator agents and remote A2A subagents can all generate UI layouts which are securely passed as messages, not as executable code", and "In a multi-agent system, an orchestrator agent can easily understand the lightweight A2UI message content from a subagent". So a sub-agent can write a screen, the orchestrator can pass it on, and the page draws it, with A2A on the first hop and AG-UI or something else on the second.
 
 ## AG-UI and A2A when an agent needs input
@@ -60,6 +62,7 @@ The second picture of the How it works tab draws the map with OpenPencil. A butt
 
 ## See Also
 
+- [OpenUI Against A2UI](openui-versus-a2ui.md)
 - [AG-UI Compared With Our Own Stream](ag-ui-versus-our-stream.md)
 - [The ask-* Stack: Decisions and Reasons](ask-stack-decisions.md)
 - [Asking With Choices and Capabilities](asking-with-choices-and-capabilities.md)

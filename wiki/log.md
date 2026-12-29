@@ -208,3 +208,9 @@
 - Raw: raw/agent-building/2026-12-29-protocol-map-sources.md
 - Updated: The ask-* Stack: Decisions and Reasons
 - Updated: AG-UI Compared With Our Own Stream
+
+## [2026-12-29] ingest | OpenUI Against A2UI
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-openui-sources.md
+- Updated: Where AG-UI, A2UI, A2A and MCP Sit
+- Updated: The ask-* Stack: Decisions and Reasons

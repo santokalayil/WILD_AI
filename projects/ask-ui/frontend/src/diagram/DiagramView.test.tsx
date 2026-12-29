@@ -18,12 +18,13 @@ describe('DiagramView', () => {
 
   it('describes each picture for people who cannot see it', () => {
     const alts = [...html().matchAll(/alt="([^"]*)"/g)].map((m) => m[1]);
-    expect(alts).toHaveLength(4); // the third is the first view of the AG-UI comparison, the fourth the protocol map
+    expect(alts).toHaveLength(5); // the third is the first view of the AG-UI comparison, the fourth the protocol map, the fifth the first view of OpenUI
     alts.forEach((alt) => expect(alt.length).toBeGreaterThan(40));
     expect(alts[0]).toContain('ask-agent');
     expect(alts[1]).toContain('LangSmith');
     expect(alts[2]).toContain('AG-UI');
     expect(alts[3]).toContain('A2A');
+    expect(alts[4]).toContain('OpenUI');
   });
 
   it('has an interactive comparison with AG-UI after the step-by-step picture', () => {
@@ -42,6 +43,12 @@ describe('DiagramView', () => {
     const out = html();
     expect(out).toContain('>Where the protocols sit</h2>');
     expect(out.indexOf('/diagrams/agui-ours.svg')).toBeLessThan(out.indexOf('/diagrams/protocols.svg'));
+  });
+
+  it('has an OpenUI against A2UI section after the protocol map', () => {
+    const out = html();
+    expect(out).toContain('>OpenUI vs A2UI</h2>');
+    expect(out.indexOf('/diagrams/protocols.svg')).toBeLessThan(out.indexOf('/diagrams/openui-replaces.svg'));
   });
 
   it('says how to redraw them', () => {
