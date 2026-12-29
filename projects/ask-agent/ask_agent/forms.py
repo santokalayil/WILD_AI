@@ -64,9 +64,10 @@ def retry_message(problems: list[str]) -> str:
     """What to tell the model when its reply was rejected."""
     listed = "\n".join(f"- {p}" for p in problems)
     return (
-        "Your last reply was rejected, so the user has not seen it:\n"
+        "The form in your last reply was rejected, so the user has not seen it:\n"
         f"{listed}\n\n"
-        "Write the reply again. A submit button must pass the value of every input in its event "
+        "The user has already read the words of that reply, so do not write them again. Reply with "
+        "only the corrected form. A submit button must pass the value of every input in its event "
         'context, for example: Button(label, "primary", Event("submit_name", {name: $/form/name})), '
         "where $/form/name is the path the input is bound to."
     )

@@ -118,3 +118,29 @@ def test_widgets_that_finish_in_any_order_reach_the_page_in_the_order_they_were_
 
     assert finished("second", "stats") == []  # the table was asked for first, so the stats wait
     assert finished("first", "table") == [A2uiEvent({"marker": "table"}), A2uiEvent({"marker": "stats"})]
+
+
+# --- a retry never takes words back -----------------------------------------------------
+
+BLOCK_ONLY = FORM.split("\n\n", 1)[1]  # the form without the sentence before it
+
+
+def test_the_retry_may_be_only_the_form_and_the_words_are_still_said_once():
+    events = events_of(AIMessage(content=NO_VALUE), AIMessage(content=BLOCK_ONLY))
+    assert shown(events).strip() == "Which customer?"
+    sent = [e for e in events if isinstance(e, A2uiEvent)]
+    assert [e.message["createSurface"]["surfaceId"] for e in sent] == ["good1"]
+
+
+def test_the_model_is_told_the_user_already_read_the_words():
+    from ask_agent.forms import retry_message
+
+    text = retry_message(['surface "f1": nope'])
+    assert "already read" in text and "only the corrected form" in text
+
+
+def test_a_form_tool_call_that_cannot_work_goes_back_to_the_model_and_never_to_the_page():
+    broken = call("ask_user", title="Which customer?", fields=[])
+    events = events_of(broken, AIMessage(content="Sorry, let me ask in words: which customer?"))
+    assert not any(isinstance(e, A2uiEvent) for e in events)
+    assert "which customer?" in shown(events)
