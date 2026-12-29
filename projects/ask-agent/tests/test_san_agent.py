@@ -6,18 +6,18 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
+from support import FakeChat, collapse
 from ask_agent.port import A2uiEvent, Agent, TextEvent
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
 from ask_agent.widgets import WidgetConfig
 
 
-class ScriptedModel(GenericFakeChatModel):
+class ScriptedModel(FakeChat):
     """Plays back fixed replies and remembers the tools it was offered."""
 
     offered: list = []
@@ -98,11 +98,16 @@ root = Card(Column([field, submit]))
 </a2ui>"""
 
 
-def turn(agent, message, session="s1", renderer_capabilities=None):
+def raw_turn(agent, message, session="s1", renderer_capabilities=None):
     async def go():
         return [e async for e in agent.run_turn(session, message, renderer_capabilities=renderer_capabilities)]
 
     return asyncio.run(go())
+
+
+def turn(agent, message, session="s1", renderer_capabilities=None):
+    """The turn as the page ends up showing it: streamed pieces folded back into whole messages."""
+    return collapse(raw_turn(agent, message, session, renderer_capabilities))
 
 
 class SpyGraph:
@@ -111,12 +116,13 @@ class SpyGraph:
     def __init__(self):
         self.calls = []
 
-    async def ainvoke(self, messages, config=None, context=None):
+    async def astream(self, messages, config=None, context=None, **kwargs):
         self.calls.append((messages, config, context))
-        return {"messages": [AIMessage(content="ok")]}
+        yield {"type": "messages", "ns": (), "data": (AIMessageChunk(content="ok", id="m1"), {})}
 
     async def aget_state(self, config):
-        return SimpleNamespace(interrupts=())  # nothing is waiting for an answer
+        # nothing is waiting for an answer, and the turn's messages are the ones the run left behind
+        return SimpleNamespace(interrupts=(), values={"messages": [AIMessage(content="ok")]})
 
 
 def scripted_agent(*replies, user_name="Test User"):
@@ -245,9 +251,10 @@ def test_two_bad_forms_in_a_row_are_rejected_with_the_reasons():
 
 def test_the_retry_is_a_new_run_with_its_own_run_id():
     class Replies(SpyGraph):
-        async def ainvoke(self, messages, config=None, context=None):
+        async def astream(self, messages, config=None, context=None, **kwargs):
             self.calls.append((messages, config, context))
-            return {"messages": [AIMessage(content=BAD_FORM if len(self.calls) == 1 else GOOD_FORM)]}
+            text = BAD_FORM if len(self.calls) == 1 else GOOD_FORM
+            yield {"type": "messages", "ns": (), "data": (AIMessageChunk(content=text, id=f"m{len(self.calls)}"), {})}
 
     spy = Replies()
     turn(SanAgent(spy, user_name="x"), "customer details")
@@ -498,7 +505,8 @@ def test_the_turn_goes_on_when_a_data_tool_was_called_together_with_a_widget():
     together = AIMessage(content="", tool_calls=[*call("get_sales", customer_name="Sajan").tool_calls, *chart_call().tool_calls])
     model, agent = counted_agent(together, AIMessage(content="Done."))
     events = turn(agent, "show me Sajan's sales")
-    assert len(model.offered) == 2 and events[0] == TextEvent("Done.")
+    assert len(model.offered) == 2 and events[-1] == TextEvent("Done.")  # the chart is drawn first, then the words
+    assert any(isinstance(e, A2uiEvent) for e in events[:-1])
 
 
 def test_a_chart_that_failed_does_not_end_the_turn_so_the_model_can_try_again():
@@ -512,23 +520,13 @@ def test_a_chart_that_failed_does_not_end_the_turn_so_the_model_can_try_again():
 def test_the_config_can_turn_the_early_end_off():
     model, agent = counted_agent(chart_call(), AIMessage(content="Here it is."), widgets=WidgetConfig(end_turn_after_widgets=False))
     events = turn(agent, "chart please")
-    assert len(model.offered) == 2 and events[0] == TextEvent("Here it is.")
+    assert len(model.offered) == 2 and events[-1] == TextEvent("Here it is.")
+    assert isinstance(events[0], A2uiEvent)  # the chart is drawn as soon as it is ready, the words follow
 
 
 def test_a_form_question_is_not_cut_short():
     model, agent = counted_agent(AIMessage(content="Which customer?"))
     assert turn(agent, "details please") == [TextEvent("Which customer?")]
-
-
-def test_the_reply_text_is_the_last_sentence_even_when_the_last_message_is_a_tool_result():
-    from langchain_core.messages import HumanMessage, ToolMessage
-
-    from ask_agent.san_agent import reply_text
-
-    ai = AIMessage(content="Here it is.", tool_calls=chart_call().tool_calls)
-    assert reply_text([HumanMessage("hi"), ai, ToolMessage("drawn", tool_call_id="show_chart")]) == "Here it is."
-    assert reply_text([HumanMessage("hi"), AIMessage(content="plain")]) == "plain"
-    assert reply_text([HumanMessage("hi"), call("show_chart"), ToolMessage("drawn", tool_call_id="show_chart")]) == ""
 
 
 def test_a_new_user_message_after_a_drawn_chart_still_reaches_the_model():

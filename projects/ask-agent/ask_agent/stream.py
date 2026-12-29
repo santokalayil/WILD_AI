@@ -1,0 +1,157 @@
+"""Turn what the graph streams into the port's events, while the turn is still running.
+
+The graph (LangGraph "v2" stream parts) tells us three things we care about:
+- `messages`: the model's words as it writes them, and the names of the tools it starts to call;
+- `updates`: a node finished. When the tools node finished, its results are in, and a tool that
+  built a widget handed it over as an artifact, so the widget can go to the page right away.
+
+A model that writes A2UI as text (the A2UI guide is off by default) puts it between `<a2ui>` tags.
+That part is held back from the words: it is checked first, and sent after the turn only if it is fine.
+"""
+
+from typing import Any
+
+from a2ui.core import A2uiError
+from a2ui.parser import A2uiPart
+from langchain_core.messages import AIMessage, AIMessageChunk
+
+from ask_agent import atoui
+from ask_agent.port import A2uiEvent, Event, StatusEvent, TextDelta
+from ask_agent.reply import as_dict
+
+_STATUS = {
+    "get_customer_details": "Looking up the customer…",
+    "get_sales": "Reading the sales figures…",
+    "get_sales_summary": "Adding up the sales…",
+    "list_customers": "Listing the customers…",
+    "ask_user": "Preparing a question…",
+    "show_chart": "Drawing a chart…",
+    "show_table": "Building a table…",
+    "show_stats": "Working out the figures…",
+}
+
+
+def status_for(tool_name: str) -> str:
+    return _STATUS.get(tool_name, f"Using {tool_name}…")
+
+
+class TurnStream:
+    """Feed it the graph's stream parts one by one; it returns the events to send now.
+
+    `show_text=False` is for a retry: the words were already shown, so only the form is wanted again.
+    """
+
+    def __init__(self, show_text: bool = True) -> None:
+        self.show_text = show_text
+        self.said: dict[str, str] = {}  # message id -> the words shown for it
+        self._streams: dict[str, Any] = {}  # message id -> the A2UI reader for that message
+        self._held: dict[str, list[dict]] = {}  # message id -> A2UI wire messages held back
+        self._errors: dict[str, str] = {}  # message id -> why its A2UI text was not valid
+        self._announced: set[tuple[str, int]] = set()  # (message id, tool call index) already announced
+        self._order: list[str] = []  # tool call ids, in the order the model made them
+        self._done: dict[str, Event | None] = {}  # finished tool call id -> the widget it built, if any
+        self._open: str | None = None  # the message being written
+        self._last: str | None = None  # the last model message of the turn: its A2UI is the turn's A2UI
+
+    def feed(self, part: dict) -> list[Event]:
+        if part["type"] == "messages":
+            return self._words(*part["data"])
+        if part["type"] == "updates":
+            return self._widgets(part["data"])
+        return []
+
+    def finish(self) -> list[Event]:
+        events = self._close(self._open)
+        for call_id in self._order:  # a call that never finished (a paused run) no longer holds the others back
+            if self._done.get(call_id):
+                events.append(self._done[call_id])
+        self._order, self._done = [], {}
+        return events
+
+    def held(self) -> list[dict]:
+        """The A2UI the last message of the turn wrote as text."""
+        return self._held.get(self._last, [])
+
+    def problem(self) -> str | None:
+        """Why the last message's A2UI text was not valid, if it was not."""
+        return self._errors.get(self._last)
+
+    # -- the model's words ------------------------------------------------------------
+
+    def _words(self, message: Any, _metadata: dict) -> list[Event]:
+        if not isinstance(message, AIMessage):  # LangGraph also hands over finished tool messages here
+            return []
+        mid = message.id
+        whole = not isinstance(message, AIMessageChunk)  # a model that does not stream sends one whole message
+        if whole and mid in self._streams:
+            return []
+        events: list[Event] = self._close(self._open) if mid != self._open else []
+        self._open = self._last = mid
+        calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
+        for call in calls:
+            key = (mid, call.get("index") or 0)
+            if call.get("name") and key not in self._announced:
+                self._announced.add(key)
+                events.append(StatusEvent(status_for(call["name"])))
+                if call.get("id"):
+                    self._order.append(call["id"])
+        if message.text:
+            events += self._feed(mid, message.text)
+        return events
+
+    def _reader(self, mid: str) -> Any:
+        if mid not in self._streams:
+            self._streams[mid] = atoui.gen.create_processor(atoui.caps).open_stream()
+        return self._streams[mid]
+
+    def _feed(self, mid: str, text: str) -> list[Event]:
+        if mid in self._errors:
+            return []
+        try:
+            return self._parts(mid, list(self._reader(mid).feed(text)))
+        except A2uiError as exc:  # the text is not valid A2UI; nothing more of this message is read
+            self._errors[mid] = str(exc)
+            return []
+
+    def _close(self, mid: str | None) -> list[Event]:
+        if mid is None or mid not in self._streams or mid in self._errors:
+            return []
+        try:
+            return self._parts(mid, list(self._streams[mid].close()))
+        except A2uiError as exc:
+            self._errors[mid] = str(exc)
+            return []
+
+    def _parts(self, mid: str, parts: list) -> list[Event]:
+        events: list[Event] = []
+        for part in parts:
+            if isinstance(part, A2uiPart):
+                self._held.setdefault(mid, []).extend(as_dict(m) for m in part.a2ui)
+            elif part.text and self.show_text:
+                self.said[mid] = self.said.get(mid, "") + part.text
+                events.append(TextDelta(mid, part.text))
+        return events
+
+    # -- widgets built by tools ---------------------------------------------------------
+
+    def _widgets(self, updates: dict[str, Any]) -> list[Event]:
+        """Tools run side by side and finish in any order, but the page should get the widgets in the order the
+        model asked for them. So a widget waits until every call before it has finished."""
+        events: list[Event] = []
+        for node, update in updates.items():
+            if node != "tools" or not isinstance(update, dict):
+                continue
+            for message in update.get("messages", []):
+                if message.type != "tool":
+                    continue
+                artifact = getattr(message, "artifact", None)
+                widget = A2uiEvent(artifact["a2ui"]) if isinstance(artifact, dict) and "a2ui" in artifact else None
+                if message.tool_call_id in self._order:
+                    self._done[message.tool_call_id] = widget
+                elif widget:
+                    events.append(widget)
+        while self._order and self._order[0] in self._done:
+            widget = self._done.pop(self._order.pop(0))
+            if widget:
+                events.append(widget)
+        return events

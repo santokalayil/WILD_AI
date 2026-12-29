@@ -1,13 +1,13 @@
 """The Deep Agent, assembled in the same order as the notebook."""
 
+import time
 import uuid
 from collections.abc import AsyncIterator
 
-from a2ui.core import A2uiError
 from deepagents import create_deep_agent
 from deepagents.graph import DeepAgentState
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AnyMessage, SystemMessage
+from langchain_core.messages import SystemMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from pydantic import ValidationError
@@ -24,7 +24,7 @@ from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
 from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
-from ask_agent.reply import split_reply
+from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
 from ask_agent.widgets import WidgetConfig, load_widget_config
 from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request, describe_usage
@@ -37,26 +37,6 @@ FILL_IN = "Please fill in every field of the form above, then click again."
 # five rounds and the answer. It is a safety cap against a runaway loop, not a budget.
 RECURSION_LIMIT = 20
 MAX_ATTEMPTS = 2  # the first try, and one retry after telling the model what was wrong
-
-
-def charts_of_this_turn(messages: list[AnyMessage]) -> list[dict]:
-    """The A2UI messages that tools handed over (as artifacts) since the user's last message."""
-    start = max((i for i, m in enumerate(messages) if m.type == "human"), default=-1) + 1
-    found = []
-    for message in messages[start:]:
-        artifact = getattr(message, "artifact", None) if message.type == "tool" else None
-        if isinstance(artifact, dict) and "a2ui" in artifact:
-            found.append(artifact["a2ui"])
-    return found
-
-
-def reply_text(messages: list[AnyMessage]) -> str:
-    """What the model said this turn. When the turn ended right after the widgets were drawn, the last message
-    is a tool result, so the sentence is the one the model wrote together with the widget call."""
-    last = messages[-1]
-    if last.type != "tool":
-        return last.text
-    return next((m.text for m in reversed(messages) if m.type == "ai"), "")
 
 
 class SanDeepAgentState(DeepAgentState): ...
@@ -144,43 +124,50 @@ class SanAgent(Agent):
                 return
             graph_input = Command(resume=action["context"])
 
-        events: list[Event] = []
+        started = time.monotonic()
+        first = True
         problems: list[str] = []
-        charts: list[dict] = []
         for attempt in range(1, MAX_ATTEMPTS + 1):
+            reader = TurnStream(show_text=attempt == 1)  # a retry must not say the words again
             try:
-                result = await self.graph.ainvoke(
+                async for part in self.graph.astream(
                     graph_input,
                     config=self._config(session_id, catalogs),
                     context=SanContext(user_name=self.user_name, catalogs=catalogs, widgets=self.widgets),
-                )
+                    stream_mode=["messages", "updates"],
+                    version="v2",
+                    subgraphs=True,
+                ):
+                    for event in reader.feed(part):
+                        if first:
+                            first = False
+                            log.info("turn first event session=%s after %.0f ms", session_id, 1000 * (time.monotonic() - started))
+                        yield self._sent(session_id, event)
+                for event in reader.finish():
+                    yield self._sent(session_id, event)
             except ValidationError:  # the answer did not fit; nothing was saved, the form is still open
                 yield self._said(session_id, FILL_IN)
                 return
-            log.info("turn usage session=%s %s", session_id, describe_usage(result["messages"]))
-            if result.get("__interrupt__"):  # the run paused on ask_user: the form was built in code
-                for pause in result["__interrupt__"]:
+            for text in reader.said.values():
+                if text.strip():
+                    self._sent(session_id, TextEvent(text.strip()))  # only to log what was said
+            state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
+            log.info("turn usage session=%s %s", session_id, describe_usage(state.values["messages"]))
+            if state.interrupts:  # the run paused on ask_user: the form was built in code
+                for pause in state.interrupts:
                     for form in pause.value["a2ui"]:
                         yield self._sent(session_id, A2uiEvent(form))
                 return
-            charts += charts_of_this_turn(result["messages"])
-            try:
-                events = split_reply(reply_text(result["messages"]))
-                problems = form_problems(events)
-            except A2uiError as exc:  # the text is not valid A2UI
-                events, problems = [], [str(exc)]
+            forms = [A2uiEvent(m) for m in reader.held()]
+            problems = [reader.problem()] if reader.problem() else form_problems(forms)
             if not problems:
-                break
+                for form in forms:
+                    yield self._sent(session_id, form)
+                return
             log.warning("turn rejected session=%s attempt=%d problems=%s", session_id, attempt, problems)
             # sent in the same thread, so the model sees its mistake
             graph_input = {"messages": [{"role": "user", "content": retry_message(problems)}]}
-        else:
-            raise FormRejected("; ".join(problems))
-
-        for event in events:
-            yield self._sent(session_id, event)
-        for chart in charts:  # drawn after the sentence that introduces them
-            yield self._sent(session_id, A2uiEvent(chart))
+        raise FormRejected("; ".join(problems))
 
     def _said(self, session_id: str, text: str) -> TextEvent:
         return self._sent(session_id, TextEvent(text))
