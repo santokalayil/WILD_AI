@@ -1,4 +1,4 @@
-:root { font-family: system-ui, sans-serif; color: #1f2328; background: #f6f8fa; }
+:root { font-family: system-ui, sans-serif; color: #1f2328; background: #f6f8fa; color-scheme: light; }
 body { margin: 0; }
 .chat { max-width: 680px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; min-height: 100vh; box-sizing: border-box; }
 h1 { font-size: 18px; margin: 0 0 12px; }
@@ -15,7 +15,7 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 .surface { align-self: flex-start; width: 100%; transition: opacity 0.2s; }
 .surface.answered { opacity: 0.45; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .surface { transition: none; } }
-.composer { color-scheme: light; display: flex; gap: 8px; padding-top: 12px; position: sticky; bottom: 0; background: #f6f8fa; }
+.composer { display: flex; gap: 8px; padding-top: 12px; position: sticky; bottom: 0; background: #f6f8fa; }
 .composer input { flex: 1; padding: 10px 12px; border: 1px solid #d0d7de; border-radius: 10px; font: inherit; }
 .composer button { padding: 10px 16px; border: 0; border-radius: 10px; background: #0969da; color: #fff; font: inherit; cursor: pointer; }
 .composer button:disabled { opacity: 0.5; cursor: default; }
