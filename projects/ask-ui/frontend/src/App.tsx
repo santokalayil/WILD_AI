@@ -38,7 +38,7 @@ export default function App() {
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);
-        if (!isBusy) setStatus(null);
+        setStatus(isBusy ? 'Thinking…' : null); // at once, before the agent's own status lines arrive
       },
       onA2ui: async (message) => {
         setStatus(null);

@@ -2,6 +2,9 @@
 
 The graph (LangGraph "v2" stream parts) tells us three things we care about:
 - `messages`: the model's words as it writes them, and the names of the tools it starts to call;
+- `tasks`: a step started. When the model starts a step the user is waiting on it, so the page is told "Thinking…"
+  (and a tool line from the step before does not stay on screen, stale). When the widgets end the turn there is
+  no model step, so nothing is left hanging after them;
 - `updates`: a node finished. When the tools node finished, its results are in, and a tool that
   built a widget handed it over as an artifact, so the widget can go to the page right away.
 
@@ -31,6 +34,9 @@ _STATUS = {
 }
 
 
+THINKING = "Thinking…"
+
+
 def status_for(tool_name: str) -> str:
     return _STATUS.get(tool_name, f"Using {tool_name}…")
 
@@ -58,6 +64,10 @@ class TurnStream:
             return self._words(*part["data"])
         if part["type"] == "updates":
             return self._widgets(part["data"])
+        if part["type"] == "tasks":
+            task = part["data"]
+            started = "input" in task  # a finished task carries its result instead
+            return [StatusEvent(THINKING)] if started and task.get("name") == "model" else []
         return []
 
     def finish(self) -> list[Event]:

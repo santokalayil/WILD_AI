@@ -23,7 +23,7 @@ from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
-from ask_agent.port import A2uiEvent, Agent, Event, TextEvent, parse_action
+from ask_agent.port import A2uiEvent, Agent, Event, StatusEvent, TextEvent, parse_action
 from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
 from ask_agent.widgets import WidgetConfig, load_widget_config
@@ -134,14 +134,14 @@ class SanAgent(Agent):
                     graph_input,
                     config=self._config(session_id, catalogs),
                     context=SanContext(user_name=self.user_name, catalogs=catalogs, widgets=self.widgets),
-                    stream_mode=["messages", "updates"],
+                    stream_mode=["messages", "updates", "tasks"],
                     version="v2",
                     subgraphs=True,
                 ):
                     for event in reader.feed(part):
-                        if first:
+                        if first and not isinstance(event, StatusEvent):  # a status line is not the answer yet
                             first = False
-                            log.info("turn first event session=%s after %.0f ms", session_id, 1000 * (time.monotonic() - started))
+                            log.info("turn first answer session=%s after %.0f ms", session_id, 1000 * (time.monotonic() - started))
                         yield self._sent(session_id, event)
                 for event in reader.finish():
                     yield self._sent(session_id, event)
