@@ -214,3 +214,7 @@
 - Raw: raw/agent-building/2026-12-29-openui-sources.md
 - Updated: Where AG-UI, A2UI, A2A and MCP Sit
 - Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-coloured-text-in-agent-ui-demos.md
