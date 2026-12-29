@@ -157,3 +157,8 @@
 - Disposition: New
 - Raw: raw/design-tools/2026-12-29-openpencil-readme.md
 - Raw: raw/design-tools/2026-12-29-openpencil-releases.md
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: Update
+- Raw: raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md
+- Raw: raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md

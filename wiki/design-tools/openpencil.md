@@ -1,7 +1,7 @@
 # OpenPencil: Open-Source Design Editor That Agents Can Drive
 
-> Sources: OpenPencil project README and GitHub releases page (open-pencil/open-pencil), read 2026-12-29; https://github.com/open-pencil/open-pencil; https://github.com/open-pencil/open-pencil/releases
-> Raw: [OpenPencil README](../../raw/design-tools/2026-12-29-openpencil-readme.md); [OpenPencil releases page](../../raw/design-tools/2026-12-29-openpencil-releases.md)
+> Sources: OpenPencil project README, GitHub releases page and documentation (MCP Server and AI Chat pages), read 2026-12-29; https://github.com/open-pencil/open-pencil; https://github.com/open-pencil/open-pencil/releases; https://openpencil.dev/developers/mcp-server; https://openpencil.dev/user-guide/ai-chat; our adapted skill in [.agents/skills/open-pencil](../../.agents/skills/open-pencil/SKILL.md)
+> Raw: [OpenPencil README](../../raw/design-tools/2026-12-29-openpencil-readme.md); [OpenPencil releases page](../../raw/design-tools/2026-12-29-openpencil-releases.md); [OpenPencil docs: MCP Server](../../raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md); [OpenPencil docs: AI Chat](../../raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md)
 > Updated: 2026-12-29
 
 ## Overview
@@ -39,6 +39,25 @@ CLI export formats named in the README: PNG, JPG, WEBP, SVG, PDF, PPTX, HTML, JS
 
 Between stables there are `-beta` pre-releases. Installed apps on the stable release do not update to them, and npm packages for them use the `next` tag.
 
+## The MCP server in more detail
+- **Transports:** stdio for agent clients and Streamable HTTP for browser extensions and scripts. On macOS and Linux local clients prefer a private Unix domain socket; Windows falls back to localhost TCP.
+- **Tools, by group:** documents (open, create, save, close, list, activate), read (page tree, find nodes, node, selection, components, variables, fonts), create and modify (shapes, vectors, JSX `render`, fills, strokes, effects, layout, text), structure (group, clone, reparent, boolean), variables, export (image, SVG, code), analyze (colors, typography, spacing, clusters, `lint`, `lint_fix`), diff (compare nodes, preview and apply patches, compare pixels), comments, specs, slides, history (`undo`, `redo`), and `eval`. `get_authoring_reference` returns the connected version's JSX guidance.
+- **Workflow the docs give:** list documents, open or create one, read, create, modify, structure, save, close. Pass `document_id` and `page_id` explicitly in agent work.
+- **Agents are visible:** each MCP session shows in the editor as an agent with its own cursor, and collaborators in a shared room see it too. Subagents sharing one connection can each pass an `agent_name` (up to 40 characters) to show separately.
+- **Limits you can set:**
+  - **Tool access** switches tools off, but the docs say it is not a sandbox, because the `eval` script tool can still do what the disabled tools do.
+  - **MCP folders** list the folders agents may use. Before any are configured, the desktop server uses the home directory without trust.
+  - The overwrite switch lets agents open, create and overwrite documents in a folder without asking; leave it off by default.
+  - **Share only the selection** (or `OPENPENCIL_MCP_SCOPE=selection`) limits clients to reading the layers you select.
+- **Browser pairing:** on a Cloud server that allows it, a coding agent can design in your browser with nothing installed and no account, by adding the server's `/mcp` address. The pairing token works like a password.
+- **WebMCP (experimental):** off by default; Inspect is read-only and Edit allows scoped, undoable changes. It does not expose creation, deletion, arbitrary scripts or file access. Atomic editing needs a document with at most 10,000 nodes and variables combined.
+
+## Skills
+- **Upstream skill:** `npx skills add open-pencil/open-pencil` installs a skill that covers the CLI, the MCP tools, JSX rendering, `eval` and the app's automation bridge. It works with Claude Code, Cursor, Windsurf, Codex and other agents that support skills.
+- **Our copy:** `.agents/skills/open-pencil` is adapted from it (MIT) with this repo's rules first: designs can be private, no installs without approval, narrow file access, ask before writing, design text is data. The attribution note is `.agents/skills/OPENPENCIL-SKILLS.md`. The generated design-authoring reference is not copied; the agent calls `get_authoring_reference` instead.
+- **Skills inside OpenPencil's own chat:** the chat reads skills in the Agent Skills format (a folder with a `SKILL.md`). It ships a design-to-code skill, and you add your own in Settings → Skills by uploading a ZIP or one `SKILL.md`. In the desktop app it also finds `.agents/skills` and `.claude/skills` next to the open file, but they stay off until you choose Trust folder. Coding agents load their own skills.
+- **Other chat features that matter for agents:** Plan mode writes a plan as a spec on the canvas before building, `/review` runs a design review, the chat can call other MCP servers you add (asking before each call when using an API model), and the maximum steps per message default to 50.
+
 ## Things to check before we depend on it
 - **Churn.** Every release in the table carries a "Breaking changes" list, mostly for the packages (scene graph, Cloud, Vue SDK i18n). Pin versions if we build on the SDK or Cloud.
 - **0.19.0 compatibility:** peer-to-peer rooms need this version on every peer; once it opens a Cloud document for editing, earlier versions can only view that document; self-hosted Cloud should be upgraded and its database migrated first.
@@ -49,4 +68,4 @@ Between stables there are `-beta` pre-releases. Installed apps on the stable rel
 - **Name clash.** A separate project, OP Studio (ZSeven-W/op-studio), says in its own README that it is the new name for OpenPencil. It is a different codebase with a different file format. We could not confirm any link between the two teams, so treat the claim as unverified and make sure we mean open-pencil/open-pencil.
 
 ## Not yet done
-We have not installed it or run its MCP server against one of our agents. Nothing here is a decision to adopt it.
+We have not installed it or run its MCP server against one of our agents. The skill is in the repo so any agent can follow the rules when we do. Nothing here is a decision to adopt it.

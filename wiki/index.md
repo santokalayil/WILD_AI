@@ -42,4 +42,4 @@ Design editors and how agents can drive them.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [OpenPencil: Open-Source Design Editor That Agents Can Drive](design-tools/openpencil.md) | What it does, its CLI and MCP hooks, releases 0.17 to 0.19, and what to check before adopting | 2026-12-29 |
+| [OpenPencil: Open-Source Design Editor That Agents Can Drive](design-tools/openpencil.md) | What it does, its CLI, MCP server and skills, releases 0.17 to 0.19, and what to check before adopting | 2026-12-29 |
