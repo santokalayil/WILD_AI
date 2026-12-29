@@ -48,3 +48,11 @@ Design editors and how agents can drive them.
 | Article | Summary | Updated |
 |---|---|---|
 | [OpenPencil: Open-Source Design Editor That Agents Can Drive](design-tools/openpencil.md) | What it does, its CLI, MCP server and skills, releases 0.17 to 0.19, how we drew diagrams with it (including why a page cannot highlight shapes in its SVG), and what to check before adopting | 2026-12-29 |
+
+## workflow
+
+How we name, branch, version and commit in this workspace.
+
+| Article | Summary | Updated |
+|---|---|---|
+| [Naming, Branching, Versioning and Commit Conventions](workflow/naming-versioning-and-commit-conventions.md) | The common standards side by side, what this repo adopted and why, and why it lives in AGENTS.md | 2026-12-29 |

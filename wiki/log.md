@@ -218,3 +218,7 @@
 ## [2026-12-29] ingest | Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-29-coloured-text-in-agent-ui-demos.md
+
+## [2026-12-29] ingest | Naming, Branching, Versioning and Commit Conventions
+- Disposition: New
+- Raw: raw/workflow/2026-12-29-naming-versioning-conventions-sources.md
