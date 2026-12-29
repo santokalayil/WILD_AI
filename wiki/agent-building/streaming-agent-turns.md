@@ -69,6 +69,15 @@ Our retry loop checks the finished reply and, if the form is wrong, asks the mod
 - **Forms and charts built by tools:** the check is inside the tool. A bad form comes back to the model as a tool error, the model fixes it in the same turn, and the user never sees the failed try. This was already true; a test now covers a form tool call that cannot work.
 - **A2UI the model writes as text** (off by default): only the A2UI block is held until it is complete and valid, while plain text streams freely. A bad block is retried alone. The retry message says the user already read the words and asks for only the corrected form, and the retry's words are never shown. Because the block is held, nothing half-drawn ever reaches the page, so A2UI's repair path (`update=true`, or `deleteSurface`) is not needed here.
 
+## Progress status: "Thinking…" between steps
+
+A turn has gaps where the model is writing and nothing else changes on the page. Before this change the status line from the last tool stayed on screen through the gap, so it read as stale ("Reading the sales figures…" for about 3.7 s while the model wrote its next message).
+
+- **Agent.** The graph stream also asks for the `tasks` mode. A task start carries an `input` key and a finish carries a `result` key. When a task named "model" starts, the agent sends a "Thinking…" status. It is honest: the model really has started a step.
+- **Page.** It shows "Thinking…" the moment a message is sent, before the agent says anything, and clears the line when the turn ends. A small dot beside the line pulses, and the pulse stops when the OS asks for reduced motion.
+- **Measured** (real model, headless Chrome, three diagrams in one request, details in the raw note): Thinking… at 34 ms, Reading the sales figures… at 2716 ms, Thinking… at 2959 ms, Drawing a chart… at 6489 ms, no status at 6774 ms with 3 widgets on the page. The old agent showed the stale line for about 3.7 s instead.
+- **Catch.** The agent server must be restarted together with the page, since only the new agent sends the second "Thinking…".
+
 ## See Also
 
 - [A2UI: Showing UI from an Agent](a2ui-for-agents.md)
