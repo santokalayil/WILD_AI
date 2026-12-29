@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react';
+import type {CSSProperties, ReactNode} from 'react';
 
 // An answered form stays on the page as a record, but cannot be used again. `inert` stops
 // clicks, typing and focus for everything inside it, and the CSS class fades it so the user
@@ -11,9 +11,15 @@ import type {ReactNode} from 'react';
 // https://github.com/a2ui-project/a2ui/issues/2932
 // When A2UI ships that, replace this wrapper with it. The lock is also not kept after a page
 // reload, which is the same gap that issue describes.
-export function SurfaceFrame({answered, children}: {answered: boolean; children: ReactNode}) {
+//
+// `delay` (ms) turns on the fade-in and says how long this widget waits before it starts, so widgets that
+// arrive together are shown one after another. The CSS does the waiting; see `nextReveal`. Leave `delay` out
+// to show the widget at once with no fade (the page setting `staggerWidgets` is off).
+export function SurfaceFrame({answered, delay, children}: {answered: boolean; delay?: number; children: ReactNode}) {
+  const classes = ['surface', ...(answered ? ['answered'] : []), ...(delay === undefined ? [] : ['reveal'])];
+  const style = delay ? ({'--reveal-delay': `${Math.round(delay)}ms`} as CSSProperties) : undefined;
   return (
-    <div className={answered ? 'surface answered' : 'surface'} inert={answered}>
+    <div className={classes.join(' ')} inert={answered} style={style}>
       {children}
     </div>
   );

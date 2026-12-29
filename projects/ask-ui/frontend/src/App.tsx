@@ -3,13 +3,9 @@ import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
 import {SurfaceFrame} from './SurfaceFrame';
+import {readConfig} from './config';
 import {AgentSession} from './session';
-
-type Item =
-  | {kind: 'user'; text: string}
-  | {kind: 'agent'; text: string}
-  | {kind: 'error'; text: string}
-  | {kind: 'surface'; id: string};
+import {appendDelta, nextReveal, type Item} from './transcript';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -24,6 +20,7 @@ function sessionId(): string {
 export default function App() {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null); // what the agent is doing now
   const [draft, setDraft] = useState('');
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [, redraw] = useState(0);
@@ -33,9 +30,18 @@ export default function App() {
   const [{session, processor}] = useState(() => {
     const created = new AgentSession(sessionId(), {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
+      onTextDelta: (id, text) => {
+        setStatus(null);
+        setItems((list) => appendDelta(list, id, text));
+      },
+      onStatus: setStatus,
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
-      onBusy: setBusy,
+      onBusy: (isBusy) => {
+        setBusy(isBusy);
+        setStatus(isBusy ? 'Thinking…' : null); // at once, before the agent's own status lines arrive
+      },
       onA2ui: async (message) => {
+        setStatus(null);
         await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
       },
     }, '/api/agent', undefined, () => capabilitiesOf(made));
@@ -50,10 +56,19 @@ export default function App() {
   useEffect(() => {
     const current = processor;
     const known = new Set<string>();
+    const {staggerWidgets} = readConfig(window.location.search);
+    let revealFreeAt = 0; // when the last widget's reveal is finished, so widgets that arrive together are spaced out
     const sync = () => {
       const fresh = [...current.model.surfacesMap.keys()].filter((id) => !known.has(id));
       fresh.forEach((id) => known.add(id));
-      if (fresh.length) setItems((list) => [...list, ...fresh.map((id) => ({kind: 'surface' as const, id}))]);
+      const now = performance.now();
+      const added = fresh.map((id) => {
+        if (!staggerWidgets) return {kind: 'surface' as const, id}; // no delay at all: shown at once, no fade
+        const reveal = nextReveal(revealFreeAt, now);
+        revealFreeAt = reveal.freeAt;
+        return {kind: 'surface' as const, id, delay: reveal.delay};
+      });
+      if (added.length) setItems((list) => [...list, ...added]);
       redraw((n) => n + 1);
     };
     const created = current.onSurfaceCreated(sync);
@@ -85,7 +100,7 @@ export default function App() {
           if (item.kind === 'surface') {
             const surface = processor.model.surfacesMap.get(item.id);
             return surface ? (
-              <SurfaceFrame answered={answered.has(item.id)} key={`s-${item.id}`}>
+              <SurfaceFrame answered={answered.has(item.id)} delay={item.delay} key={`s-${item.id}`}>
                 <A2uiSurface surface={surface} />
               </SurfaceFrame>
             ) : null;
@@ -105,6 +120,11 @@ export default function App() {
         })}
         <div ref={bottom} />
       </div>
+      {status && (
+        <p className="status" role="status">
+          {status}
+        </p>
+      )}
       <form className="composer" onSubmit={submit}>
         <input
           value={draft}

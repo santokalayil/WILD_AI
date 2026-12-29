@@ -1,0 +1,13 @@
+{
+  "name": "ask-diagrams",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Draws the project's diagrams with OpenPencil and exports them as SVG. Build time only; shares no code with ask-agent or ask-ui.",
+  "type": "module",
+  "devDependencies": {
+    "@open-pencil/cli": "^0.19.0"
+  },
+  "overrides": {
+    "image-size": "^2.4.0"
+  }
+}

@@ -38,6 +38,8 @@ function recorder() {
   const log: string[] = [];
   const handlers: SessionHandlers = {
     onText: (text) => log.push(`text:${text}`),
+    onTextDelta: (id, text) => log.push(`delta:${id}:${text}`),
+    onStatus: (text) => log.push(`status:${text}`),
     onA2ui: (message) => {
       log.push(`a2ui:${JSON.stringify(message)}`);
     },
@@ -72,6 +74,23 @@ describe('AgentSession', () => {
     await new AgentSession('s1', handlers, '/api/agent', fetchFn).sendText('hello');
     expect(calls).toEqual([{url: '/api/agent', body: {session_id: 's1', text: 'hello'}}]);
     expect(log).toEqual(['busy:true', 'text:hi', 'a2ui:{"createSurface":{}}', 'busy:false']);
+  });
+
+  it('routes streamed pieces and status lines to their own handlers', async () => {
+    const {log, handlers} = recorder();
+    const {fetchFn} = fakeFetch(
+      () =>
+        new Response(
+          bodyOf([
+            'event: status\ndata: {"text":"Drawing a chart\u2026"}\n\n',
+            'event: text_delta\ndata: {"id":"m1","text":"Hel"}\n\n',
+            'event: text_delta\ndata: {"id":"m1","text":"lo"}\n\n',
+            'event: done\ndata: {}\n\n',
+          ]),
+        ),
+    );
+    await new AgentSession('s1', handlers, '/api/agent', fetchFn).sendText('hi');
+    expect(log).toEqual(['busy:true', 'status:Drawing a chart\u2026', 'delta:m1:Hel', 'delta:m1:lo', 'busy:false']);
   });
 
   it('posts an action as a renderer message', async () => {

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="604" viewBox="0 0 680 604">
+  <defs>
+    <clipPath id="clip0">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip1">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip2">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 77A14 14 0 0 1 618 91L14 91A14 14 0 0 1 0 77L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip3">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip4">
+      <path d="M11.5 0L44.5 0A11.5 11.5 0 0 1 56 11.5L56 11.5A11.5 11.5 0 0 1 44.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip5">
+      <path d="M11.5 0L65.5 0A11.5 11.5 0 0 1 77 11.5L77 11.5A11.5 11.5 0 0 1 65.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip6">
+      <path d="M11.5 0L31.5 0A11.5 11.5 0 0 1 43 11.5L43 11.5A11.5 11.5 0 0 1 31.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip7">
+      <path d="M11.5 0L33.5 0A11.5 11.5 0 0 1 45 11.5L45 11.5A11.5 11.5 0 0 1 33.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip8">
+      <path d="M11.5 0L37.5 0A11.5 11.5 0 0 1 49 11.5L49 11.5A11.5 11.5 0 0 1 37.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip9">
+      <path d="M11.5 0L38.5 0A11.5 11.5 0 0 1 50 11.5L50 11.5A11.5 11.5 0 0 1 38.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(8, 8)"/>
+  <g>
+    <rect width="680" height="604" rx="20" ry="20" fill="#F8FAFC"/>
+    <g transform="translate(24, 24)">
+      <g>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">Our way, today</tspan></text>
+      </g>
+      <g transform="translate(0, 33)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">The path of one turn. The purple box is our own translator: the code we wrote and keep.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 82)">
+      <rect width="632" height="71" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#2563EB" stroke-width="4" clip-path="url(#clip0)"/>
+      <g transform="translate(14, 14)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">The page</tspan></text>
+      </g>
+      <g transform="translate(14, 37)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">React, with the A2UI renderer that draws widgets.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 161)">
+      <g transform="translate(272, 0)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#94A3B8" xml:space="preserve"><tspan x="0" y="17.55">↓</tspan></text>
+      </g>
+      <g transform="translate(297, 3.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">POST /turn</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 191)">
+      <rect width="632" height="71" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#0D9488" stroke-width="4" clip-path="url(#clip1)"/>
+      <g transform="translate(14, 14)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">ask-ui</tspan></text>
+      </g>
+      <g transform="translate(14, 37)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">Passes the request on and streams the answer back. Holds no agent.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 270)">
+      <g transform="translate(178.5, 0)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#94A3B8" xml:space="preserve"><tspan x="0" y="17.55">↓</tspan></text>
+      </g>
+      <g transform="translate(203.5, 3.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">POST /turn, answered as a stream of events</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 300)">
+      <rect width="632" height="91" rx="14" ry="14" fill="#F5F3FF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 77A14 14 0 0 1 618 91L14 91A14 14 0 0 1 0 77L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#7C3AED" stroke-width="6" clip-path="url(#clip2)"/>
+      <g transform="translate(14, 14)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">ask-agent: SanAgent and stream.py</tspan></text>
+      </g>
+      <g transform="translate(14, 37)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">Our translator. It reads what LangGraph streams and turns it into the few events we made </tspan><tspan x="0" y="35.09">up.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 399)">
+      <g transform="translate(161, 0)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#94A3B8" xml:space="preserve"><tspan x="0" y="17.55">↓</tspan></text>
+      </g>
+      <g transform="translate(186, 3.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">graph.astream: messages, updates, tasks, custom</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 429)">
+      <rect width="632" height="71" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip3)"/>
+      <g transform="translate(14, 14)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">The Deep Agent on LangGraph</tspan></text>
+      </g>
+      <g transform="translate(14, 37)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">The model, the tools and the memory of the conversation.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 508)">
+      <g transform="translate(0, 6)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#475569" xml:space="preserve"><tspan x="0" y="12.73">What streams back to the page</tspan></text>
+      </g>
+      <g transform="translate(0, 28)">
+        <g>
+          <rect width="56" height="23" rx="11.5" ry="11.5" fill="#F5F3FF"/>
+          <path d="M11.5 0L44.5 0A11.5 11.5 0 0 1 56 11.5L56 11.5A11.5 11.5 0 0 1 44.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip4)"/>
+          <g transform="translate(10, 4)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">status</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(62, 0)">
+          <rect width="77" height="23" rx="11.5" ry="11.5" fill="#F5F3FF"/>
+          <path d="M11.5 0L65.5 0A11.5 11.5 0 0 1 77 11.5L77 11.5A11.5 11.5 0 0 1 65.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip5)"/>
+          <g transform="translate(10, 4)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">text_delta</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(145, 0)">
+          <rect width="43" height="23" rx="11.5" ry="11.5" fill="#F5F3FF"/>
+          <path d="M11.5 0L31.5 0A11.5 11.5 0 0 1 43 11.5L43 11.5A11.5 11.5 0 0 1 31.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip6)"/>
+          <g transform="translate(10, 4)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">text</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(194, 0)">
+          <rect width="45" height="23" rx="11.5" ry="11.5" fill="#F5F3FF"/>
+          <path d="M11.5 0L33.5 0A11.5 11.5 0 0 1 45 11.5L45 11.5A11.5 11.5 0 0 1 33.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip7)"/>
+          <g transform="translate(10, 4)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">a2ui</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(245, 0)">
+          <rect width="49" height="23" rx="11.5" ry="11.5" fill="#F5F3FF"/>
+          <path d="M11.5 0L37.5 0A11.5 11.5 0 0 1 49 11.5L49 11.5A11.5 11.5 0 0 1 37.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip8)"/>
+          <g transform="translate(10, 4)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">error</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(300, 0)">
+          <rect width="50" height="23" rx="11.5" ry="11.5" fill="#F5F3FF"/>
+          <path d="M11.5 0L38.5 0A11.5 11.5 0 0 1 50 11.5L50 11.5A11.5 11.5 0 0 1 38.5 23L11.5 23A11.5 11.5 0 0 1 0 11.5L0 11.5A11.5 11.5 0 0 1 11.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip9)"/>
+          <g transform="translate(10, 4)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">done</tspan></text>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(0, 57)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">Built and running today.</tspan></text>
+      </g>
+    </g>
+  </g>
+</svg>

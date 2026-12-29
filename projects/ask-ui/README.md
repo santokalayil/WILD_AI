@@ -44,7 +44,9 @@ cd frontend && npm test          # transport code (no browser)
 ## How a turn works
 
 1. The page posts `{session_id, text, renderer_capabilities}` to `POST /api/agent`. A click posts `{session_id, renderer_message, renderer_capabilities}` with the A2UI action. `renderer_capabilities` is what the page can draw, built by the page library's `getRendererCapabilities` (catalog ids only, no inline catalogs) and sent with every message, because the spec scopes it to one message. The server checks its shape (422 if wrong) and passes it on to the agent.
-2. The server streams events: `text`, `a2ui` (a wire message for the renderer), `error`, then `done`.
+2. The server streams events: `status` (what the agent is doing, shown as a line above the box), `text_delta` (`{id, text}`: pieces of one message, appended to the bubble with that id), `text` (a whole message), `a2ui` (a wire message for the renderer), `error`, then `done`. The relay passes them on as the agent sends them. A server that does not know `status` or `text_delta` (an older ask-ui against a newer agent) drops them, so restart both together.
+
+Page settings live in `frontend/src/config.ts`. `staggerWidgets` (on by default) fades widgets in and, when several arrive together (say three charts in one turn), shows them one after another about a quarter of a second apart. It is only for the eye: they are all there already. To turn it off without a rebuild for one visit, open the page with `?stagger=off` (`?stagger=on` turns it on); to change the default, edit `config.ts`. It is also off when the system asks for reduced motion.
 3. A click comes back as an `action` message, which the server hands to the agent as the next user message.
 
 The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Only `frontend/src/a2ui.ts` and `App.tsx` know about the renderer, so a different view layer can replace them later.
@@ -54,6 +56,10 @@ The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Onl
 `src/catalog.ts` makes a second catalog next to the basic one. It holds only our own components, `Chart`, `Table`, `Stat` and `Select`, and repeats none of the basic ones, so the agent's prompt does not carry them twice. A surface names the basic catalog as its default and each of our components carries `@catalogId`. The agent keeps the same catalog as a file, `ask-agent/ask_agent/ask_catalog.json`; `./commands.sh catalog` rewrites it from the page's own export, and a test (`src/catalog.test.ts`) fails when the two differ. `Chart` is a bar, line or pie drawn with `recharts`; its numbers are also written out in a table under it. The basic A2UI catalog has no chart. CopilotKit's standard catalog has one, but it comes with CopilotKit's own provider and runtime, so we did not take it. The `Chart` props (`data`, `xKey`, `series`, `chartType`) follow CopilotKit's, to make a later swap easier.
 
 `Table` (`columns`, `rows`) scrolls sideways when it is wider than the chat. `Stat` (`label`, `value`, `note`) is one headline number; several sit side by side in a basic-catalog `Row`. `Select` is a dropdown for the agent's forms (the basic catalog has none: its `ChoicePicker` is checkboxes or chips). Its value is a plain string bound to the data model, like a `TextField`, and it blocks the submit button until something is chosen. We build more components ourselves when we need them, with CopilotKit's prop names, and keep their full catalog as a later option.
+
+## Tabs and the architecture picture
+
+`src/main.tsx` puts the chat and the "How it works" pictures (the architecture diagram and a step-by-step explainer) behind two tabs. The tab layer (`src/shell/`) and the picture (`src/diagram/`) are separate from the chat: `App.tsx`, `session.ts`, the A2UI code and the Python server do not know about them. The picture is a plain file, `public/diagrams/architecture.svg`, which is checked in. It is drawn by the separate `ask-diagrams` project (OpenPencil, build time only); to change it, edit the diagram there and run `./commands.sh to-ask-ui` in `ask-diagrams`, then `./commands.sh build` here. Both tabs stay mounted, so switching tabs does not lose the conversation.
 
 ## Known limits
 

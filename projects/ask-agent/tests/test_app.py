@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import A2uiEvent, Agent, TextEvent
+from ask_agent.port import A2uiEvent, Agent, StatusEvent, TextDelta, TextEvent
 
 
 class Scripted(Agent):
@@ -92,3 +92,13 @@ def test_capabilities_of_the_wrong_shape_get_a_422_and_the_agent_is_not_called()
     response = post(agent, {"session_id": "s1", "message": "hello", "renderer_capabilities": {"1.0": {}}})
     assert response.status_code == 422
     assert agent.calls == []
+
+
+def test_streamed_pieces_and_status_lines_have_their_own_event_names():
+    agent = Scripted([StatusEvent("Looking up the customer…"), TextDelta("m1", "Hel"), TextDelta("m1", "lo")])
+    assert read_sse(post(agent, {"session_id": "s1", "message": "hi"})) == [
+        ("status", {"text": "Looking up the customer…"}),
+        ("text_delta", {"id": "m1", "text": "Hel"}),
+        ("text_delta", {"id": "m1", "text": "lo"}),
+        ("done", {}),
+    ]

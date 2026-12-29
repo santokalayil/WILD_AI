@@ -4,7 +4,6 @@ import asyncio
 import json
 
 import pytest
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langgraph.errors import GraphInterrupt  # noqa: F401  (documented behaviour: the run pauses)
 from langgraph.types import Command
@@ -12,6 +11,7 @@ from pydantic import ValidationError
 
 from ask_agent.context import SanContext
 from ask_agent.forms import form_problems
+from support import FakeChat, collapse
 from ask_agent.port import A2uiEvent
 from ask_agent.san_agent import SYSTEM_PROMPT, build_agent
 from ask_agent.widgets import WidgetConfig
@@ -20,7 +20,7 @@ from ask_agent.widgets import WidgetConfig
 STRICT_DROPDOWN = WidgetConfig(allow=["text", "dropdown"], allow_other=False)
 
 
-class ScriptedModel(GenericFakeChatModel):
+class ScriptedModel(FakeChat):
     offered: list = []
 
     def bind_tools(self, tools, **kwargs):

@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
-from ask_ui.port import A2uiEvent, Event, TextEvent, TurnRunner
+from ask_ui.port import A2uiEvent, Event, StatusEvent, TextDelta, TextEvent, TurnRunner
 from ask_ui.reply import CATALOG, as_dict
 
 log = logging.getLogger("ask_ui")
@@ -52,6 +52,10 @@ class AgentRequest(BaseModel):
 def _sse(event: Event) -> ServerSentEvent:
     if isinstance(event, TextEvent):
         return ServerSentEvent(event="text", data={"text": event.text})
+    if isinstance(event, TextDelta):
+        return ServerSentEvent(event="text_delta", data={"id": event.id, "text": event.text})
+    if isinstance(event, StatusEvent):
+        return ServerSentEvent(event="status", data={"text": event.text})
     return ServerSentEvent(event="a2ui", data=event.message)
 
 

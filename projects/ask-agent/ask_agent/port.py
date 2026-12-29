@@ -15,13 +15,29 @@ class TextEvent:
 
 
 @dataclass(frozen=True)
+class TextDelta:
+    """A piece of a chat message that is still being written. Pieces with the same `id` are
+    appended to one message, in order. (Same idea as A2A's `append` on an artifact chunk.)"""
+
+    id: str
+    text: str
+
+
+@dataclass(frozen=True)
+class StatusEvent:
+    """A short line about what the agent is doing now ("Looking up the customer…"). Not part of the transcript."""
+
+    text: str
+
+
+@dataclass(frozen=True)
 class A2uiEvent:
     """One A2UI wire message (createSurface, updateComponents, ...) for the renderer."""
 
     message: dict[str, Any]
 
 
-Event = TextEvent | A2uiEvent
+Event = TextEvent | TextDelta | StatusEvent | A2uiEvent
 
 
 class Agent(ABC):

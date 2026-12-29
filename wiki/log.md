@@ -152,3 +152,59 @@
 - Raw: raw/agent-building/ask-agent-cost-and-prompt-caching.md
 - Updated: The ask-* Stack: Decisions and Reasons
 - Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: New
+- Raw: raw/design-tools/2026-12-29-openpencil-readme.md
+- Raw: raw/design-tools/2026-12-29-openpencil-releases.md
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: Update
+- Raw: raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md
+- Raw: raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: Update
+- Raw: raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: Update
+- Raw: raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | Streaming an Agent Turn
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | A2UI Widgets Follow the System Colour Scheme
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-a2ui-dark-scheme-spike-results.md
+
+## [2026-12-29] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | AG-UI Compared With Our Own Stream
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-ag-ui-langgraph-docs.md
+- Updated: OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | Where AG-UI, A2UI, A2A and MCP Sit
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-protocol-map-sources.md
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: AG-UI Compared With Our Own Stream

@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx2
 
-from ask_ui.port import A2uiEvent, Event, TextEvent, TurnRunner
+from ask_ui.port import A2uiEvent, Event, StatusEvent, TextDelta, TextEvent, TurnRunner
 
 
 class AgentServerError(Exception):
@@ -59,6 +59,10 @@ class RemoteTurnRunner(TurnRunner):
                     async for name, data in read_sse(response.aiter_lines()):
                         if name == "text":
                             yield TextEvent(data["text"])
+                        elif name == "text_delta":
+                            yield TextDelta(data["id"], data["text"])
+                        elif name == "status":
+                            yield StatusEvent(data["text"])
                         elif name == "a2ui":
                             yield A2uiEvent(data)
                         elif name == "error":

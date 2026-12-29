@@ -3,6 +3,10 @@
 
 export interface SessionHandlers {
   onText(text: string): void;
+  /** A piece of a message that is still being written; pieces with the same id belong to one message. */
+  onTextDelta(id: string, text: string): void;
+  /** What the agent is doing now, such as "Looking up the customer…". */
+  onStatus(text: string): void;
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;
@@ -99,6 +103,11 @@ export class AgentSession {
       for await (const {event, data} of parseSse(response.body)) {
         if (event === 'text') {
           this.handlers.onText((data as {text: string}).text);
+        } else if (event === 'text_delta') {
+          const piece = data as {id: string; text: string};
+          this.handlers.onTextDelta(piece.id, piece.text);
+        } else if (event === 'status') {
+          this.handlers.onStatus((data as {text: string}).text);
         } else if (event === 'a2ui') {
           try {
             await this.handlers.onA2ui(data);

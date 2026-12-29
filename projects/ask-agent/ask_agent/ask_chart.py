@@ -14,6 +14,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel, model_validator
 from pydantic import Field as PydanticField
 
+from ask_agent.progress import labeled
 from ask_agent.catalog import custom, surface_message
 
 Key = Annotated[str, PydanticField(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,39}$")]
@@ -76,6 +77,7 @@ def build_chart(chart: ChartArgs) -> dict[str, Any]:
     )
 
 
+@labeled("Drawing a chart", detail="title")
 @tool(args_schema=ChartArgs, response_format="content_and_artifact")
 def show_chart(title, chart_type, x_key, series, data):
     """Show numbers to the user as a chart (bar, line or pie), after you have the numbers from a tool.

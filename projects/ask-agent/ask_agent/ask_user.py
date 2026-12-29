@@ -17,6 +17,7 @@ from pydantic import Field as PydanticField
 
 from ask_agent.ask_form import Field as FormField
 from ask_agent.ask_form import build_form
+from ask_agent.progress import labeled
 from ask_agent.context import SanContext
 from ask_agent.widgets import choose_widget, effective, load_widget_config, other_enabled, tier
 
@@ -45,6 +46,7 @@ def answer_model(fields: list[FormField], kinds: dict[str, str] | None = None, o
     )
 
 
+@labeled("Preparing a question", detail="title")
 @tool
 def ask_user(
     title: str,

@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="962" viewBox="0 0 680 962">
+  <defs>
+    <clipPath id="clip0">
+      <path d="M12.5 0L53.5 0A12.5 12.5 0 0 1 66 12.5L66 12.5A12.5 12.5 0 0 1 53.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip1">
+      <path d="M12.5 0L59.5 0A12.5 12.5 0 0 1 72 12.5L72 12.5A12.5 12.5 0 0 1 59.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip2">
+      <path d="M12.5 0L82.5 0A12.5 12.5 0 0 1 95 12.5L95 12.5A12.5 12.5 0 0 1 82.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip3">
+      <path d="M12.5 0L60.5 0A12.5 12.5 0 0 1 73 12.5L73 12.5A12.5 12.5 0 0 1 60.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip4">
+      <path d="M12.5 0L85.5 0A12.5 12.5 0 0 1 98 12.5L98 12.5A12.5 12.5 0 0 1 85.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z"/>
+    </clipPath>
+    <clipPath id="clip5">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 58A14 14 0 0 1 618 72L14 72A14 14 0 0 1 0 58L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip6">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip7">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip8">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip9">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip10">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip11">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 58A14 14 0 0 1 618 72L14 72A14 14 0 0 1 0 58L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip12">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(8, 8)"/>
+  <g>
+    <rect width="680" height="962" rx="20" ry="20" fill="#F8FAFC"/>
+    <g transform="translate(24, 24)">
+      <g>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">One turn, step by step</tspan></text>
+      </g>
+      <g transform="translate(0, 33)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">What happens between your message and the answer on screen. The color shows which part </tspan><tspan x="0" y="30.59">does the work.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 105)">
+      <g>
+        <rect width="66" height="25" rx="12.5" ry="12.5" fill="#EFF6FF"/>
+        <path d="M12.5 0L53.5 0A12.5 12.5 0 0 1 66 12.5L66 12.5A12.5 12.5 0 0 1 53.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z" fill="none" stroke="#2563EB" stroke-width="3" clip-path="url(#clip0)"/>
+        <g transform="translate(10, 7.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#2563EB"/>
+        </g>
+        <g transform="translate(26, 5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2563EB" xml:space="preserve"><tspan x="0" y="11.87">Page</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(74, 0)">
+        <rect width="72" height="25" rx="12.5" ry="12.5" fill="#F0FDFA"/>
+        <path d="M12.5 0L59.5 0A12.5 12.5 0 0 1 72 12.5L72 12.5A12.5 12.5 0 0 1 59.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z" fill="none" stroke="#0D9488" stroke-width="3" clip-path="url(#clip1)"/>
+        <g transform="translate(10, 7.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#0D9488"/>
+        </g>
+        <g transform="translate(26, 5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#0D9488" xml:space="preserve"><tspan x="0" y="11.87">ask-ui</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(154, 0)">
+        <rect width="95" height="25" rx="12.5" ry="12.5" fill="#F5F3FF"/>
+        <path d="M12.5 0L82.5 0A12.5 12.5 0 0 1 95 12.5L95 12.5A12.5 12.5 0 0 1 82.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z" fill="none" stroke="#7C3AED" stroke-width="3" clip-path="url(#clip2)"/>
+        <g transform="translate(10, 7.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#7C3AED"/>
+        </g>
+        <g transform="translate(26, 5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="11.87">ask-agent</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(257, 0)">
+        <rect width="73" height="25" rx="12.5" ry="12.5" fill="#FFF7ED"/>
+        <path d="M12.5 0L60.5 0A12.5 12.5 0 0 1 73 12.5L73 12.5A12.5 12.5 0 0 1 60.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z" fill="none" stroke="#EA580C" stroke-width="3" clip-path="url(#clip3)"/>
+        <g transform="translate(10, 7.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#EA580C"/>
+        </g>
+        <g transform="translate(26, 5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#EA580C" xml:space="preserve"><tspan x="0" y="11.87">Model</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(338, 0)">
+        <rect width="98" height="25" rx="12.5" ry="12.5" fill="#F0FDF4"/>
+        <path d="M12.5 0L85.5 0A12.5 12.5 0 0 1 98 12.5L98 12.5A12.5 12.5 0 0 1 85.5 25L12.5 25A12.5 12.5 0 0 1 0 12.5L0 12.5A12.5 12.5 0 0 1 12.5 0Z" fill="none" stroke="#16A34A" stroke-width="3" clip-path="url(#clip4)"/>
+        <g transform="translate(10, 7.5)">
+          <rect width="10" height="10" rx="5" ry="5" fill="#16A34A"/>
+        </g>
+        <g transform="translate(26, 5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#16A34A" xml:space="preserve"><tspan x="0" y="11.87">LangSmith</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 144)">
+      <rect width="632" height="72" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 58A14 14 0 0 1 618 72L14 72A14 14 0 0 1 0 58L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#2563EB" stroke-width="4" clip-path="url(#clip5)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#2563EB"/>
+        <g transform="translate(13.5, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">1</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">You type or click</tspan></text>
+          </g>
+          <g transform="translate(137, 1)">
+            <rect width="43" height="17" rx="8.5" ry="8.5" fill="#EFF6FF"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#2563EB" xml:space="preserve"><tspan x="0" y="10.5">Page</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">The page sends your words, your session id, and the kinds of widgets it can draw.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 230)">
+      <rect width="632" height="92" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#0D9488" stroke-width="4" clip-path="url(#clip6)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#0D9488"/>
+        <g transform="translate(11.5, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">2</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">ask-ui passes it on</tspan></text>
+          </g>
+          <g transform="translate(153, 1)">
+            <rect width="49" height="17" rx="8.5" ry="8.5" fill="#F0FDFA"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#0D9488" xml:space="preserve"><tspan x="0" y="10.5">ask-ui</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">It forwards the request and streams the answer back as it arrives. It holds no model </tspan><tspan x="0" y="35.09">and no agent.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 336)">
+      <rect width="632" height="92" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#7C3AED" stroke-width="4" clip-path="url(#clip7)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#7C3AED"/>
+        <g transform="translate(11.5, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">3</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">SanAgent gets ready</tspan></text>
+          </g>
+          <g transform="translate(171, 1)">
+            <rect width="70" height="17" rx="8.5" ry="8.5" fill="#F5F3FF"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="10.5">ask-agent</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">It cuts the prompt and the tool list down to what this page can draw, so it never </tspan><tspan x="0" y="35.09">offers a widget the page cannot show.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 442)">
+      <rect width="632" height="92" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip8)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#EA580C"/>
+        <g transform="translate(11.5, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">4</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">The model decides</tspan></text>
+          </g>
+          <g transform="translate(156, 1)">
+            <rect width="50" height="17" rx="8.5" ry="8.5" fill="#FFF7ED"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#EA580C" xml:space="preserve"><tspan x="0" y="10.5">Model</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">It reads the conversation, then picks: answer in text, call a tool, or ask you for a </tspan><tspan x="0" y="35.09">missing detail.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 548)">
+      <rect width="632" height="92" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#7C3AED" stroke-width="4" clip-path="url(#clip9)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#7C3AED"/>
+        <g transform="translate(12, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">5</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">Tools run</tspan></text>
+          </g>
+          <g transform="translate(80, 1)">
+            <rect width="70" height="17" rx="8.5" ry="8.5" fill="#F5F3FF"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="10.5">ask-agent</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">Data tools look things up. Chart, table and number-card tools draw a widget, and </tspan><tspan x="0" y="35.09">the turn ends right after.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 654)">
+      <rect width="632" height="92" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#7C3AED" stroke-width="4" clip-path="url(#clip10)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#7C3AED"/>
+        <g transform="translate(11.5, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">6</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">Missing a detail? It asks</tspan></text>
+          </g>
+          <g transform="translate(193, 1)">
+            <rect width="70" height="17" rx="8.5" ry="8.5" fill="#F5F3FF"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="10.5">ask-agent</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">A form is built in code and the run pauses. Your answer resumes it exactly where it </tspan><tspan x="0" y="35.09">stopped.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 760)">
+      <rect width="632" height="72" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 58A14 14 0 0 1 618 72L14 72A14 14 0 0 1 0 58L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#2563EB" stroke-width="4" clip-path="url(#clip11)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#2563EB"/>
+        <g transform="translate(12, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">7</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(62, 14)">
+        <g>
+          <g>
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">The page draws it</tspan></text>
+          </g>
+          <g transform="translate(147, 1)">
+            <rect width="43" height="17" rx="8.5" ry="8.5" fill="#EFF6FF"/>
+            <g transform="translate(8, 2)">
+              <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#2563EB" xml:space="preserve"><tspan x="0" y="10.5">Page</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">Text and widgets stream in. An answered form is locked so it cannot be sent twice.</tspan></text>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 846)">
+      <rect width="632" height="92" rx="14" ry="14" fill="#F0FDF4"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 78A14 14 0 0 1 618 92L14 92A14 14 0 0 1 0 78L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#16A34A" stroke-width="4" clip-path="url(#clip12)"/>
+      <g transform="translate(14, 14)">
+        <rect width="34" height="34" rx="17" ry="17" fill="#16A34A"/>
+        <g transform="translate(11.5, 7.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="15.32">+</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(60, 14)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#14532D" xml:space="preserve"><tspan x="0" y="15.32">Behind every step: LangSmith</tspan></text>
+        </g>
+        <g transform="translate(0, 24)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="15.09">When tracing is on, each turn is recorded: your session id groups the conversation </tspan><tspan x="0" y="35.09">into one thread, every turn is one run, and the user id rides along in the metadata.</tspan></text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

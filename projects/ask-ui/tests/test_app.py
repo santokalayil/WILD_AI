@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ask_ui.app import create_app
-from ask_ui.port import A2uiEvent, TextEvent, TurnRunner
+from ask_ui.port import A2uiEvent, StatusEvent, TextDelta, TextEvent, TurnRunner
 
 ACTION = {
     "version": "1.0",
@@ -140,3 +140,14 @@ def test_capabilities_of_the_wrong_shape_get_a_422_and_no_turn_runs():
     )
     assert response.status_code == 422
     assert runner.calls == []
+
+
+def test_streamed_pieces_and_status_lines_reach_the_page_under_their_own_names():
+    runner = Recorder([StatusEvent("Drawing a chart\u2026"), TextDelta("m1", "Hel"), TextDelta("m1", "lo")])
+    response = TestClient(create_app(runner)).post("/api/agent", json={"session_id": "s", "text": "hi"})
+    assert sse(response) == [
+        ("status", {"text": "Drawing a chart\u2026"}),
+        ("text_delta", {"id": "m1", "text": "Hel"}),
+        ("text_delta", {"id": "m1", "text": "lo"}),
+        ("done", {}),
+    ]
