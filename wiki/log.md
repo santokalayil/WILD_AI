@@ -152,3 +152,8 @@
 - Raw: raw/agent-building/ask-agent-cost-and-prompt-caching.md
 - Updated: The ask-* Stack: Decisions and Reasons
 - Updated: ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: New
+- Raw: raw/design-tools/2026-12-29-openpencil-readme.md
+- Raw: raw/design-tools/2026-12-29-openpencil-releases.md

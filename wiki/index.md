@@ -35,3 +35,11 @@ Notes from building and running agents with forms, tracing and middleware.
 | [A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats](agent-building/a2ui-slim-catalogs-and-capabilities.md) | Why sending the whole catalog inline failed, and the documented slim-catalog route | 2026-12-28 |
 | [ask-agent Cost: Prompt Caching and What We Changed](agent-building/ask-agent-cost-and-prompt-caching.md) | How the provider's prompt cache works, what a turn costs, and the changes that cut the start from 8921 to 3861 tokens (and one that backfired) | 2026-12-29 |
 | [ask-ui and ask-agent: Offline Eval Scenarios (Seed for a Dataset)](agent-building/ask-ui-offline-eval-scenarios.md) | The prompts we try by hand for every widget, with expected tools, widgets and must-not rules | 2026-12-28 |
+
+## design-tools
+
+Design editors and how agents can drive them.
+
+| Article | Summary | Updated |
+|---|---|---|
+| [OpenPencil: Open-Source Design Editor That Agents Can Drive](design-tools/openpencil.md) | What it does, its CLI and MCP hooks, releases 0.17 to 0.19, and what to check before adopting | 2026-12-29 |
