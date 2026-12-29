@@ -167,3 +167,8 @@
 - Disposition: Update
 - Raw: raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md
 - Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-29] ingest | OpenPencil: Open-Source Design Editor That Agents Can Drive
+- Disposition: Update
+- Raw: raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md
+- Updated: The ask-* Stack: Decisions and Reasons
