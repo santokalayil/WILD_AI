@@ -180,3 +180,7 @@
 ## [2026-12-29] ingest | Streaming an Agent Turn
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-29] ingest | A2UI Widgets Follow the System Colour Scheme
+- Disposition: New
+- Raw: raw/agent-building/2026-12-29-a2ui-dark-scheme-spike-results.md

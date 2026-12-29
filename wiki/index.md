@@ -23,6 +23,7 @@ Notes from building and running agents with forms, tracing and middleware.
 |---|---|---|
 | [A2UI: Showing UI from an Agent](agent-building/a2ui-for-agents.md) | The A2UI message loop, how a model writes it, and the state rules that mattered | 2026-12-25 |
 | [Locking an Answered A2UI Form](agent-building/a2ui-locking-answered-forms.md) | Why 1.0 cannot lock a form from the agent, what upstream says, and the browser lock | 2026-12-25 |
+| [A2UI Widgets Follow the System Colour Scheme](agent-building/a2ui-widgets-follow-the-system-colour-scheme.md) | Why widgets turn dark on a light page in a dark system, the one-line fix, and how to reproduce it | 2026-12-29 |
 | [Streaming an Agent Turn](agent-building/streaming-agent-turns.md) | What LangGraph, Deep Agents, A2A and A2UI say about streaming, what we built, the timings and word bursts, and the retry fix | 2026-12-29 |
 | [Asking the User with Forms](agent-building/asking-the-user-with-forms.md) | A form built in code plus LangGraph interrupt, with the gotchas | 2026-12-28 |
 | [LangSmith Ids and Metadata](agent-building/langsmith-ids-and-metadata.md) | Which id goes where, and what checkpoints keep | 2026-12-25 |
