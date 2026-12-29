@@ -13,8 +13,12 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 .status { margin: 0; padding: 6px 4px 0; color: #57606a; font-size: 0.9em; font-style: italic; }
 .bubble.error { align-self: flex-start; background: #ffebe9; border: 1px solid #ff8182; }
 .surface { align-self: flex-start; width: 100%; transition: opacity 0.2s; }
+/* The fade-in is only on when the page setting is on (config.ts). `backwards` hides the widget until its turn
+   and leaves the normal styles (such as the answered fade) in charge afterwards. */
+.surface.reveal { animation: surface-in 0.3s ease backwards; animation-delay: var(--reveal-delay, 0ms); }
+@keyframes surface-in { from { opacity: 0; transform: translateY(6px); } }
 .surface.answered { opacity: 0.45; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) { .surface { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .surface, .surface.reveal { transition: none; animation: none; } }
 .composer { display: flex; gap: 8px; padding-top: 12px; position: sticky; bottom: 0; background: #f6f8fa; }
 .composer input { flex: 1; padding: 10px 12px; border: 1px solid #d0d7de; border-radius: 10px; font: inherit; }
 .composer button { padding: 10px 16px; border: 0; border-radius: 10px; background: #0969da; color: #fff; font: inherit; cursor: pointer; }

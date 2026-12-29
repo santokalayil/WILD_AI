@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {appendDelta, type Item} from './transcript';
+import {appendDelta, nextReveal, type Item} from './transcript';
 
 describe('appendDelta', () => {
   it('starts an agent message with the first piece', () => {
@@ -30,5 +30,23 @@ describe('appendDelta', () => {
     const start: Item[] = [{kind: 'agent', id: 'm1', text: 'a'}];
     appendDelta(start, 'm1', 'b');
     expect(start).toEqual([{kind: 'agent', id: 'm1', text: 'a'}]);
+  });
+});
+
+describe('nextReveal', () => {
+  it('shows a lone widget straight away', () => {
+    expect(nextReveal(0, 1000, 250)).toEqual({delay: 0, freeAt: 1250});
+  });
+
+  it('shows widgets that arrive together one after another, a step apart', () => {
+    const first = nextReveal(0, 1000, 250);
+    const second = nextReveal(first.freeAt, 1001, 250);
+    const third = nextReveal(second.freeAt, 1002, 250);
+    expect([first.delay, second.delay, third.delay]).toEqual([0, 249, 498]);
+  });
+
+  it('does not make a later widget wait for ones that were shown long ago', () => {
+    const first = nextReveal(0, 1000, 250);
+    expect(nextReveal(first.freeAt, 9000, 250).delay).toBe(0);
   });
 });

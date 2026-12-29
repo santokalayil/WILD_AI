@@ -3,8 +3,9 @@ import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
 import {SurfaceFrame} from './SurfaceFrame';
+import {readConfig} from './config';
 import {AgentSession} from './session';
-import {appendDelta, type Item} from './transcript';
+import {appendDelta, nextReveal, type Item} from './transcript';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -55,10 +56,19 @@ export default function App() {
   useEffect(() => {
     const current = processor;
     const known = new Set<string>();
+    const {staggerWidgets} = readConfig(window.location.search);
+    let revealFreeAt = 0; // when the last widget's reveal is finished, so widgets that arrive together are spaced out
     const sync = () => {
       const fresh = [...current.model.surfacesMap.keys()].filter((id) => !known.has(id));
       fresh.forEach((id) => known.add(id));
-      if (fresh.length) setItems((list) => [...list, ...fresh.map((id) => ({kind: 'surface' as const, id}))]);
+      const now = performance.now();
+      const added = fresh.map((id) => {
+        if (!staggerWidgets) return {kind: 'surface' as const, id}; // no delay at all: shown at once, no fade
+        const reveal = nextReveal(revealFreeAt, now);
+        revealFreeAt = reveal.freeAt;
+        return {kind: 'surface' as const, id, delay: reveal.delay};
+      });
+      if (added.length) setItems((list) => [...list, ...added]);
       redraw((n) => n + 1);
     };
     const created = current.onSurfaceCreated(sync);
@@ -90,7 +100,7 @@ export default function App() {
           if (item.kind === 'surface') {
             const surface = processor.model.surfacesMap.get(item.id);
             return surface ? (
-              <SurfaceFrame answered={answered.has(item.id)} key={`s-${item.id}`}>
+              <SurfaceFrame answered={answered.has(item.id)} delay={item.delay} key={`s-${item.id}`}>
                 <A2uiSurface surface={surface} />
               </SurfaceFrame>
             ) : null;
