@@ -18,8 +18,8 @@ from langgraph.config import get_stream_writer
 
 # WHY this module exists: the first version had one hard-coded line per tool name in stream.py. That does not
 # work for an agent that is given other tools and other goals later, because every new tool would need a code
-# change here. So the knowledge lives with the tool (the same idea as the MCP tool `title`, a display name
-# that travels with the tool definition), and the reader only looks it up.
+# change here. So the knowledge lives with the tool, and the reader only looks it up. (MCP, which we do not use,
+# has the same idea: its tool `title` is a display name that travels with the tool definition.)
 
 MAX_DETAIL = 60  # characters of a detail shown in the status line; a status line is one short line, not a sentence
 
