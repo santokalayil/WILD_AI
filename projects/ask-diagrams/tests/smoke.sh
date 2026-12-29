@@ -15,6 +15,7 @@ for src in src/*.mmd src/*.jsx; do
   grep -q "<svg" "$svg" || fail "$name.svg is not an SVG"
   grep -q "<text" "$svg" || fail "$name.svg has no text"
   grep -q "system-ui" "$svg" || fail "$name.svg has no font fallback"
+  [ -z "$(tail -c1 "$svg")" ] || fail "$name.svg does not end with a newline"
 done
 
 # The build must write only where it was told to.

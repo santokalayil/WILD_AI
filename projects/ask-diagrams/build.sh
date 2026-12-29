@@ -36,11 +36,12 @@ for src in "$here"/src/*.mmd "$here"/src/*.jsx; do
     "$op" export "$name.fig" -f svg -o "$out/$name.svg" > /dev/null
   )
   # The SVG names the Inter font, which a browser may not have: add fallbacks so text stays sans-serif.
+  # It also ends the file with a newline, which the repo's end-of-file check expects.
   python3 - "$out/$name.svg" <<'PY'
 import sys
 path = sys.argv[1]
 svg = open(path).read().replace('font-family="Inter"', 'font-family="Inter, system-ui, -apple-system, sans-serif"')
-open(path, "w").write(svg)
+open(path, "w").write(svg.rstrip("\n") + "\n")
 PY
   echo "built $out/$name.svg"
 done
