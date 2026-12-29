@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="596" viewBox="0 0 680 596">
+  <defs>
+    <clipPath id="clip0">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 50A14 14 0 0 1 618 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip1">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 50A14 14 0 0 1 618 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip2">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 50A14 14 0 0 1 618 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip3">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip4">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip5">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip6">
+      <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+    <clipPath id="clip7">
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 58A14 14 0 0 1 618 72L14 72A14 14 0 0 1 0 58L0 14A14 14 0 0 1 14 0Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(8, 8)"/>
+  <g>
+    <rect width="680" height="596" rx="20" ry="20" fill="#F8FAFC"/>
+    <g transform="translate(24, 24)">
+      <g>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">Where the protocols sit</tspan></text>
+      </g>
+      <g transform="translate(0, 33)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="15.09">Boxes are the parts of an agent app. Coloured bands are the protocols that link them. A2UI is </tspan><tspan x="0" y="35.09">not a link: it is what gets written, and it rides inside the others.</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 120)">
+      <rect width="632" height="64" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 50A14 14 0 0 1 618 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip0)"/>
+      <g transform="translate(14, 13.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">The page</tspan></text>
+      </g>
+      <g transform="translate(14, 34.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#475569" xml:space="preserve"><tspan x="0" y="12.73">What the user looks at and clicks</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 196)">
+      <rect width="632" height="64" rx="14" ry="14" fill="#EFF6FF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 50A14 14 0 0 1 618 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#2563EB" stroke-width="4" clip-path="url(#clip1)"/>
+      <g transform="translate(14, 20)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#2563EB" xml:space="preserve"><tspan x="0" y="19.28">AG-UI</tspan></text>
+      </g>
+      <g transform="translate(84, 23.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="13.59">Agent and the user app</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 272)">
+      <rect width="632" height="64" rx="14" ry="14" fill="#FFFFFF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 50A14 14 0 0 1 618 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip2)"/>
+      <g transform="translate(14, 13.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">The orchestrator agent</tspan></text>
+      </g>
+      <g transform="translate(14, 34.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#475569" xml:space="preserve"><tspan x="0" y="12.73">Plans the work and talks to the user</tspan></text>
+      </g>
+    </g>
+    <g transform="translate(24, 348)">
+      <g>
+        <g>
+          <rect width="304" height="64" rx="14" ry="14" fill="#FFF7ED"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#EA580C" stroke-width="4" clip-path="url(#clip3)"/>
+          <g transform="translate(14, 20)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#EA580C" xml:space="preserve"><tspan x="0" y="19.28">A2A</tspan></text>
+          </g>
+          <g transform="translate(68, 23.5)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="13.59">Agent and other agents</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 76)">
+          <rect width="304" height="64" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip4)"/>
+          <g transform="translate(14, 13.5)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">Sub-agents</tspan></text>
+          </g>
+          <g transform="translate(14, 34.5)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#475569" xml:space="preserve"><tspan x="0" y="12.73">Specialists the orchestrator asks</tspan></text>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(328, 0)">
+        <g>
+          <rect width="304" height="64" rx="14" ry="14" fill="#F0FDFA"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#0D9488" stroke-width="4" clip-path="url(#clip5)"/>
+          <g transform="translate(14, 20)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#0D9488" xml:space="preserve"><tspan x="0" y="19.28">MCP</tspan></text>
+          </g>
+          <g transform="translate(72, 23.5)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="13.59">Agent and its tools</tspan></text>
+          </g>
+        </g>
+        <g transform="translate(0, 76)">
+          <rect width="304" height="64" rx="14" ry="14" fill="#FFFFFF"/>
+          <path d="M14 0L290 0A14 14 0 0 1 304 14L304 50A14 14 0 0 1 290 64L14 64A14 14 0 0 1 0 50L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#94A3B8" stroke-width="4" clip-path="url(#clip6)"/>
+          <g transform="translate(14, 13.5)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="15.32">Tools and data</tspan></text>
+          </g>
+          <g transform="translate(14, 34.5)">
+            <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" fill="#475569" xml:space="preserve"><tspan x="0" y="12.73">Files, search, databases, services</tspan></text>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g transform="translate(24, 500)">
+      <rect width="632" height="72" rx="14" ry="14" fill="#F5F3FF"/>
+      <path d="M14 0L618 0A14 14 0 0 1 632 14L632 58A14 14 0 0 1 618 72L14 72A14 14 0 0 1 0 58L0 14A14 14 0 0 1 14 0Z" fill="none" stroke="#7C3AED" stroke-width="4" stroke-dasharray="6 4" clip-path="url(#clip7)"/>
+      <g transform="translate(14, 15.5)">
+        <g>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#7C3AED" xml:space="preserve"><tspan x="0" y="19.28">A2UI</tspan></text>
+        </g>
+        <g transform="translate(60, 3.5)">
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#334155" xml:space="preserve"><tspan x="0" y="13.59">The UI the agent writes</tspan></text>
+        </g>
+      </g>
+      <g transform="translate(14, 41.5)">
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">Rides inside AG-UI, A2A or MCP. Never a link of its own.</tspan></text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,4 +1,5 @@
 import {AguiCompare} from './AguiCompare';
+import {ProtocolMap} from './ProtocolMap';
 import './diagram.css';
 
 // Shows pictures that the ask-diagrams project draws. This file does not know about the chat or the agent.
@@ -24,6 +25,10 @@ export function DiagramView() {
       <section>
         <h2>Our way vs AG-UI</h2>
         <AguiCompare />
+      </section>
+      <section>
+        <h2>Where the protocols sit</h2>
+        <ProtocolMap />
       </section>
       <p className="hint">
         Drawn with OpenPencil by the <code>ask-diagrams</code> project. Redraw them there with <code>./commands.sh to-ask-ui</code>.
