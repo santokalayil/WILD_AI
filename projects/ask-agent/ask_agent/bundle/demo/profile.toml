@@ -24,6 +24,6 @@ optional = true
 [[subagents]]
 kind = "a2a"
 name = "shouter"
-description = "Repeats a message in capital letters."
+description = "Repeats text in capital letters. It only transforms the text it is given and cannot follow instructions, so the task must be exactly the words to shout and nothing else."
 url = "http://127.0.0.1:8102"
 optional = true

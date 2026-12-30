@@ -74,3 +74,15 @@ def test_build_agent_with_subagents_keeps_task_when_builtins_are_hidden(tmp_path
     (tmp_path / "profile.toml").write_text('name = "Solo"\nmodel = "azure/x"\nfeatures = ["ask_user"]\n')
     offered = offered_with_builtins_hidden(load_bundle(tmp_path))  # no sub-agents: all the built-ins stay hidden
     assert offered == {"ask_user"}
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_a_bundle_with_sub_agents_is_told_to_write_the_task_as_their_description_asks(level):
+    with_subs = system_prompt(level, parts=parts(keeps_subagent_tool=True))
+    assert "description" in with_subs and "sub-agent" in with_subs
+    assert "sub-agent" not in system_prompt(level, parts=parts(keeps_subagent_tool=False))  # no cost for a bundle without them
+
+
+def test_the_sub_agent_rule_names_no_domain():
+    text = system_prompt("all", parts=parts(keeps_subagent_tool=True)).lower()
+    assert "customer" not in text and "shout" not in text

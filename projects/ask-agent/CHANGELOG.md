@@ -10,6 +10,7 @@ All notable changes to ask-agent are written here, newest first. The format foll
 - The agent is now built from a **client bundle**, a folder that says what it is for. The customer and sales demo that used to be part of the code is now the `demo` bundle, and the shared prompt no longer names customers: a client's own wording goes in its `prompt.md`.
 - `widgets.toml` is now the default only. A bundle's `[widgets]` table sets the same keys for its own agent, and `ASK_WIDGETS_FILE` is just the fallback for code that runs without a bundle.
 - The default user name and id are set in `ask_agent/startup.py` (they are still hard-coded until sign-in provides them). `server.py` is only the entry point.
+- When a bundle has sub-agents, the prompt tells the model to write each task the way the sub-agent's description asks. Without it the model wrapped an instruction around the text, an agent that only transforms text answered the whole instruction, and the model retried: three calls where one is enough.
 - The status line for handing work to a sub-agent now names it ("Asking a sub-agent: shouter…") instead of "Using task…".
 
 ### Added

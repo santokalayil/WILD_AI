@@ -15,6 +15,13 @@ Never use placeholders or guess missing parameters in tool calls.
 If you are unsure what the user means, ask before acting.
 
 """
+# Only for a bundle that has sub-agents. Deep Agents' own `task` tool nudges the model to write a long instruction as the
+# task, which is right for a sub-agent that reasons and wrong for one that takes exact input, and the model follows that
+# nudge over the sub-agent's description. So the rule points the model back at the description, and says what to send.
+SUBAGENTS = (
+    "A sub-agent's description says what its task must contain. Write the task exactly the way that description asks: "
+    "if it says the task is only some text or a value, send only that, with no instructions around it.\n\n"
+)
 ASK_USER = (
     "To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.\n"
     "When a request needs one specific item and the user has not named it in this message, "
@@ -82,7 +89,7 @@ def system_prompt(level: str, config: WidgetConfig | None = None, parts: PromptP
     parts = parts or NEUTRAL
     usable = effective(level, config) & parts.widgets
     own = parts.client_text.rstrip("\n") + "\n\n" if parts.client_text.strip() else ""
-    head = parts.persona + RULES + own
+    head = parts.persona + RULES + (SUBAGENTS if parts.keeps_subagent_tool else "") + own
     if level == "none":
         return head + NOTE_NONE
     pieces = [head]
