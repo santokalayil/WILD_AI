@@ -152,7 +152,9 @@ def test_an_a2a_subagent_keeps_the_task_tool_visible(tmp_path):
 
 
 def test_the_demo_bundle_still_loads_with_nothing_listening_on_its_a2a_port():
-    assert load_bundle().name == "SanAI"  # its a2a entry is optional
+    from conftest import SHIPPED_DEMO
+
+    assert load_bundle(SHIPPED_DEMO).name == "SanAI"  # its a2a entry is optional
 
 
 def test_the_status_line_for_a_sub_agent_names_it_and_the_agent_gets_the_remote_answer(tmp_path):

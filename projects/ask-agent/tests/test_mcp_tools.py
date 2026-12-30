@@ -123,7 +123,9 @@ def test_the_loader_adds_mcp_tools_to_the_bundle(url, tmp_path):
 
 
 def test_the_demo_bundle_still_loads_with_nothing_listening_on_its_mcp_port():
-    assert load_bundle().name == "SanAI"  # its mcp entry is optional
+    from conftest import SHIPPED_DEMO
+
+    assert load_bundle(SHIPPED_DEMO).name == "SanAI"  # its mcp entry is optional
 
 
 def test_an_mcp_tool_with_the_name_of_a_bundle_tool_is_an_error(url, tmp_path):

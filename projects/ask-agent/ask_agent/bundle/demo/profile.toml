@@ -11,6 +11,8 @@ description = "Looks at one customer's monthly sales and says in two or three se
 prompt = "subagents/sales-analyst.md"
 tools = ["get_sales", "get_sales_summary"]
 
+# --- Optional example servers. The tests leave out everything below this line. ---
+
 # The example MCP server (`uv run python examples/mcp_server.py --port 8101`). Optional, so a start without it is quiet.
 [[mcp_servers]]
 name = "demo"
