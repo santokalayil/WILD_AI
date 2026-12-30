@@ -21,10 +21,10 @@ Notes from building and running agents with forms, tracing and middleware.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [A2UI: Showing UI from an Agent](agent-building/a2ui-for-agents.md) | The A2UI message loop, how a model writes it, and the state rules that mattered | 2026-12-25 |
+| [A2UI: Showing UI from an Agent](agent-building/a2ui-for-agents.md) | The A2UI message loop, how a model writes it, and the state rules that mattered | 2026-12-30 |
 | [Locking an Answered A2UI Form](agent-building/a2ui-locking-answered-forms.md) | Why 1.0 cannot lock a form from the agent, what upstream says, and the browser lock | 2026-12-25 |
 | [A2UI Widgets Follow the System Colour Scheme](agent-building/a2ui-widgets-follow-the-system-colour-scheme.md) | Why widgets turn dark on a light page in a dark system, the one-line fix, and how to reproduce it | 2026-12-29 |
-| [AG-UI Compared With Our Own Stream](agent-building/ag-ui-versus-our-stream.md) | What AG-UI offers with LangGraph (from its documentation, not run), a side-by-side table with our six events, what it would cost, what we have not checked, and my reading of when it would pay | 2026-12-29 |
+| [AG-UI Compared With Our Own Stream](agent-building/ag-ui-versus-our-stream.md) | [Outdated: we have moved to AG-UI] What AG-UI offers with LangGraph (from its documentation, not run), a side-by-side table with our six events, what it would cost, what we have not checked, and my reading of when it would pay | 2026-12-30 |
 | [Where AG-UI, A2UI, A2A and MCP Sit](agent-building/agent-protocol-map.md) | The four protocols as links and a payload, not a chain; which we use; AG-UI and A2A side by side on pausing for input and on status updates; how A2UI travels inside each, including AG-UI without CopilotKit | 2026-12-30 |
 | [Moving Our Agent to AG-UI: Versions and Step Log](agent-building/moving-to-ag-ui.md) | Latest versions checked, what the libraries cover, the v0.9 default in the A2UI middleware, and each step of the move | 2026-12-30 |
 | [OpenUI Against A2UI](agent-building/openui-versus-a2ui.md) | What OpenUI is, what it would replace in our stack, its maker's benchmark with the numbers and my arithmetic, the caveats, and what we have not checked | 2026-12-29 |
@@ -36,7 +36,7 @@ Notes from building and running agents with forms, tracing and middleware.
 | [A2UI Versions and Renderers: What Runs Where](agent-building/a2ui-versions-and-renderers.md) | Which renderer speaks which A2UI version, and why React Native is not ready for v1.0 | 2026-12-28 |
 | [Run, Trace, Turn, Thread, Task: One Vocabulary](agent-building/run-trace-turn-thread-vocabulary.md) | LangSmith, LangGraph and A2A words side by side, with the edge cases | 2026-12-25 |
 | [Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown](agent-building/own-a2ui-widgets.md) | Why the basic catalog is not enough, the page and agent pattern, the gotchas, and where coloured text can come from | 2026-12-29 |
-| [Evaluating CopilotKit's Generative UI](agent-building/copilotkit-generative-ui-evaluation.md) | What its 69-component catalog offers, what it requires, and why we did not adopt it | 2026-12-28 |
+| [Evaluating CopilotKit's Generative UI](agent-building/copilotkit-generative-ui-evaluation.md) | What its 69-component catalog offers, what it requires, and why we did not adopt it | 2026-12-30 |
 | [Asking with Choices: Who Decides the Widget](agent-building/asking-with-choices-and-capabilities.md) | Claude's question tool, A2UI's ChoicePicker, and how our code picks buttons, dropdown, chips or a text box from the data, the page and a config file | 2026-12-28 |
 | [A2UI Custom Catalogs in Practice: Slim Catalogs, Capabilities and Three Caveats](agent-building/a2ui-slim-catalogs-and-capabilities.md) | Why sending the whole catalog inline failed, and the documented slim-catalog route | 2026-12-28 |
 | [ask-agent Cost: Prompt Caching and What We Changed](agent-building/ask-agent-cost-and-prompt-caching.md) | How the provider's prompt cache works, what a turn costs, and the changes that cut the start from 8921 to 3861 tokens (and one that backfired) | 2026-12-29 |

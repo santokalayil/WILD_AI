@@ -2,7 +2,10 @@
 
 > Sources: AG-UI project, events page and the ag-ui-langgraph README, 2026-12-29; LangChain documentation, CopilotKit page, 2026-12-29; this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md); our own build, 2026-12-29
 > Raw: [AG-UI and LangGraph: documentation excerpts](../../raw/agent-building/2026-12-29-ag-ui-langgraph-docs.md)
-> Updated: 2026-12-29
+> Updated: 2026-12-30
+
+> **Status: Outdated** (2026-12-30)
+> This is the comparison that came before the move. We moved to AG-UI and retired our own stream; see [Moving Our Agent to AG-UI](moving-to-ag-ui.md). We did not take the ready-made `ag-ui-langgraph` package this article describes: we kept our own translator and added AG-UI output to it.
 
 ## Overview
 

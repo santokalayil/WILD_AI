@@ -5,7 +5,7 @@
 > Updated: 2026-12-30
 
 ## Overview
-We are moving the link between the agent and the page from our own six-event stream to AG-UI, one step at a time, with the old stream kept until the page has switched. The A2UI screens will ride inside an AG-UI `ACTIVITY_SNAPSHOT`, as described in [Where AG-UI, A2UI, A2A and MCP Sit](agent-protocol-map.md). This article records the versions we checked, what the libraries can and cannot do, and what each step found. Each step is one code commit and one commit for what it taught.
+We moved the link between the agent and the page from our own six-event stream to AG-UI, one step at a time, with the old stream kept until the page had switched. The move is finished: the old stream was retired in step 5. The A2UI screens will ride inside an AG-UI `ACTIVITY_SNAPSHOT`, as described in [Where AG-UI, A2UI, A2A and MCP Sit](agent-protocol-map.md). This article records the versions we checked, what the libraries can and cannot do, and what each step found. Each step is one code commit and one commit for what it taught.
 
 ## Versions
 A2UI needed no upgrade: the A2UI SDK is 0.15.0 with core 0.10.0 on PyPI, and the page packages are `web_core` 0.19.1 and `react` 0.17.3 on npm, which is what our projects already use. For AG-UI the released packages are `ag-ui-protocol` 1.0.1 for Python and `@ag-ui/client`, `@ag-ui/core` and `@ag-ui/encoder` 1.0.9 for JavaScript.
@@ -30,7 +30,7 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | 3c | Check the resume ids, answer several questions at once, and accept a cancelled resume | Done |
 | 3d | A Skip button on every question, so a user can send the cancel | Done |
 | 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Done |
-| 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
+| 5 | Our own stream is retired and the page, relay and agent speak AG-UI only; the demo agent moves into ask-agent; wiki and explainer updated | Done |
 
 ## Step 1: what was built and found
 `ask_agent/ag_ui.py` turns our turn events into AG-UI events, and `POST /ag-ui` serves them. The thread id is the session id and the text is the newest user message. Pieces of one message that share an id become one AG-UI message, and a failed turn closes any open message and ends with a run error carrying a fixed sentence, never the exception text. Screens and status lines are dropped for now, and `POST /turn` is unchanged. Run against the real model, the reply arrived as a started run, one assistant message written in pieces, and a finished run; a body that is not an AG-UI run input got a 422. The ask-agent tests passed, 284 of them, 9 new.
@@ -80,6 +80,14 @@ The page now has a second transport, `AguiSession` in `frontend/src/agui.ts`, bu
 - **One resume, all questions.** The page sends a resume only when every open question has an answer or a skip, as the protocol requires; a skip goes out as a `cancelled` entry.
 - **Checked in a real browser.** With `?transport=ag-ui` and the real model, a text turn streamed into one bubble, a bar chart drew, a question showed its buttons and the answer locked and faded the form, and Skip ended the turn and left the thread free for the next message. Every request went to `/api/ag-ui` and none to `/api/agent`.
 - **History round-trip.** The client sends the whole message history, activity messages included, on each run, and the Python run input accepted it with no change.
+
+## Step 5: the own stream is retired
+The page, the relay and the agent now speak AG-UI only. The `POST /turn` route and its server-sent events are gone from ask-agent, `POST /api/agent` and its runner, remote client and demo agent are gone from ask-ui, and the page lost its own-stream client and the `?transport=` setting. The ask-agent tests passed, 344 of them, the ask-ui server tests 10, and the page tests 150.
+- **The demo agent became an adapter.** It lived in ask-ui and spoke only our own stream. In ask-agent it is a second adapter of the `Agent` port (`ask_agent/demo.py`), selected with `ASK_AGENT_DEMO=1`, so the same AG-UI route serves it and the page can still be tried with no model and no env file. This is the first time the port paid off by itself.
+- **ask-ui became a plain relay.** It has one route, `POST /api/ag-ui`, and serves the built page. It needs an agent server, so `AGENT_URL` now defaults to where ask-agent normally runs, and a stopped agent gives a 502 with a fixed sentence. The unused A2UI dependency went too.
+- **Checked in a real browser, with no URL parameter.** Against the scripted demo agent the form drew, the answer came back, the form locked, and every request went to `/api/ag-ui`; the old route answered 404 on the new server. Against the real model a bar chart drew, a question was answered and locked, a question was skipped, and a normal message worked afterwards. One earlier run of my browser script failed with a detached frame error before any result, and a rerun passed; I did not find the cause.
+- **The explainer was out of date.** It said our own stream was what ran. The architecture arrows now name `/api/ag-ui` and `/ag-ui`, the protocol map marks AG-UI as used (the page reads it with `@ag-ui/client`, no CopilotKit), and the old stream is a labelled view of what AG-UI replaced. The AG-UI view now says what we really do: we did not take the ready-made `ag-ui-langgraph` package, we kept our own translator and added AG-UI output to it.
+- **Left on purpose.** `SanAgent` still understands a form click that arrives as a message (answer, Skip, or a blank answer), and 19 uses in its tests still drive that path. Only a client other than our page would send it now. Removing it means rewriting those tests to use the `answers` argument.
 
 ## What is not checked
 - Two questions open at once on the AG-UI page: tested with a scripted stream only, not with the real model in a browser.

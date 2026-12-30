@@ -2,7 +2,7 @@
 
 > Sources: A2UI project, v1.0 protocol specification, agent integration guide and v1.0 evolution guide (collected 2026-12-25); this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md) projects
 > Raw: [Protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI over MCP guide](../../raw/agent-building/a2ui-over-mcp-guide.md); [Agent integration guide](../../raw/agent-building/a2ui-agent-integration-guide.md); [Client integration guide](../../raw/agent-building/a2ui-client-integration-guide.md); [v1.0 evolution guide](../../raw/agent-building/a2ui-v1-0-evolution-guide.md); [Issue 4621: Express prompt and surface updates](../../raw/agent-building/a2ui-issue-4621-express-prompt-update.md)
-> Updated: 2026-12-25
+> Updated: 2026-12-30
 
 ## Overview
 A2UI is a protocol in which an agent describes a user interface as JSON messages and a renderer on the client draws it with its own components. The agent never ships HTML or code. We use protocol v1.0, the Python agent SDK on the server and the official React renderer in the browser. This article is the working summary: the message loop, how a model writes A2UI, and the rules that kept our chat app from breaking.
@@ -10,7 +10,7 @@ A2UI is a protocol in which an agent describes a user interface as JSON messages
 ## The loop
 - The agent sends messages: `createSurface` (start a UI region), `updateComponents`, `updateDataModel`, and `deleteSurface` ("Explicitly removes a surface and its contents from the UI").
 - The user acts, and the renderer sends back an `action` message. It carries the event `name`, the `surfaceId` where it happened, the `sourceComponentId`, a timestamp and an optional `context` of key-value parameters.
-- The protocol is transport-agnostic: it defines the message shapes, not how they travel. We send them as server-sent events from a plain HTTP route (see [The ask-* Stack](ask-stack-decisions.md)).
+- The protocol is transport-agnostic: it defines the message shapes, not how they travel. We send them inside AG-UI `ACTIVITY_SNAPSHOT` events from a plain HTTP route; until the move to AG-UI they went over our own server-sent events stream (see [Moving Our Agent to AG-UI](moving-to-ag-ui.md)).
 
 ## How the model writes A2UI
 The agent SDK's default inference format is called Express. It makes the model write compact blocks inside `<a2ui>` tags, which the SDK compiles into validated A2UI messages. The server side is:

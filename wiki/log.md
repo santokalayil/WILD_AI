@@ -271,3 +271,12 @@
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
 - Updated: Streaming an Agent Turn
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update; Disputed
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: AG-UI Compared With Our Own Stream
+- Updated: Where AG-UI, A2UI, A2A and MCP Sit
+- Updated: A2UI: Showing UI from an Agent
+- Updated: CopilotKit Generative UI: What It Offers and Why We Built Our Own

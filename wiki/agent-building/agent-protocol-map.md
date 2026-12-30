@@ -14,7 +14,7 @@ Status: reference. Only A2UI is used in our stack today.
 
 | Protocol | What it links | What travels | Do we use it |
 | --- | --- | --- | --- |
-| AG-UI | The agent and the app the user looks at | A live stream of events: words, tool calls, state, and the questions the agent asks | No. We send our own six events. |
+| AG-UI | The agent and the app the user looks at | A live stream of events: words, tool calls, state, and the questions the agent asks | Yes, since the move to AG-UI: the page and agent speak it, with no CopilotKit. Before that we sent our own six events. |
 | A2A | One agent and other agents, such as an orchestrator and its sub-agents | Tasks handed down and results handed back | No. Our sub-agents run in the same program. |
 | MCP | One agent and its own tools and data | The tool list, the calls and their results | No. Our tools are local functions. |
 | A2UI | Nothing: it is a payload, not a link | A description of a screen, as plain data | Yes. The agent writes it and the page draws it. |
@@ -45,7 +45,7 @@ The AG-UI documentation page on generative UI specs only lists A2UI as a spec it
 
 Two limits. The example envelope in the assistant-ui docs is labelled `v0.9`, and the middleware comment mentions the v0.9 envelope spec, so whether this convention carries A2UI 1.0, the version we use, was not checked. And all of this comes from search excerpts, not full pages, and none of it was run.
 
-Our stack uses none of the three. The agent sends A2UI over our own server-sent events stream. If we moved to AG-UI without CopilotKit, one reading of the sources (mine, not tested) is that the server would send the same operations inside one activity snapshot, and the page would pass `content.a2ui_operations` to the A2UI message processor it already has. The interactive version of this map in ask-ui lists the same three on its A2UI band, but its AG-UI line still says CopilotKit only and needs updating.
+Our stack uses AG-UI (since the move) and neither A2A nor MCP. The agent sends A2UI inside AG-UI activity snapshots, and the page passes `content.a2ui_operations` to the A2UI message processor it already has. See [Moving Our Agent to AG-UI](moving-to-ag-ui.md). The interactive version of this map in ask-ui says the same.
 
 ## AG-UI and A2A when an agent needs input
 
