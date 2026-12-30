@@ -226,3 +226,7 @@
 ## [2026-12-30] ingest | Where AG-UI, A2UI, A2A and MCP Sit
 - Disposition: Update
 - Raw: raw/agent-building/a2ui-agent-integration-guide.md; raw/agent-building/a2ui-over-mcp-guide.md
+
+## [2026-12-30] ingest | Where AG-UI, A2UI, A2A and MCP Sit
+- Disposition: Update; Disputed
+- Raw: raw/agent-building/2026-12-30-a2ui-over-ag-ui-without-copilotkit.md

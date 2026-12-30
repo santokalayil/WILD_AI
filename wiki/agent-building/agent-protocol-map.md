@@ -1,7 +1,7 @@
 # Where AG-UI, A2UI, A2A and MCP Sit
 
-> Sources: AG-UI project, agentic protocols, generative UI specs and interrupts pages, 2026-12-29; A2A project, A2A and MCP, life of a task and streaming pages, 2026-12-29; Google developers blog, Introducing A2UI, 2025-12-15; this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md); our own build, 2026-12-29
-> Raw: [Where AG-UI, A2UI, A2A and MCP sit: documentation excerpts](../../raw/agent-building/2026-12-29-protocol-map-sources.md); [A2UI agent integration guide](../../raw/agent-building/a2ui-agent-integration-guide.md); [Serve A2UI layouts from an MCP server](../../raw/agent-building/a2ui-over-mcp-guide.md)
+> Sources: AG-UI project, agentic protocols, generative UI specs and interrupts pages, 2026-12-29; A2A project, A2A and MCP, life of a task and streaming pages, 2026-12-29; Google developers blog, Introducing A2UI, 2025-12-15; this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md); our own build, 2026-12-29; assistant-ui docs, AG-UI repository and AG2 docs, search excerpts, 2026-12-30
+> Raw: [Where AG-UI, A2UI, A2A and MCP sit: documentation excerpts](../../raw/agent-building/2026-12-29-protocol-map-sources.md); [A2UI agent integration guide](../../raw/agent-building/a2ui-agent-integration-guide.md); [Serve A2UI layouts from an MCP server](../../raw/agent-building/a2ui-over-mcp-guide.md); [A2UI over AG-UI without CopilotKit: search excerpts](../../raw/agent-building/2026-12-30-a2ui-over-ag-ui-without-copilotkit.md)
 > Updated: 2026-12-30
 
 ## Overview
@@ -34,10 +34,18 @@ Two more facts from the A2UI post matter for a multi-agent app. "Orchestrator ag
 | Carried by | How the A2UI message travels |
 | --- | --- |
 | A2A | As data parts with the MIME type `application/a2ui+json`. The agent advertises A2UI support on its agent card, and the two sides negotiate the A2A extension per request. |
-| AG-UI | Through CopilotKit. When `injectA2UITool: true` is set, or the frontend supplies a catalog, CopilotKit injects the A2UI generation tool and translates tool calls and state deltas into AG-UI events. |
+| AG-UI | As an `ACTIVITY_SNAPSHOT` event with `activityType` set to `a2ui-surface`, and the A2UI operations under `content.a2ui_operations`. CopilotKit can produce and read these events, but it is not the only way (see below). |
 | MCP | The server publishes the layout once as a resource at an `a2ui://` address with the MIME type `application/a2ui+json`. A tool call then returns only a data update, as an embedded resource, with a plain text summary for hosts that cannot draw UI. The client caches the layout by its address. |
 
-Only the CopilotKit route is described for AG-UI in the A2UI guide, so what the raw AG-UI events look like was not checked. Our stack uses none of the three: the agent sends A2UI over our own server-sent events stream. The interactive version of this map in ask-ui lists the same three on its A2UI band.
+### AG-UI without CopilotKit
+The AG-UI documentation page on generative UI specs only lists A2UI as a spec it can carry; it does not say how. The convention comes from elsewhere in the AG-UI ecosystem:
+- **The events.** The assistant-ui docs say the AG-UI ecosystem carries A2UI as `ACTIVITY_SNAPSHOT` events with `activityType: "a2ui-surface"` and the operations under `content.a2ui_operations`, "the convention emitted by `@ag-ui/a2ui-middleware`". That middleware is in the AG-UI repository itself, not in CopilotKit. Its code comment says one stable message id carries the whole lifecycle: a status of building, retrying or failed before the screen is drawn, then the operations once it is drawn, each replacing the last, so the drawn screen takes the place of the skeleton.
+- **Not tied to CopilotKit.** assistant-ui reads these snapshots with its own `useAgUiRuntime`. AG2, a Python agent framework, has an AG-UI transport that emits one snapshot per turn, and a separate REST transport that serves the same agent without AG-UI.
+- **CopilotKit** is one more producer and reader of the same events. Its renderer reads the activity snapshot, and its runtime, when `injectA2UITool: true` is set or the frontend supplies a catalog, injects the A2UI generation tool and translates tool calls and state deltas into AG-UI events.
+
+Two limits. The example envelope in the assistant-ui docs is labelled `v0.9`, and the middleware comment mentions the v0.9 envelope spec, so whether this convention carries A2UI 1.0, the version we use, was not checked. And all of this comes from search excerpts, not full pages, and none of it was run.
+
+Our stack uses none of the three. The agent sends A2UI over our own server-sent events stream. If we moved to AG-UI without CopilotKit, one reading of the sources (mine, not tested) is that the server would send the same operations inside one activity snapshot, and the page would pass `content.a2ui_operations` to the A2UI message processor it already has. The interactive version of this map in ask-ui lists the same three on its A2UI band, but its AG-UI line still says CopilotKit only and needs updating.
 
 ## AG-UI and A2A when an agent needs input
 
@@ -64,7 +72,7 @@ The ids line up loosely. A thread in AG-UI and a context in A2A both hold a conv
 
 ## What we have not checked
 
-We read the AG-UI interrupts and events pages and the A2A task and streaming pages, not the full specifications, and we ran none of the four. The A2A task state "submitted" is not in the pages we read, so it is left out of the table. Which A2UI version a given AG-UI or A2A integration carries was not checked.
+We read the AG-UI interrupts and events pages and the A2A task and streaming pages, not the full specifications, and we ran none of the four. The A2A task state "submitted" is not in the pages we read, so it is left out of the table. Which A2UI version a given AG-UI or A2A integration carries was not checked, except that the AG-UI example found uses v0.9.
 
 ## How we explain it in the page
 

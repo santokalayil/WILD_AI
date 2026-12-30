@@ -37,6 +37,13 @@ describe('how A2UI travels inside each of the others', () => {
     });
   });
 
+  it('says the AG-UI route is an activity snapshot event, and that CopilotKit is not the only way', () => {
+    const agui = rides.find((r) => r.on === 'AG-UI')!;
+    expect(agui.how).toContain('ACTIVITY_SNAPSHOT');
+    expect(agui.how).toMatch(/not the only/i);
+    expect(agui.how).toContain('0.9');
+  });
+
   it('is only on the A2UI row', () => {
     PROTOCOLS.filter((p) => p.id !== 'a2ui').forEach((p) => expect(p.rides).toBeUndefined());
   });
