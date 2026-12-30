@@ -19,6 +19,15 @@ export const NO_STEPS: Steps = {done: [], current: null};
 export const MAX_DONE = 4;
 
 /**
+ * The agent's own words for "a model step is running": the wait for the model, not something it did. They flash
+ * while they last and are never kept in the finished list, because a tick for "Thinking" at the top of every
+ * list says nothing the user needs, and only the tool steps are worth keeping. The page and the agent share
+ * these words by agreement (ask-agent's stream.py has them as THINKING and AFTER_TOOLS); if the agent changes
+ * them, the worst that happens is that they show up as ticked lines.
+ */
+export const PASSING: ReadonlySet<string> = new Set(['Thinking…', 'Putting the answer together…']);
+
+/**
  * The agent says "label…" and then, when it knows who or what it is for, "label: detail…". That is the same step
  * said again with more words, not a new step. (A model that sends the tool's name and all its arguments in one
  * burst makes the two arrive in the same millisecond.) The colon is required so that two tools whose names start
@@ -33,6 +42,7 @@ export function startStep(steps: Steps, line: string): Steps {
   const next = line.trim();
   if (!next || next === steps.current) return steps; // the page and the agent both say "Thinking…" at the start
   if (steps.current === null || refines(steps.current, next)) return {done: steps.done, current: next};
+  if (PASSING.has(steps.current)) return {done: steps.done, current: next}; // a model-step line is dropped, not kept
   return {done: [...steps.done, steps.current].slice(-MAX_DONE), current: next};
 }
 
