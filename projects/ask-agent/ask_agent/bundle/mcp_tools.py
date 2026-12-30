@@ -25,6 +25,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
 from ask_agent.bundle.profile import BundleError, McpServerSpec
+from ask_agent.bundle.remote import cause, headers_from_env
 from ask_agent.bundle.runsync import run_sync
 from ask_agent.logger import get_logger
 from ask_agent.progress import labeled
@@ -34,17 +35,6 @@ logger = get_logger(__name__)
 TOOL_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")  # what model providers accept as a tool name
 # The timeouts the mcp package uses for its own HTTP client: a server may hold a response stream open for a long time.
 HTTP_TIMEOUT = httpx2.Timeout(30.0, read=300.0)
-
-
-def _headers(spec: McpServerSpec, env: Mapping[str, str]) -> dict[str, str]:
-    """The request headers, read from the environment. A missing variable is named; a value is never printed."""
-    headers: dict[str, str] = {}
-    for header, variable in spec.headers_env.items():
-        value = env.get(variable)
-        if not value:
-            raise BundleError(f"MCP server {spec.name!r}: the environment variable {variable} is not set (it holds the {header} header)")
-        headers[header] = value
-    return headers
 
 
 @asynccontextmanager
@@ -65,13 +55,6 @@ async def _list_tools(spec: McpServerSpec, headers: dict[str, str]) -> list[Any]
                 cursor = page.next_cursor
                 if not cursor:
                     return tools
-
-
-def _cause(problem: BaseException) -> str:
-    """The type of the error that really happened: a failed connection arrives wrapped in an ExceptionGroup."""
-    while isinstance(problem, BaseExceptionGroup) and problem.exceptions:
-        problem = problem.exceptions[0]
-    return type(problem).__name__
 
 
 def _text_of(result: Any) -> str:
@@ -96,7 +79,7 @@ def _tool(spec: McpServerSpec, headers: dict[str, str], remote: Any) -> BaseTool
         except TimeoutError:
             return f"The tool {name} timed out after {spec.timeout_seconds:g} seconds."
         except Exception as problem:  # the type only: a message can carry a url or a header
-            logger.warning("MCP tool %s failed: %s", name, _cause(problem))
+            logger.warning("MCP tool %s failed: %s", name, cause(problem))
             return f"The tool {name} could not be reached. Say so to the user instead of guessing its answer."
 
     def call_sync(**arguments: Any) -> str:
@@ -113,11 +96,11 @@ def _tool(spec: McpServerSpec, headers: dict[str, str], remote: Any) -> BaseTool
 
 
 async def _load_one(spec: McpServerSpec, env: Mapping[str, str]) -> list[BaseTool]:
-    headers = _headers(spec, env)  # a missing variable is a mistake in the bundle, even for an optional server
+    headers = headers_from_env(f"MCP server {spec.name!r}", spec.headers_env, env)  # a missing variable is a mistake in the bundle, even for an optional server
     try:
         offered = {tool.name: tool for tool in await _list_tools(spec, headers)}
     except Exception as problem:
-        reason = f"MCP server {spec.name!r} could not be reached ({_cause(problem)})"
+        reason = f"MCP server {spec.name!r} could not be reached ({cause(problem)})"
         if spec.optional:
             logger.warning("%s; it is optional, so its tools are left out", reason)
             return []

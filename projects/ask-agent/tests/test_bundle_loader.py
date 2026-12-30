@@ -155,11 +155,10 @@ def test_load_bundle_works_inside_a_running_loop(tmp_path):
     assert asyncio.run(inside()).name == "Acme Bot"
 
 
-def test_a2a_agents_are_not_built_yet(tmp_path):
-    # replaced by the real thing in the A2A task
-    a2a = 'features = []\n[[subagents]]\nkind = "a2a"\nname = "r"\ndescription = "d"\nurl = "http://x"\n'
+def test_agent_protocol_sub_agents_are_reserved_and_not_built_yet(tmp_path):
+    reserved = 'features = []\n[[subagents]]\nkind = "agent-protocol"\nname = "r"\ndescription = "d"\n'
     with pytest.raises(BundleError) as error:
-        load_bundle(make(tmp_path / "b", a2a))
+        load_bundle(make(tmp_path / "b", reserved))
     assert "not built yet" in str(error.value) and "r" in str(error.value)
 
 

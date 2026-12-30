@@ -17,3 +17,11 @@ name = "demo"
 url = "http://127.0.0.1:8101/mcp"
 tools = ["shout"]
 optional = true
+
+# The example A2A agent (`uv run python examples/a2a_agent.py --port 8102`). Optional, so a start without it is quiet.
+[[subagents]]
+kind = "a2a"
+name = "shouter"
+description = "Repeats a message in capital letters."
+url = "http://127.0.0.1:8102"
+optional = true

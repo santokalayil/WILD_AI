@@ -14,6 +14,7 @@ from typing import Any
 
 from langchain_core.tools import BaseTool
 
+from ask_agent.bundle.a2a_agent import build_a2a_subagents
 from ask_agent.bundle.mcp_tools import load_mcp_tools
 from ask_agent.bundle.parts import PromptParts
 from ask_agent.bundle.profile import (
@@ -122,11 +123,15 @@ async def aload_bundle(folder: Path | str | None = None) -> Bundle:
             raise BundleError(f"{folder / 'profile.toml'}: the MCP tool {tool.name!r} has the same name as another tool")
         taken.add(tool.name)
         tools.append(tool)
+    remote = {sub["name"]: sub for sub in await build_a2a_subagents([s for s in profile.subagents if isinstance(s, A2aSubAgentSpec)])}
     subagents: list[dict[str, Any]] = []
-    for spec in profile.subagents:
+    for spec in profile.subagents:  # in the order the profile lists them
         if isinstance(spec, LocalSubAgentSpec):
             subagents.append(_local_subagent(folder, spec, tools))
-        elif isinstance(spec, (A2aSubAgentSpec, AgentProtocolSubAgentSpec)):
+        elif isinstance(spec, A2aSubAgentSpec):
+            if spec.name in remote:  # an optional one that could not be reached is missing
+                subagents.append(remote[spec.name])
+        elif isinstance(spec, AgentProtocolSubAgentSpec):
             raise BundleError(f"{folder / 'profile.toml'}: sub-agent {spec.name!r} of kind {spec.kind!r} is not built yet")
     prompt_file = folder / PROMPT_FILE
     parts = PromptParts(
@@ -143,8 +148,15 @@ async def aload_bundle(folder: Path | str | None = None) -> Bundle:
         tools=tools,
         subagents=subagents,
         widgets=profile.widgets,
-        labels=labels_of(tools),
+        labels=_labels(tools, subagents),
     )
+
+
+def _labels(tools: list[BaseTool], subagents: list[dict[str, Any]]) -> dict[str, ToolLabel]:
+    labels = labels_of(tools)
+    if subagents:  # Deep Agents' own `task` tool hands work to a sub-agent; say which one instead of "Using task"
+        labels.setdefault("task", ToolLabel("Asking a sub-agent", "subagent_type"))
+    return labels
 
 
 def load_bundle(folder: Path | str | None = None) -> Bundle:
