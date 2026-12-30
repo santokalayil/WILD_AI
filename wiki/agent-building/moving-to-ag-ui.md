@@ -76,7 +76,8 @@ The protocol could take a cancel, but no form offered one. The form builder now 
 - The page side: nothing reads `/ag-ui` yet, nothing sends the capabilities entry yet, and nothing sends a resume yet.
 - Whether `@ag-ui/client` 1.0.9 can read activity snapshots and interrupts without CopilotKit. Step 4 will show.
 - Whether the real model behaves with two parallel questions: that case is tested with the scripted model only.
-- The prompt: the model can ask again in plain words after a cancel.
+- The prompt: after a cancel or a Skip, the model follows the cancel but can still ask for the name in plain words. Both real runs did, though the tool result says not to ask again.
+  - **Option, not done:** one short rule in the system prompt, for example that a skipped question is not asked again and the agent offers what it can do without the answer. It changes the system prompt, so it affects prompt caching a little, and it needs real-model re-runs to show it works.
 - The Skip button on AG-UI: the page does not speak AG-UI yet, so the click that becomes a `cancelled` resume entry is step 4. On `POST /turn` it works today.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
