@@ -71,8 +71,11 @@ checked as A2UI.
 
 **Page (ask-ui frontend)**:
 - `SessionHandlers.onReasoningDelta(id, text)`, called from the new subscriber hooks in `agui.ts`.
-- A small pane near the status steps shows the reasoning text as it grows: muted, a few lines tall, scrolled to the
-  newest words, labelled "Reasoning summary". It is cleared when the answer starts and when a run ends.
+- A small pane near the status steps shows the reasoning text as it grows: muted, a few lines tall, labelled
+  "Reasoning summary". Changed after the measurements below: the summary arrives about half a second before the
+  answer, so clearing it when the answer starts would hide it almost at once. It is open while the run lasts, closed
+  when the run ends, and stays one click away until the next question starts. A block that runs long keeps its
+  newest 1500 characters and the pane scrolls.
 - Plain React state, same lifecycle as `steps`; the rules (append, clear) live in a no-React module so they test alone.
 - Page switch: `?reasoning=off` hides the pane for one visit (same pattern as `?stagger=off`); default on.
   A bundle that does not request a summary never sends any, so the pane never appears for it.
