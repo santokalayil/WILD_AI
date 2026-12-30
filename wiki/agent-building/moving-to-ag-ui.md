@@ -25,7 +25,8 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | --- | --- | --- |
 | 1 | `POST /ag-ui` on ask-agent: a text turn as run started, text messages in pieces, run finished or run error | Done |
 | 2 | A2UI screens as `ACTIVITY_SNAPSHOT` with version 1.0, and status lines as steps | Done |
-| 3 | Pass `renderer_capabilities` on the AG-UI route, then `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Next |
+| 3a | Pass `renderer_capabilities` on the AG-UI route, as one `context` entry | Done |
+| 3b | `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Next |
 | 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Not started |
 | 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
 
@@ -37,10 +38,16 @@ An A2UI screen now leaves as an `ACTIVITY_SNAPSHOT` with `activityType` `a2ui-su
 - **One operation paints a whole screen.** In A2UI 1.0 the `createSurface` message carries its components inline, so the chart snapshot held a single operation. The snapshot still holds a list, because a surface can get more operations later, and each snapshot is a full replay of the surface.
 - **The message id includes the run id.** The convention in the AG-UI middleware keys the id on the outer tool call. Ours is `a2ui-surface-<runId>-<surfaceId>`, so a surface id that the model reuses in a later run does not overwrite the earlier screen. This is our choice.
 - **Status lines are steps, not tool calls.** AG-UI has a step event pair with a free-text name, which fits a line like Drawing a chart. The alternatives were a custom event or real tool-call events; a step needs no extra convention. This is our choice, and how a page shows steps is decided in step 4.
-- **Not carried yet:** `renderer_capabilities`. On the AG-UI route the agent treats a run as if the page sent nothing, which allows every catalog. It moves to step 3.
+- **Not carried yet:** `renderer_capabilities`. On the AG-UI route the agent treats a run as if the page sent nothing, which allows every catalog. Step 3a carries it.
+
+## Step 3a: what was built and found
+AG-UI has no field for what the page can draw, so the page lists it in the run input's `context` list: one entry whose `description` is `A2UI renderer capabilities` and whose `value` is the A2UI capabilities as JSON text, for example `{"1.0": {"supportedCatalogIds": [...]}}`. The route reads that entry, checks it with the A2UI capabilities model and hands it to the agent, which adapts the same way as on `POST /turn`. The ask-agent tests passed, 295 of them, 4 new.
+- **The entry is our own convention.** The AG-UI middleware uses a `context` entry for its schema, so a `context` entry is the nearest fit, but the description string and the JSON shape are our choice, not the standard's.
+- **A bad entry is a 422, a missing one is not an error.** Text that is not JSON, JSON that is not an object, or an object that is not capabilities gets a 422 with the reason. Other `context` entries are ignored, and no entry means the page sent nothing, which allows every catalog, the same as on `POST /turn`.
+- **It works end to end.** Run against the real model, a chart request with a `context` entry that listed only the basic catalog drew no chart. The agent answered with a text bar chart and logged `catalogs=basic`, so the chart tool was hidden from it.
 
 ## What is not checked
-- The page side: nothing reads `/ag-ui` yet.
+- The page side: nothing reads `/ag-ui` yet, and nothing sends the capabilities entry yet.
 - Whether `@ag-ui/client` 1.0.9 can read activity snapshots without CopilotKit, and how the interrupt and resume round trip behaves with our LangGraph forms. Steps 3 and 4 will show.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
