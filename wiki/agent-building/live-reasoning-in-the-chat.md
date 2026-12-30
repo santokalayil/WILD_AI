@@ -37,6 +37,12 @@ Checked with LangChain's run collector in the same process (the LangSmith site i
 
 Built (2026-12-30). The first version put the steps and the reasoning in one box above the message box, reset on each question. The summary arrives only half a second before the answer, so the box hid it almost at once and kept nothing. The page now keeps them per turn: one "work" block per run, put into the chat just above that run's answer or widget, open and live while the agent works, folded to one line (for example "Worked on this · 2 steps · reasoning summary") when the run ends, and kept for the rest of the visit. A question and its later answer are two runs, so two blocks. A block keeps every tool step of its turn; "Thinking…" and "Putting the answer together…" are not kept. The page setting `?progress=inline|bottom|off` (default inline) chooses it: `bottom` is the older single box, `off` shows nothing. `?reasoning=off` separately hides only the summary. It is a page change only; the agent and the AG-UI stream are unchanged. In a real browser run, two turns gave two folded blocks in place, one above an answer and one above a chart widget.
 
+## Where a summary sits among the steps
+
+Built (2026-12-30). The block first drew all its steps, then every reasoning summary under them. A summary that arrived after two steps was then pushed down by each step that came later, so the order on screen was not the order things happened. A summary now records how many steps were kept when it began, and the block draws it after that many steps; steps that come later go below it. A summary that began before any step is drawn above them all, and two that began together keep the order they began in. The model-step lines are not counted, because they are not kept. The tool-call list stays below the whole timeline.
+
+In a real run the summary appeared after its steps and never moved afterwards. That run did not hit the exact case that was reported (steps arriving after a summary); the unit tests cover it.
+
 ## See Also
 
 - [Streaming an Agent Turn](streaming-agent-turns.md)
