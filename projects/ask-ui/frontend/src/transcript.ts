@@ -1,10 +1,13 @@
 // The chat transcript as plain data, so the way it grows while the agent is writing can be tested.
 
+import type {Work} from './work';
+
 export type Item =
   | {kind: 'user'; text: string}
   | {kind: 'agent'; text: string; id?: string}
   | {kind: 'error'; text: string}
-  | {kind: 'surface'; id: string; delay?: number}; // `delay`: ms to wait before showing it, see nextReveal
+  | {kind: 'surface'; id: string; delay?: number} // `delay`: ms to wait before showing it, see nextReveal
+  | {kind: 'work'; work: Work}; // what the agent did in one run: its steps and reasoning, just above that run's answer
 
 /** Add a streamed piece to the agent message with this id, or start that message. Returns a new list. */
 export function appendDelta(items: Item[], id: string, text: string): Item[] {

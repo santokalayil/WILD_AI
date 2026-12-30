@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {MAX_DONE, NO_STEPS, PASSING, finishedLabel, startStep, type Steps} from './steps';
+import {MAX_DONE, NO_STEPS, PASSING, finishedLabel, startStep, startStepKeeping, type Steps} from './steps';
 
 const run = (...lines: string[]): Steps => lines.reduce(startStep, NO_STEPS);
 
@@ -85,5 +85,15 @@ describe('the steps the agent reports while it works', () => {
   it('writes a finished step without its trailing ellipsis', () => {
     expect(finishedLabel('Thinking…')).toBe('Thinking');
     expect(finishedLabel('Found 6 months of sales for Sajan')).toBe('Found 6 months of sales for Sajan');
+  });
+});
+
+describe('startStepKeeping', () => {
+  it('keeps as many finished steps as it is told to, all of them with Infinity', () => {
+    const lines = ['A: x…', 'B: x…', 'C: x…', 'D: x…', 'E: x…', 'F: x…', 'G: x…'];
+    const all = lines.reduce((steps, line) => startStepKeeping(steps, line, Infinity), NO_STEPS);
+    expect(all.done).toHaveLength(6);
+    const two = lines.reduce((steps, line) => startStepKeeping(steps, line, 2), NO_STEPS);
+    expect(two.done).toEqual(['E: x…', 'F: x…']);
   });
 });

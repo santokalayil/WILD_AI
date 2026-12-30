@@ -11,6 +11,8 @@ import type {Session, SessionHandlers} from './session';
 import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
+import {WorkBlock} from './WorkBlock';
+import {finishWork, newWork, settle, updateLastWork, workReasoning, workStatus} from './work';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -23,6 +25,7 @@ function sessionId(): string {
 }
 
 export default function App() {
+  const [{progress, showReasoning}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning= for one visit
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<Steps>(NO_STEPS); // what the agent is doing now, and what it has finished
@@ -34,26 +37,39 @@ export default function App() {
 
   // Built once. The session and the processor point at each other, so they are made together.
   const [{session, processor}] = useState(() => {
-    const {showReasoning} = readConfig(window.location.search); // ?reasoning=off hides the summary for one visit
+    const inline = progress === 'inline';
+    const bottom = progress === 'bottom';
     const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
       onTextDelta: (id, text) => {
-        setSteps(NO_STEPS); // the answer is arriving, so the steps are no longer needed
-        setItems((list) => appendDelta(list, id, text));
+        if (bottom) setSteps(NO_STEPS); // the answer is arriving, so the box at the bottom is no longer needed
+        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text)); // the block in the chat stops pulsing
       },
-      onStatus: (line) => setSteps((current) => startStep(current, line)),
+      onStatus: (line) => {
+        if (inline) setItems((list) => updateLastWork(list, (work) => workStatus(work, line)));
+        else if (bottom) setSteps((current) => startStep(current, line));
+      },
       onReasoningDelta: (id, text) => {
-        if (showReasoning) setReasoning((current) => addReasoning(current, id, text));
+        if (!showReasoning) return;
+        if (inline) setItems((list) => updateLastWork(list, (work) => workReasoning(work, id, text)));
+        else if (bottom) setReasoning((current) => addReasoning(current, id, text));
       },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);
-        if (isBusy) setReasoning(NO_REASONING); // a new question: the last summary is about the one before
-        setSteps(isBusy ? startStep(NO_STEPS, 'Thinking…') : NO_STEPS); // at once, before the agent's own lines arrive
+        if (inline) {
+          // A run starts: its block goes into the chat now, just above whatever the run answers, and stays there.
+          setItems((list) => (isBusy ? [...list, {kind: 'work', work: newWork()}] : updateLastWork(list, finishWork)));
+        }
+        if (bottom) {
+          if (isBusy) setReasoning(NO_REASONING); // a new question: the last summary is about the one before
+          setSteps(isBusy ? startStep(NO_STEPS, 'Thinking…') : NO_STEPS); // at once, before the agent's own lines arrive
+        }
       },
       onA2ui: async (message) => {
-        setSteps(NO_STEPS);
+        if (bottom) setSteps(NO_STEPS);
+        if (inline) setItems((list) => updateLastWork(list, settle)); // a widget is the answer: the block stops pulsing
         await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
       },
     };
@@ -120,6 +136,7 @@ export default function App() {
               </SurfaceFrame>
             ) : null;
           }
+          if (item.kind === 'work') return <WorkBlock work={item.work} key={`w-${index}`} />;
           if (item.kind === 'agent') {
             return (
               <div className="bubble agent markdown" key={index}>
@@ -135,8 +152,12 @@ export default function App() {
         })}
         <div ref={bottom} />
       </div>
-      <ReasoningPane reasoning={reasoning} busy={busy} />
-      <StatusSteps steps={steps} />
+      {progress === 'bottom' && (
+        <>
+          <ReasoningPane reasoning={reasoning} busy={busy} />
+          <StatusSteps steps={steps} />
+        </>
+      )}
       <form className="composer" onSubmit={submit}>
         <input
           value={draft}

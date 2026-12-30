@@ -1,14 +1,23 @@
 // Settings for the page. Change a default here, or override one for a single visit with a URL parameter,
-// with no rebuild: http://localhost:8000/?stagger=off or ?reasoning=off
+// with no rebuild: http://localhost:8000/?stagger=off, ?reasoning=off or ?progress=bottom
 
 export interface PageConfig {
   /** Fade widgets in, and when several arrive together show them one after another (see `nextReveal`). */
   staggerWidgets: boolean;
   /** Show the model's reasoning summary when the agent sends one. (A bundle that does not ask for it sends none.) */
   showReasoning: boolean;
+  /**
+   * Where what the agent is doing (the steps, and the reasoning summary) is shown. `inline`: in a block inside each
+   * turn, above its answer, kept after the turn. `bottom`: one box above the message box, reset on each question.
+   * `off`: nowhere.
+   */
+  progress: Progress;
 }
 
-export const DEFAULTS: PageConfig = {staggerWidgets: true, showReasoning: true};
+export type Progress = 'inline' | 'bottom' | 'off';
+const PROGRESS: ReadonlySet<string> = new Set<Progress>(['inline', 'bottom', 'off']);
+
+export const DEFAULTS: PageConfig = {staggerWidgets: true, showReasoning: true, progress: 'inline'};
 
 const ON = new Set(['on', '1', 'true']);
 const OFF = new Set(['off', '0', 'false']);
@@ -20,8 +29,10 @@ export function readConfig(search: string, defaults: PageConfig = DEFAULTS): Pag
     const asked = params.get(name)?.toLowerCase() ?? '';
     return ON.has(asked) ? true : OFF.has(asked) ? false : fallback;
   };
+  const place = params.get('progress')?.toLowerCase() ?? '';
   return {
     staggerWidgets: choose('stagger', defaults.staggerWidgets),
     showReasoning: choose('reasoning', defaults.showReasoning),
+    progress: PROGRESS.has(place) ? (place as Progress) : defaults.progress,
   };
 }
