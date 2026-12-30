@@ -61,7 +61,7 @@ export const PROTOCOLS: readonly Protocol[] = [
     rides: [
       {
         on: 'AG-UI',
-        how: 'Through CopilotKit, which adds an A2UI tool to the agent and turns its tool calls and state changes into AG-UI events.',
+        how: 'As an ACTIVITY_SNAPSHOT event of type a2ui-surface, with the A2UI operations inside it. CopilotKit can send and read it, but it is not the only way. The example found is for version 0.9.',
       },
       {
         on: 'A2A',
