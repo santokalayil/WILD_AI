@@ -29,7 +29,7 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | 3b | `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Done |
 | 3c | Check the resume ids, answer several questions at once, and accept a cancelled resume | Done |
 | 3d | A Skip button on every question, so a user can send the cancel | Done |
-| 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Not started |
+| 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Done |
 | 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
 
 ## Step 1: what was built and found
@@ -68,17 +68,24 @@ The AG-UI spec made these three things less optional than step 3b treated them. 
 
 ## Step 3d: a Skip button on every question
 The protocol could take a cancel, but no form offered one. The form builder now adds a Skip button that sends a `user_cancel` event with nothing in it, so it works with the fields empty. It is on by default and `allow_cancel` in `widgets.toml` turns it off. The ask-agent tests passed, 335 of them.
-- **One builder, both routes.** On `POST /turn` the click makes the agent resume every open question as cancelled, and the model is told that the user chose not to answer. On AG-UI the page will turn the same click into a `cancelled` resume entry, which is part of step 4.
+- **One builder, both routes.** On `POST /turn` the click makes the agent resume every open question as cancelled, and the model is told that the user chose not to answer. On AG-UI the page turns the same click into a `cancelled` resume entry (step 4).
 - **The click names no question, so it skips every open one.** Usually there is one. With two open at once, Skip on either form skips both on `POST /turn`; the AG-UI route can do better, because a resume names each interrupt.
 - **Checked in a real browser.** Against the real model, a request with no customer named drew a form with the two customers as buttons, an "other" box and a Skip button. Clicking Skip with nothing typed locked and faded the form like an answered one, and the model replied that the selection was cancelled and asked for a name. The existing answered-form lock needed no change.
 
+## Step 4: the page reads AG-UI
+The page now has a second transport, `AguiSession` in `frontend/src/agui.ts`, built on `@ag-ui/client` 1.0.9. It is chosen with `?transport=ag-ui` and the default stays on our own stream until step 5. The relay needed no change, because the pass-through route from the last step already carries the stream. The page tests passed, 158 of them, 24 of them new, and breaking each of three rules made a test fail.
+- **It works without CopilotKit.** The client reads our activity snapshots and interrupts through a plain subscriber, so the open question from the earlier steps is answered: `@ag-ui/client` alone is enough for a page that is not CopilotKit.
+- **A snapshot repeats the whole surface.** The page remembers the operations it already applied for each message id and passes on only the new ones, so the processor never sees a surface created twice.
+- **A click names its question by surface id.** The agent puts the surface id in the interrupt, and the page matches the click to the open question by it. With one open question it needs no match.
+- **One resume, all questions.** The page sends a resume only when every open question has an answer or a skip, as the protocol requires; a skip goes out as a `cancelled` entry.
+- **Checked in a real browser.** With `?transport=ag-ui` and the real model, a text turn streamed into one bubble, a bar chart drew, a question showed its buttons and the answer locked and faded the form, and Skip ended the turn and left the thread free for the next message. Every request went to `/api/ag-ui` and none to `/api/agent`.
+- **History round-trip.** The client sends the whole message history, activity messages included, on each run, and the Python run input accepted it with no change.
+
 ## What is not checked
-- The page side: nothing reads `/ag-ui` yet, nothing sends the capabilities entry yet, and nothing sends a resume yet.
-- Whether `@ag-ui/client` 1.0.9 can read activity snapshots and interrupts without CopilotKit. Step 4 will show.
+- Two questions open at once on the AG-UI page: tested with a scripted stream only, not with the real model in a browser.
 - Whether the real model behaves with two parallel questions: that case is tested with the scripted model only.
 - The prompt: after a cancel or a Skip, the model follows the cancel but can still ask for the name in plain words. Both real runs did, though the tool result says not to ask again.
   - **Option, not done:** one short rule in the system prompt, for example that a skipped question is not asked again and the agent offers what it can do without the answer. It changes the system prompt, so it affects prompt caching a little, and it needs real-model re-runs to show it works.
-- The Skip button on AG-UI: the page does not speak AG-UI yet, so the click that becomes a `cancelled` resume entry is step 4. On `POST /turn` it works today.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
 ## See Also
