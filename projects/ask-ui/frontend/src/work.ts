@@ -64,3 +64,17 @@ export function updateLastWork(items: Item[], change: (work: Work) => Work): Ite
   const found = items[at] as Extract<Item, {kind: 'work'}>;
   return items.map((item, index) => (index === at ? {...found, work: change(found.work)} : item));
 }
+
+/**
+ * A line or a piece of reasoning arrived while a run goes on. It goes into the block at the end of the chat. If words
+ * or a widget came after that block, the work that follows them is a new block below them, and the block before is
+ * finished: the chat then reads in the order things happened (steps, words, steps, words), and the words are not
+ * pushed down by steps that came later.
+ */
+export function updateWork(items: Item[], change: (work: Work) => Work): Item[] {
+  const at = items.findLastIndex((item) => item.kind === 'work');
+  if (at < 0) return items;
+  if (at === items.length - 1) return updateLastWork(items, change);
+  const before = items.map((item, index) => (index === at && item.kind === 'work' ? {...item, work: finishWork(item.work)} : item));
+  return [...before, {kind: 'work', work: change({steps: NO_STEPS, reasoning: NO_REASONING, running: true})}];
+}

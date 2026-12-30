@@ -7,6 +7,7 @@ All notable changes to ask-ui are written here, newest first. The format follows
 ## [Unreleased]
 
 ### Fixed
+- Steps that come after some of the agent's words now go in a new block below those words, so the chat reads in the order things happened. Before, the words were pushed down by steps added to the block above them.
 - Typing while a question is open still skips that question first, but the agent's reply to the skip ("the selection was canceled") and its steps are no longer shown. You typed something else and want the answer to that. If the skip makes the agent ask something new, or fails, what it said is shown after all.
 
 ## [0.3.0] - 2026-12-30

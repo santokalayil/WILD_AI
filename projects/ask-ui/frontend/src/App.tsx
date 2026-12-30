@@ -12,7 +12,7 @@ import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 import {WorkBlock} from './WorkBlock';
-import {finishWork, newWork, settle, updateLastWork, workReasoning, workStatus} from './work';
+import {finishWork, newWork, settle, updateLastWork, updateWork, workReasoning, workStatus} from './work';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -46,12 +46,12 @@ export default function App() {
         setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text)); // the block in the chat stops pulsing
       },
       onStatus: (line) => {
-        if (inline) setItems((list) => updateLastWork(list, (work) => workStatus(work, line)));
+        if (inline) setItems((list) => updateWork(list, (work) => workStatus(work, line)));
         else if (bottom) setSteps((current) => startStep(current, line));
       },
       onReasoningDelta: (id, text) => {
         if (!showReasoning) return;
-        if (inline) setItems((list) => updateLastWork(list, (work) => workReasoning(work, id, text)));
+        if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text)));
         else if (bottom) setReasoning((current) => addReasoning(current, id, text));
       },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms

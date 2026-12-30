@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {finishWork, hasContent, newWork, settle, updateLastWork, workReasoning, workStatus, workSummary} from './work';
+import {finishWork, hasContent, newWork, settle, updateLastWork, updateWork, workReasoning, workStatus, workSummary} from './work';
 import type {Item} from './transcript';
 
 describe("a turn's work block", () => {
@@ -71,5 +71,59 @@ describe('updateLastWork', () => {
   it('returns the same list when there is no work block', () => {
     const items: Item[] = [{kind: 'user', text: 'hi'}];
     expect(updateLastWork(items, (work) => work)).toBe(items);
+  });
+});
+
+describe('updateWork: the chat reads in the order things happened', () => {
+  const running = (): Item => ({kind: 'work', work: newWork()});
+  const said: Item = {kind: 'agent', id: 'm1', text: 'Let me look.'};
+  const line = (work: ReturnType<typeof newWork>) => workStatus(work, 'Reading the sales figures: Sajan…');
+
+  it('puts a line into the block at the end of the chat, as updateLastWork does', () => {
+    const items: Item[] = [{kind: 'user', text: 'hi'}, running()];
+    const next = updateWork(items, line);
+    expect(next).toHaveLength(2);
+    expect((next[1] as any).work.steps.current).toBe('Reading the sales figures: Sajan…');
+  });
+
+  it('starts a new block below the words when a line comes after them, and the old block stops running', () => {
+    const items: Item[] = [{kind: 'user', text: 'hi'}, running(), said];
+    const next = updateWork(items, line);
+    expect(next.map((item) => item.kind)).toEqual(['user', 'work', 'agent', 'work']);
+    expect((next[1] as any).work.running).toBe(false);
+    expect((next[3] as any).work.running).toBe(true);
+    expect((next[3] as any).work.steps).toEqual({done: [], current: 'Reading the sales figures: Sajan…'});
+    expect(next[2]).toBe(said);
+  });
+
+  it('does the same after a widget', () => {
+    const items: Item[] = [running(), {kind: 'surface', id: 'chart-1'}];
+    expect(updateWork(items, line).map((item) => item.kind)).toEqual(['work', 'surface', 'work']);
+  });
+
+  it('keeps filling the new block with the lines that follow', () => {
+    let items: Item[] = [running(), said];
+    items = updateWork(items, line);
+    items = updateWork(items, (work) => workStatus(work, 'Adding up the sales: Sajan…'));
+    expect(items.map((item) => item.kind)).toEqual(['work', 'agent', 'work']);
+    expect((items[2] as any).work.steps.done).toEqual(['Reading the sales figures: Sajan…']);
+    expect((items[2] as any).work.steps.current).toBe('Adding up the sales: Sajan…');
+  });
+
+  it('puts reasoning that comes after the words in the new block too', () => {
+    const next = updateWork([running(), said], (work) => workReasoning(work, 'r1', 'notes'));
+    expect((next[2] as any).work.reasoning.text).toBe('notes');
+  });
+
+  it('leaves an earlier turn alone: its block is not touched, only the newest turn grows a block', () => {
+    const earlier = {kind: 'work', work: finishWork(workStatus(newWork(), 'Old step…'))} as Item;
+    const next = updateWork([earlier, {kind: 'user', text: 'again'}, running()], line);
+    expect(next[0]).toBe(earlier);
+    expect(next).toHaveLength(3);
+  });
+
+  it('returns the same list when no turn is running a block', () => {
+    const items: Item[] = [{kind: 'user', text: 'hi'}];
+    expect(updateWork(items, line)).toBe(items);
   });
 });
