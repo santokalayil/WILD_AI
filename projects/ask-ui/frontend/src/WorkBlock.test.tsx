@@ -132,8 +132,13 @@ describe('WorkBlock: icons and who thought what', () => {
     expect(out).toContain('sales-analyst #2');
   });
 
-  it('gives a call of the main agent no run label', () => {
-    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})))).not.toContain('class="call-who"');
+  // Who made a call is always shown, so two rows named get_sales (one by the main agent, one by a sub-agent) can be told apart.
+  it('labels a call of the main agent "Agent", the same name its reasoning has', () => {
+    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})))).toMatch(/class="call-who">Agent</);
+  });
+
+  it('labels a call of a run it was never told about "Agent" too', () => {
+    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}', run: 'ghost'})))).toMatch(/class="call-who">Agent</);
   });
 
   it('uses the sub-agent icon for the task tool and the tool icon for the rest', () => {
@@ -141,5 +146,149 @@ describe('WorkBlock: icons and who thought what', () => {
     const other = html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})));
     expect(task).toContain('data-icon="subagent"');
     expect(other).toContain('data-icon="tool"');
+  });
+
+  // The reasoning is drawn where it began among the steps. Steps that come after it go below it.
+  const position = (out: string, text: string) => out.indexOf(text);
+
+  it('draws a reasoning block between the steps it came between, not under all of them', () => {
+    let work = workStatus(workStatus(newWork(), 'Asking a sub-agent: sales-analyst…'), 'Reading the sales figures: Sajan…');
+    work = workReasoning(work, 'a', 'THE-NOTES');
+    work = workStatus(work, 'Found 6 months of sales for Sajan…');
+    work = workStatus(work, 'Reading the sales figures: kunjumon…');
+    const out = html(work);
+    expect(position(out, 'Reading the sales figures: Sajan')).toBeLessThan(position(out, 'THE-NOTES'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Found 6 months of sales for Sajan'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Reading the sales figures: kunjumon'));
+  });
+
+  it('keeps a step that is running below a reasoning block that began before it', () => {
+    let work = workReasoning(workStatus(newWork(), 'Reading…'), 'a', 'THE-NOTES');
+    work = workStatus(work, 'Found 6 months…');
+    const out = html(work);
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Found 6 months…'));
+    expect(position(out, 'Reading')).toBeLessThan(position(out, 'THE-NOTES'));
+  });
+
+  it('draws a block that began before any step above all of them', () => {
+    let work = workReasoning(newWork(), 'a', 'THE-NOTES');
+    work = workStatus(work, 'Reading…');
+    expect(position(html(work), 'THE-NOTES')).toBeLessThan(position(html(work), 'Reading…'));
+  });
+
+  it('draws a block that began after the last step below all of them', () => {
+    const work = workReasoning(workStatus(workStatus(newWork(), 'One…'), 'Two…'), 'a', 'THE-NOTES');
+    const out = html(work);
+    expect(position(out, 'Two…')).toBeLessThan(position(out, 'THE-NOTES'));
+  });
+
+  it('draws two blocks that began together in the order they began', () => {
+    let work = workReasoning(newWork(), 'a', 'FIRST-NOTES');
+    work = workReasoning(work, 'b', 'SECOND-NOTES');
+    const out = html(work);
+    expect(position(out, 'FIRST-NOTES')).toBeLessThan(position(out, 'SECOND-NOTES'));
+  });
+
+  it('draws the same order once the run is over', () => {
+    let work = workReasoning(workStatus(newWork(), 'One…'), 'a', 'THE-NOTES');
+    work = finishWork(workStatus(work, 'Two…'));
+    const out = html(work);
+    expect(position(out, 'One')).toBeLessThan(position(out, 'THE-NOTES'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Two'));
+  });
+
+  it('still lists every step and every block, and the tool calls below them', () => {
+    let work = workCall(workReasoning(workStatus(newWork(), 'One…'), 'a', 'THE-NOTES'), {id: 'c1', name: 'get_sales', args: '{}'});
+    work = finishWork(workStatus(work, 'Two…'));
+    const out = html(work);
+    expect(out.match(/class="step done"/g)).toHaveLength(2);
+    expect(out.match(/class="work-reasoning"/g)).toHaveLength(1);
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'class="calls"'));
+  });
+
+  // Each reasoning block folds on its own: open while the agent works, so it can be read live, and folded when the run
+  // ends, so a long paragraph does not fill the block. The label stays on one line and one click opens it.
+  const thoughtTag = (out: string) => out.match(/<details class="work-reasoning"[^>]*>/)?.[0] ?? '';
+
+  it('keeps each reasoning block open while the run goes on', () => {
+    const out = html(workReasoning(newWork(), 'a', 'LONG-NOTES'));
+    expect(thoughtTag(out)).toContain('open');
+  });
+
+  it('folds each reasoning block when the run is over', () => {
+    const out = html(finishWork(workReasoning(newWork(), 'a', 'LONG-NOTES')));
+    expect(thoughtTag(out)).not.toBe('');
+    expect(thoughtTag(out)).not.toContain('open');
+  });
+
+  it('puts the label on the line that stays and the words inside the fold', () => {
+    const out = html(finishWork(workReasoning(newWork(), 'a', 'LONG-NOTES')));
+    const [line, words] = out.split('</summary>').slice(-2);
+    expect(line).toContain('Reasoning summary');
+    expect(line).not.toContain('LONG-NOTES');
+    expect(words).toContain('LONG-NOTES');
+  });
+
+  it('still has the words in the page when folded, so one click shows them', () => {
+    expect(html(finishWork(workReasoning(newWork(), 'a', 'LONG-NOTES')))).toContain('LONG-NOTES');
+  });
+
+  it('folds every block on its own, not all together', () => {
+    let work = workReasoning(newWork(), 'a', 'ONE');
+    work = workReasoning(work, 'b', 'TWO');
+    expect(html(finishWork(work)).match(/<details class="work-reasoning"/g)).toHaveLength(2);
+  });
+
+  // Tool calls are drawn where they arrived among the steps and the reasoning, not in one list under all of them.
+  const callAt = (name: string, id: string) => ({id, name, args: '{}'});
+
+  it('draws a call between the steps it came between, not under all of them', () => {
+    let work = workStatus(workStatus(newWork(), 'Asking a sub-agent: sales-analyst…'), 'Reading the sales figures: Sajan…');
+    work = workCall(work, callAt('CALL-ONE', 'c1'));
+    work = workStatus(work, 'Found 6 months of sales for Sajan…');
+    const out = html(work);
+    expect(position(out, 'Reading the sales figures: Sajan')).toBeLessThan(position(out, 'CALL-ONE'));
+    expect(position(out, 'CALL-ONE')).toBeLessThan(position(out, 'Found 6 months of sales for Sajan'));
+  });
+
+  it('puts calls and reasoning that arrived at the same place in the order they arrived', () => {
+    let work = workStatus(newWork(), 'Reading…');
+    work = workCall(work, callAt('CALL-ONE', 'c1'));
+    work = workReasoning(work, 'a', 'THE-NOTES');
+    work = workCall(work, callAt('CALL-TWO', 'c2'));
+    const out = html(work);
+    expect(position(out, 'CALL-ONE')).toBeLessThan(position(out, 'THE-NOTES'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'CALL-TWO'));
+  });
+
+  it('draws calls with nothing between them as one list', () => {
+    let work = workStatus(newWork(), 'Reading…');
+    work = workCall(workCall(work, callAt('CALL-ONE', 'c1')), callAt('CALL-TWO', 'c2'));
+    expect(html(work).match(/class="calls"/g)).toHaveLength(1);
+  });
+
+  it('draws calls with a step between them as two lists', () => {
+    let work = workCall(workStatus(newWork(), 'Reading…'), callAt('CALL-ONE', 'c1'));
+    work = workCall(workStatus(work, 'Found…'), callAt('CALL-TWO', 'c2'));
+    expect(html(work).match(/class="calls"/g)).toHaveLength(2);
+  });
+
+  it('draws a call that arrived before any step above all of them', () => {
+    const work = workStatus(workCall(newWork(), callAt('CALL-ONE', 'c1')), 'Reading…');
+    expect(position(html(work), 'CALL-ONE')).toBeLessThan(position(html(work), 'Reading…'));
+  });
+
+  it('draws a call that arrived after the last step below all of them', () => {
+    const work = workCall(workStatus(workStatus(newWork(), 'One…'), 'Two…'), callAt('CALL-ONE', 'c1'));
+    expect(position(html(work), 'Two…')).toBeLessThan(position(html(work), 'CALL-ONE'));
+  });
+
+  it('shows the result of a call in the place the call was drawn', () => {
+    let work = workStatus(newWork(), 'Reading…');
+    work = workCall(work, {...callAt('CALL-ONE', 'c1'), result: 'THE-RESULT'});
+    work = workStatus(work, 'Found…');
+    const out = html(work);
+    expect(position(out, 'CALL-ONE')).toBeLessThan(position(out, 'THE-RESULT'));
+    expect(position(out, 'THE-RESULT')).toBeLessThan(position(out, 'Found…'));
   });
 });

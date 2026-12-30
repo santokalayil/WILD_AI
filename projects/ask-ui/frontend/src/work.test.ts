@@ -146,8 +146,8 @@ describe('what kind of step a line is, and who thought what', () => {
     work = workReasoning(work, 'r1', 'more');
     work = workReasoning(work, 'rx', 'too', 'r1');
     expect(work.thoughts).toEqual([
-      {id: 'r1', text: 'main thinks more'},
-      {id: 'rx', run: 'r1', text: 'analyst thinks too'},
+      {id: 'r1', at: 0, order: 0, text: 'main thinks more'},
+      {id: 'rx', at: 0, order: 1, run: 'r1', text: 'analyst thinks too'},
     ]);
   });
 
@@ -222,5 +222,109 @@ describe('the tool calls of a turn', () => {
     const next = updateWork(items, (work) => workCall(work, sales));
     expect(next).toHaveLength(3);
     expect((next[2] as Extract<Item, {kind: 'work'}>).work.calls).toHaveLength(1);
+  });
+});
+
+// A reasoning block is drawn where it began among the steps, so the steps that come later go below it and it is not
+// pushed to the bottom of the block. `at` is how many steps were already kept when the block began.
+describe('where a reasoning block sits among the steps', () => {
+  it('is first when it began before any step was kept (the model-step line is not a step)', () => {
+    expect(workReasoning(newWork(), 'a', 'notes').thoughts[0].at).toBe(0);
+  });
+
+  it('is after the steps already finished', () => {
+    let work = workStatus(newWork(), 'Asking a sub-agent: sales-analyst…');
+    work = workStatus(work, 'Reading the sales figures: Sajan…');
+    work = workStatus(work, 'Found 6 months of sales for Sajan…');
+    expect(workReasoning(work, 'a', 'notes').thoughts[0].at).toBe(3);
+  });
+
+  it('counts the step that is running, because the block began after it started', () => {
+    const work = workStatus(newWork(), 'Reading the sales figures: Sajan…');
+    expect(work.steps.current).toBe('Reading the sales figures: Sajan…');
+    expect(workReasoning(work, 'a', 'notes').thoughts[0].at).toBe(1);
+  });
+
+  it('does not count a model-step line that is running', () => {
+    let work = workStatus(newWork(), 'Reading the sales figures: Sajan…');
+    work = workStatus(work, 'Putting the answer together…');
+    expect(workReasoning(work, 'a', 'notes').thoughts[0].at).toBe(1);
+  });
+
+  it('counts a step once, however many times its line is said with more words', () => {
+    let work = workStatus(newWork(), 'Drawing a chart…');
+    work = workStatus(work, 'Drawing a chart: Sales…');
+    expect(workReasoning(work, 'a', 'notes').thoughts[0].at).toBe(1);
+  });
+
+  it('keeps its place when more words are added to it later', () => {
+    let work = workReasoning(workStatus(newWork(), 'Reading…'), 'a', 'first ');
+    work = workStatus(work, 'Found 6 months…');
+    work = workReasoning(work, 'a', 'second');
+    expect(work.thoughts[0]).toMatchObject({at: 1, text: 'first second'});
+  });
+
+  it('gives each block its own place, in the order they began', () => {
+    let work = workReasoning(newWork(), 'a', 'one');
+    work = workStatus(work, 'Reading…');
+    work = workStatus(work, 'Found…');
+    work = workReasoning(work, 'b', 'two');
+    expect(work.thoughts.map((thought) => [thought.id, thought.at])).toEqual([['a', 0], ['b', 2]]);
+  });
+
+  it('is the same after the block finishes, since the current step becomes a finished one', () => {
+    const work = finishWork(workReasoning(workStatus(newWork(), 'Reading…'), 'a', 'notes'));
+    expect(work.thoughts[0].at).toBe(1);
+    expect(work.steps.done).toEqual(['Reading…']);
+  });
+});
+
+// A tool call is drawn where it arrived among the steps, like a reasoning block, so it is not pushed to the bottom by
+// every step that comes later. `order` tells a call and a block that arrived at the same place which came first.
+describe('where a tool call sits among the steps', () => {
+  const call = (id: string) => ({id, name: 'get_sales', args: '{}'});
+
+  it('is first when it arrived before any step was kept', () => {
+    expect(workCall(newWork(), call('c1')).calls[0].at).toBe(0);
+  });
+
+  it('is after the steps already kept, counting the one that is running', () => {
+    let work = workStatus(newWork(), 'Reading the sales figures: Sajan…');
+    work = workStatus(work, 'Asking a sub-agent: sales-analyst…');
+    expect(workCall(work, call('c1')).calls[0].at).toBe(2);
+  });
+
+  it('does not count a model-step line that is running', () => {
+    let work = workStatus(newWork(), 'Reading…');
+    work = workStatus(work, 'Putting the answer together…');
+    expect(workCall(work, call('c1')).calls[0].at).toBe(1);
+  });
+
+  it('keeps its place when what it gave back arrives later', () => {
+    let work = workCall(workStatus(newWork(), 'Reading…'), call('c1'));
+    work = workStatus(work, 'Found 6 months…');
+    const items: Item[] = setCallResult([{kind: 'work', work}], 'c1', 'ok');
+    expect((items[0] as Extract<Item, {kind: 'work'}>).work.calls[0]).toMatchObject({at: 1, result: 'ok'});
+  });
+
+  it('numbers calls and blocks together, in the order they arrived', () => {
+    let work = workCall(newWork(), call('c1'));
+    work = workReasoning(work, 'a', 'notes');
+    work = workCall(work, call('c2'));
+    expect([work.calls[0].order, work.thoughts[0].order, work.calls[1].order]).toEqual([0, 1, 2]);
+  });
+
+  it('a call that is seen again keeps its first place and does not use up a number', () => {
+    let work = workCall(newWork(), call('c1'));
+    work = workCall(work, call('c1'));
+    work = workReasoning(work, 'a', 'notes');
+    expect(work.thoughts[0].order).toBe(1);
+  });
+
+  it('more words added to a block do not use up a number either', () => {
+    let work = workReasoning(newWork(), 'a', 'one ');
+    work = workReasoning(work, 'a', 'two');
+    work = workCall(work, call('c1'));
+    expect(work.calls[0].order).toBe(1);
   });
 });
