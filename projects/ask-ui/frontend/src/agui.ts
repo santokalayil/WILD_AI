@@ -1,6 +1,5 @@
-// Talks to the agent server in AG-UI, with the official client (@ag-ui/client). The same job as session.ts, which
-// speaks our own stream; both fill the same handlers, so the view layer does not know which one it has.
-// No React and no A2UI imports on purpose, like session.ts.
+// Talks to the agent server in AG-UI, with the official client (@ag-ui/client), and fills the handlers declared in
+// session.ts, so the view layer does not depend on this transport. No React and no A2UI imports on purpose.
 //
 // What an AG-UI run looks like to the page:
 //  - text arrives as messages written in pieces, a step is a line about what the agent is doing, and an A2UI

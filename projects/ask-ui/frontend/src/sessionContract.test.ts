@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {AguiSession} from './agui';
-import {AgentSession, type Session, type SessionHandlers} from './session';
+import type {Session, SessionHandlers} from './session';
 
 const handlers: SessionHandlers = {
   onText: () => {},
@@ -11,14 +11,12 @@ const handlers: SessionHandlers = {
   onBusy: () => {},
 };
 
-// The page picks one transport and uses it through `Session`. If a transport stops fitting, `tsc -b` fails here,
-// not at the place in App.tsx that picks one.
-describe('the two transports are interchangeable', () => {
-  it('each can be used as a Session', () => {
-    const sessions: Session[] = [new AgentSession('s1', handlers), new AguiSession('s2', handlers)];
-    for (const session of sessions) {
-      expect(typeof session.sendText).toBe('function');
-      expect(typeof session.sendAction).toBe('function');
-    }
+// The page holds a `Session`, not a class, so another transport (or a fake) can stand in. If the AG-UI one stops
+// fitting, `tsc -b` fails here and not in App.tsx.
+describe('the AG-UI transport is a Session', () => {
+  it('has the two methods the page calls', () => {
+    const session: Session = new AguiSession('s1', handlers);
+    expect(typeof session.sendText).toBe('function');
+    expect(typeof session.sendAction).toBe('function');
   });
 });
