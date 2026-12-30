@@ -22,7 +22,19 @@ from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, Event, InterruptEvent, ResumeError, StatusEvent, TextEvent, parse_action
+from ask_agent.port import (
+    ANSWER_EVENT,
+    CANCEL_EVENT,
+    A2uiEvent,
+    Agent,
+    Event,
+    InterruptEvent,
+    ResumeError,
+    StatusEvent,
+    TextEvent,
+    cancelled,
+    parse_action,
+)
 from ask_agent.progress import ToolLabel, labels_of
 from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
@@ -150,16 +162,20 @@ class SanAgent(Agent):
             if set(answers) != pending:
                 raise ResumeError("The resume must answer every open question, and only those.")
             graph_input = Command(resume=answers)  # LangGraph takes a map of interrupt id to answer
-        elif await self._waiting(session_id):
+        elif pending := await self._pending(session_id):
             action = parse_action(message)
-            if action is None or action.get("name") != ANSWER_EVENT:
-                # Only the form's own button answers it. A new run now would break the paused one.
+            if action is not None and action.get("name") == CANCEL_EVENT:
+                # The Skip button. The click names no question, so it skips every open one (usually there is one).
+                graph_input = Command(resume={pause_id: cancelled() for pause_id in pending})
+            elif action is None or action.get("name") != ANSWER_EVENT:
+                # Only the form's own buttons answer it. A new run now would break the paused one.
                 yield self._said(session_id, "Please answer the form above first.")
                 return
-            if not action.get("context"):  # LangGraph ignores an empty resume and would draw the form again
+            elif not action.get("context"):  # LangGraph ignores an empty resume and would draw the form again
                 yield self._said(session_id, FILL_IN)
                 return
-            graph_input = Command(resume=action["context"])
+            else:
+                graph_input = Command(resume=action["context"])
 
         started = time.monotonic()
         first = True

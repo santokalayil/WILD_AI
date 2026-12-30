@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
 from support import FakeChat, collapse
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, cancelled, parse_action
+from ask_agent.port import ANSWER_EVENT, CANCEL_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, cancelled, parse_action
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
 from ask_agent.widgets import WidgetConfig
@@ -801,3 +801,29 @@ def test_over_ag_ui_a_cancelled_resume_ends_the_pause_and_the_model_carries_on()
     assert "no customer then" in "".join(e.get("delta", "") for e in after)
     assert pending_ids(agent, "rt2") == set()
     assert run("r3", text="hello again")[-1]["type"] == "RUN_FINISHED"  # the thread is free for a new question
+
+
+# --- the Skip button's click, on the old /turn path ---------------------------------------------
+
+def skip_click(surface="ask-x"):
+    return json.dumps({"version": "1.0", "action": {"name": CANCEL_EVENT, "surfaceId": surface}})
+
+
+def test_the_skip_click_cancels_the_open_question_and_the_run_carries_on():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Understood, no customer then."))
+    turn(agent, "customer details")
+    assert turn(agent, skip_click()) == [TextEvent("Understood, no customer then.")]
+    (result,) = tool_results(agent)
+    assert result["cancelled"] is True and pending_ids(agent) == set()
+
+
+def test_the_skip_click_cancels_every_open_question():
+    agent = scripted_agent(two_asks(), AIMessage(content="Fine."))
+    turn(agent, "two customers")
+    assert turn(agent, skip_click()) == [TextEvent("Fine.")]
+    assert len(tool_results(agent)) == 2 and all(r.get("cancelled") for r in tool_results(agent))
+
+
+def test_a_skip_click_with_nothing_waiting_is_just_a_user_message():
+    agent = scripted_agent(AIMessage(content="Hello."))
+    assert turn(agent, skip_click()) == [TextEvent("Hello.")]

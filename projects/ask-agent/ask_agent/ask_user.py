@@ -86,7 +86,7 @@ def ask_user(
     model = answer_model(fields, kinds, other)
     answer = interrupt(
         {
-            "a2ui": [build_form(title, fields, kinds, other)],
+            "a2ui": [build_form(title, fields, kinds, other, cancel_label="Skip" if config.allow_cancel else None)],
             "answer_schema": model.model_json_schema(),  # what the client is shown: the answer, without the decline
         },
         response_schema=answer_or_declined(model),

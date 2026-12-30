@@ -13,7 +13,7 @@ from pydantic import BaseModel, StringConstraints, field_validator
 from pydantic import Field as PydanticField
 
 from ask_agent.catalog import custom
-from ask_agent.port import ANSWER_EVENT  # the name of the event the button sends when clicked
+from ask_agent.port import ANSWER_EVENT, CANCEL_EVENT  # the names of the events the buttons send when clicked
 from ask_agent.reply import CATALOG
 
 
@@ -132,12 +132,15 @@ def build_form(
     widgets: dict[str, str] | None = None,
     other: bool = False,
     submit_label: str = "Continue",
+    cancel_label: str | None = None,
 ) -> dict[str, Any]:
     """One `createSurface` message (A2UI v1.0) with an input per field and the buttons to submit it.
 
     `widgets` says how each field is drawn: text, dropdown, chips or buttons. Left out, a field with options
     is a dropdown and one without is a text box. Buttons (one per option, each sending its own value) need a
     form with one field. `other` adds a box to type another answer, for a one-field choice only.
+    `cancel_label` adds a Skip button that sends `CANCEL_EVENT` with nothing, so the user can walk away from the
+    question; it has no checks, so it works with the fields empty.
     A dropdown is the page's own `Select`; everything else is basic, and our own components are tagged."""
     if not fields:
         raise ValueError("a form needs at least one field")
@@ -197,6 +200,18 @@ def build_form(
     if other:
         components += _other_components(fields[0])
         children += ["other_field", "other_submit"]
+    if cancel_label:
+        components += [
+            {"id": "cancel_label", "component": "Text", "text": cancel_label},
+            {
+                "id": "cancel",
+                "component": "Button",
+                "child": "cancel_label",
+                "variant": "default",
+                "action": {"event": {"name": CANCEL_EVENT}},
+            },
+        ]
+        children.append("cancel")
     components += [
         {"id": "root", "component": "Card", "child": "root_child"},
         {"id": "root_child", "component": "Column", "children": children},

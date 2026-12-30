@@ -13,6 +13,10 @@ buttons_max_label_chars = 24
 # Add a box to type another answer under a one-field choice.
 allow_other = true
 
+# A Skip button on every question the agent asks, so the user can walk away from it. The agent is told the
+# user chose not to answer, and the run carries on. Turn it off to force an answer.
+allow_cancel = true
+
 # The model may suggest how a choice is drawn (a `style` on a field). Code still checks it. Off by default:
 # in our runs the model used it often and picked a dropdown where two buttons were better.
 allow_style_hint = false

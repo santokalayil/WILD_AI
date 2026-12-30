@@ -129,3 +129,9 @@ def test_the_style_field_is_optional_and_only_allows_the_three_choice_styles():
 def test_the_style_hint_is_described_as_only_for_when_the_user_asked_for_a_style():
     description = Field.model_json_schema()["properties"]["style"]["description"]
     assert "the user asked" in description and "Otherwise leave it out" in description
+
+
+def test_every_question_has_a_skip_button_unless_the_config_turns_it_off():
+    for fields in ([FEW], [MANY], TWO_FIELDS, [{"name": "customer_name", "label": "Customer"}]):
+        assert '"user_cancel"' in form_for(fields, BOTH) and '"user_cancel"' in form_for(fields, ["basic"])
+        assert '"user_cancel"' not in form_for(fields, BOTH, WidgetConfig(allow_cancel=False))

@@ -31,6 +31,7 @@ class WidgetConfig(BaseModel):
     buttons_max_options: int = Field(default=3, ge=1)
     buttons_max_label_chars: int = Field(default=24, ge=1)
     allow_other: bool = True
+    allow_cancel: bool = True  # a Skip button on every question, so the user can walk away from it
     allow_style_hint: bool = False  # honor the model's optional style hint; off, because it over-used it
     end_turn_after_widgets: bool = True  # no extra model call just to say a closing line after a widget
     tool_progress: bool = True  # show what a tool says about itself while it runs ("Found 6 months of sales")

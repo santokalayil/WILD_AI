@@ -53,6 +53,9 @@ Event = TextEvent | TextDelta | StatusEvent | A2uiEvent | InterruptEvent
 
 # The name of the event a form's button sends when clicked: the user's answer to a paused run.
 ANSWER_EVENT = "user_answer"
+# The name of the event a form's Skip button sends: the user walks away from the question without answering.
+# The page turns it into a `cancelled` resume on AG-UI; on POST /turn it arrives as a click.
+CANCEL_EVENT = "user_cancel"
 
 
 class ResumeError(Exception):
