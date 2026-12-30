@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to ask-ui are written here, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/). It stays on `0.y.z` until it is used for real.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-30
+
+First tagged release. Version 0.1.0 was only the number in the manifest and was never released.
+
+### Changed
+- The page and the server talk AG-UI only. The server is a plain relay to the agent server, and the page's own stream is gone.
+
+### Added
+- A chat page where the agent answers with text as it streams, and with forms, charts, tables and number cards drawn from A2UI 1.0. Markdown in replies is drawn safely.
+- A question form locks after the user answers or skips it, so it cannot be answered twice. Typed text while a question is open skips it and then sends the text.
+- A short list of finished steps near the message box, with "Thinking…" and similar lines shown only while they last.
+- Widgets fade in one after another. Turn it off with `?stagger=off` in the page address.
+- A "How it works" tab, kept apart from the chat, with the architecture picture and step-by-step explainers: where AG-UI, A2UI, A2A and MCP sit, AG-UI against our earlier own stream, and OpenUI against A2UI.
+- `commands.sh` to run, build and test the page and the server.
