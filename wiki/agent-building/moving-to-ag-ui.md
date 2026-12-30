@@ -1,6 +1,6 @@
 # Moving Our Agent to AG-UI: Versions and Step Log
 
-> Sources: npm and PyPI package pages; @ag-ui/a2ui-middleware README and code; ag-ui-protocol 1.0.1 Python package; this repo's [ask-agent](../../projects/ask-agent/README.md) project; our own runs, 2026-12-30
+> Sources: npm and PyPI package pages; AG-UI interrupts docs and resume spec (docs.ag-ui.com); LangGraph interrupt docs; @ag-ui/a2ui-middleware README and code; ag-ui-protocol 1.0.1 Python package; this repo's [ask-agent](../../projects/ask-agent/README.md) project; our own runs, 2026-12-30
 > Raw: [Moving our agent to AG-UI: versions checked and step 1 result](../../raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md)
 > Updated: 2026-12-30
 
@@ -27,6 +27,7 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | 2 | A2UI screens as `ACTIVITY_SNAPSHOT` with version 1.0, and status lines as steps | Done |
 | 3a | Pass `renderer_capabilities` on the AG-UI route, as one `context` entry | Done |
 | 3b | `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Done |
+| 3c | Check the resume ids, answer several questions at once, and accept a cancelled resume | Done |
 | 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Not started |
 | 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
 
@@ -51,13 +52,24 @@ A question for the user is the form as an `ACTIVITY_SNAPSHOT`, then a `RUN_FINIS
 - **The port got an interrupt event.** `SanAgent` now yields an `InterruptEvent` (the pause id and the schema) after the form. LangGraph keeps the answer model as a class, so the schema is made from it at that point. `POST /turn` leaves the event out, because its stream has no event for it and the click is the answer there.
 - **The interrupt reason is `input_required`.** AG-UI leaves the reason free text; this is A2A's word for a task that waits for the user. It is our choice.
 - **A resume wins over the history.** A client sends the whole message history again, so the newest user message in it is the question that started the paused run, not the answer. When a resume is present it is used, and a bad resume is a 422 even if the history has a user message.
-- **Not supported yet, on purpose.** A `cancelled` resume, more than one resume entry, and a check that `interruptId` is the pending one: the agent resumes whatever is pending. Each of the first two gets a 422.
+- **Three things were left out here, and step 3c added them.** A `cancelled` resume, more than one resume entry, and a check that `interruptId` is the pending one.
 - **`ANSWER_EVENT` moved into the port.** The adapter needs the name to build the click message, and the port is the shared ground, so `ask_form` now imports it from there.
+
+## Step 3c: ids, several questions and a cancelled resume
+The AG-UI spec made these three things less optional than step 3b treated them. It says one `resume` list must address every open interrupt (and "Partial resumes are not supported"), that omission is not abandonment, and that a producer must not act on the strength of an absent entry. So a wrong id must not resume whatever is pending, and if the model asks two questions at once, the page has to answer both in one resume. The ask-agent tests passed, 327 of them.
+- **Answers are passed by interrupt id.** The agent port takes `answers`, a map from interrupt id to answer. LangGraph resumes several pending interrupts the same way, with `Command(resume={id: value})`. The agent checks that the ids are exactly the open ones. If not, the run ends with a run error (code `invalid_resume`, a sentence written for the client), nothing runs, and the questions stay open. This is the spec's own option of rejecting the input; the spec's other option for an unknown entry, carrying on without it, would have left the real question uncovered.
+- **Two questions at once now work.** A test with two parallel `ask_user` calls gets two snapshots and two interrupts, and one resume answers both. Answering only one is refused. Before this, the second question left the thread stuck.
+- **A cancelled entry tells the model and the run carries on.** The spec sends a cancel with no payload and leaves its meaning to the agent. Ours returns a result that says the user chose not to answer.
+- **Writing a tool result into the state was tried first and dropped.** It cleared a single pending question, but with two open questions, cancelling one left nothing pending and the other tool call without a result, so the other question was lost. A decline that goes through the resume map has no such case.
+- **LangGraph checks the resume against the answer or a decline.** The resume schema is a root model of the answer model or a model with the one field `cancelled: true`, so a cancel, an answer and a mix go through one path, and anything else is refused the way a blank answer is. The schema shown to the client is still the plain answer, put in the interrupt value as `answer_schema`, because a decline is a status in AG-UI and not part of the answer. This is our choice.
+- **The same entry twice is one answer.** The spec asks for safe replay. Two different answers for one id, or one id both answered and cancelled, get a 422.
+- **Real model.** A request with no customer named paused with an interrupt; the cancelled resume finished the run. The model then asked in plain words which customer was meant, though the result said not to ask again. That is prompt tuning, not the protocol, and it is not fixed.
 
 ## What is not checked
 - The page side: nothing reads `/ag-ui` yet, nothing sends the capabilities entry yet, and nothing sends a resume yet.
 - Whether `@ag-ui/client` 1.0.9 can read activity snapshots and interrupts without CopilotKit. Step 4 will show.
-- A cancelled resume, a resume for a form that is no longer pending, and what happens when the model asks two questions in one run.
+- Whether the real model behaves with two parallel questions: that case is tested with the scripted model only.
+- The prompt: the model can ask again in plain words after a cancel.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
 ## See Also

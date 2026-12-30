@@ -246,3 +246,7 @@
 ## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
