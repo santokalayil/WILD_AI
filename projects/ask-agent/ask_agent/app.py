@@ -1,13 +1,17 @@
-"""The agent server: one endpoint that streams a turn as server-sent events."""
+"""The agent server: POST /turn streams a turn as our own server-sent events; POST /ag-ui streams it as AG-UI."""
 
 from collections.abc import AsyncIterator
 from typing import Any
 
 from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
-from fastapi import FastAPI
+from ag_ui.core import RunAgentInput
+from ag_ui.encoder import EventEncoder
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, field_validator
 
+from ask_agent.ag_ui import last_user_text, run_events
 from ask_agent.logger import get_logger
 from ask_agent.port import Agent, Event, StatusEvent, TextDelta, TextEvent
 
@@ -53,5 +57,19 @@ def create_app(agent: Agent) -> FastAPI:
             log.exception("turn failed (session %s)", body.session_id)
             yield ServerSentEvent(event="error", data={"message": "The agent failed this turn."})
         yield ServerSentEvent(event="done", data={})
+
+    @app.post("/ag-ui")
+    async def ag_ui(body: RunAgentInput, request: Request) -> StreamingResponse:
+        """The same agent over AG-UI. Step 1 carries text only; the old /turn stream stays as it is."""
+        text = last_user_text(body)
+        if text is None:
+            raise HTTPException(status_code=422, detail="The run input has no user message.")
+        encoder = EventEncoder(accept=request.headers.get("accept"))
+
+        async def stream() -> AsyncIterator[str]:
+            async for event in run_events(agent, body, text):
+                yield encoder.encode(event)
+
+        return StreamingResponse(stream(), media_type=encoder.get_content_type())
 
     return app

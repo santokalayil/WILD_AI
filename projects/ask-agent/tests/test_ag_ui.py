@@ -1,0 +1,141 @@
+"""Step 1 of the move to AG-UI: a plain text turn leaves as standard AG-UI events on POST /ag-ui."""
+
+import json
+
+from fastapi.testclient import TestClient
+
+from ask_agent.app import create_app
+from ask_agent.port import A2uiEvent, Agent, StatusEvent, TextDelta, TextEvent
+
+
+class Scripted(Agent):
+    def __init__(self, events=None, fail=False):
+        self.events = events or []
+        self.fail = fail
+        self.calls = []
+
+    async def run_turn(self, session_id, message, renderer_capabilities=None):
+        self.calls.append((session_id, message))
+        for event in self.events:
+            yield event
+        if self.fail:
+            raise RuntimeError("secret detail that must not leak")
+
+
+def run_input(text="hello", thread="t1", run="r1", messages=None):
+    return {
+        "threadId": thread,
+        "runId": run,
+        "state": {},
+        "messages": messages if messages is not None else [{"id": "m1", "role": "user", "content": text}],
+        "tools": [],
+        "context": [],
+        "forwardedProps": {},
+    }
+
+
+def post(agent, body):
+    return TestClient(create_app(agent)).post("/ag-ui", json=body)
+
+
+def events(response):
+    """The AG-UI events in the response, as dicts."""
+    out = []
+    for block in response.text.replace("\r\n", "\n").strip().split("\n\n"):
+        for line in block.split("\n"):
+            if line.startswith("data: "):
+                out.append(json.loads(line[len("data: "):]))
+    return out
+
+
+def types(response):
+    return [e["type"] for e in events(response)]
+
+
+def test_a_text_turn_is_one_run_with_one_message():
+    response = post(Scripted([TextEvent("hi")]), run_input())
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert types(response) == [
+        "RUN_STARTED",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "RUN_FINISHED",
+    ]
+    evs = events(response)
+    assert evs[1]["role"] == "assistant"
+    assert evs[2]["delta"] == "hi"
+    assert evs[1]["messageId"] == evs[2]["messageId"] == evs[3]["messageId"]
+
+
+def test_the_run_events_carry_the_thread_and_run_ids_the_caller_sent():
+    evs = events(post(Scripted([TextEvent("hi")]), run_input(thread="sess-9", run="run-9")))
+    for e in (evs[0], evs[-1]):
+        assert e["threadId"] == "sess-9"
+        assert e["runId"] == "run-9"
+
+
+def test_pieces_with_the_same_id_become_one_message():
+    agent = Scripted([TextDelta("a", "Hel"), TextDelta("a", "lo"), TextEvent("next")])
+    response = post(agent, run_input())
+    assert types(response) == [
+        "RUN_STARTED",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "RUN_FINISHED",
+    ]
+    evs = events(response)
+    assert [e["delta"] for e in evs if e["type"] == "TEXT_MESSAGE_CONTENT"] == ["Hel", "lo", "next"]
+    start_ids = [e["messageId"] for e in evs if e["type"] == "TEXT_MESSAGE_START"]
+    assert len(set(start_ids)) == 2
+
+
+def test_the_thread_id_is_the_session_and_the_last_user_message_is_the_text():
+    agent = Scripted()
+    messages = [
+        {"id": "m1", "role": "user", "content": "first"},
+        {"id": "m2", "role": "assistant", "content": "reply"},
+        {"id": "m3", "role": "user", "content": "second"},
+    ]
+    post(agent, run_input(thread="sess-3", messages=messages))
+    assert agent.calls == [("sess-3", "second")]
+
+
+def test_a_failed_turn_ends_with_a_generic_run_error_and_no_finish():
+    response = post(Scripted([TextEvent("partial")], fail=True), run_input())
+    assert types(response)[-1] == "RUN_ERROR"
+    assert "RUN_FINISHED" not in types(response)
+    assert "secret detail" not in response.text
+    # the message that was open is closed before the error
+    assert types(response).count("TEXT_MESSAGE_START") == types(response).count("TEXT_MESSAGE_END")
+
+
+def test_a_body_with_no_user_message_is_rejected():
+    assert post(Scripted(), run_input(messages=[])).status_code == 422
+    only_assistant = [{"id": "m1", "role": "assistant", "content": "x"}]
+    assert post(Scripted(), run_input(messages=only_assistant)).status_code == 422
+
+
+def test_a_body_that_is_not_an_ag_ui_run_input_is_rejected():
+    assert post(Scripted(), {"session_id": "s1", "message": "hi"}).status_code == 422
+
+
+def test_screens_and_status_lines_are_left_out_until_step_two():
+    agent = Scripted([StatusEvent("working"), A2uiEvent({"version": "1.0", "createSurface": {}}), TextEvent("hi")])
+    assert types(post(agent, run_input())) == [
+        "RUN_STARTED",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "RUN_FINISHED",
+    ]
+
+
+def test_empty_text_makes_no_message():
+    assert types(post(Scripted([TextEvent("")]), run_input())) == ["RUN_STARTED", "RUN_FINISHED"]
