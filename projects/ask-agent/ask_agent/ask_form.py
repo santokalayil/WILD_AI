@@ -13,9 +13,9 @@ from pydantic import BaseModel, StringConstraints, field_validator
 from pydantic import Field as PydanticField
 
 from ask_agent.catalog import custom
+from ask_agent.port import ANSWER_EVENT  # the name of the event the button sends when clicked
 from ask_agent.reply import CATALOG
 
-ANSWER_EVENT = "user_answer"  # the name of the event the button sends when clicked
 
 
 class Field(BaseModel):

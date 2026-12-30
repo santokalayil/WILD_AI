@@ -37,7 +37,22 @@ class A2uiEvent:
     message: dict[str, Any]
 
 
-Event = TextEvent | TextDelta | StatusEvent | A2uiEvent
+@dataclass(frozen=True)
+class InterruptEvent:
+    """The run is paused until the user answers. The form to show came just before as an `A2uiEvent`.
+
+    Same idea as an AG-UI interrupt, and the answer to it goes back the same way: as the click on that form
+    (see `ANSWER_EVENT`). `response_schema` is the JSON Schema of the answer the agent will accept."""
+
+    id: str
+    response_schema: dict[str, Any] | None = None
+    reason: str = "input_required"  # the word A2A uses for a task that waits for the user
+
+
+Event = TextEvent | TextDelta | StatusEvent | A2uiEvent | InterruptEvent
+
+# The name of the event a form's button sends when clicked: the user's answer to a paused run.
+ANSWER_EVENT = "user_answer"
 
 
 class Agent(ABC):
@@ -65,3 +80,9 @@ def parse_action(message: str) -> dict[str, Any] | None:
     if isinstance(data, dict) and isinstance(data.get("action"), dict):
         return data["action"]
     return None
+
+
+def action_message(name: str, context: dict[str, Any]) -> str:
+    """The JSON text of an A2UI `action` message, as the page sends it for a click. This is how an answer that
+    came another way (an AG-UI `resume`) is handed to `run_turn`, so the agent has one way in."""
+    return json.dumps({"version": "1.0", "action": {"name": name, "context": context}})

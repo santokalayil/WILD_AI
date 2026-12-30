@@ -7,7 +7,7 @@ import json
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import A2uiEvent, Agent, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, StatusEvent, TextDelta, TextEvent, parse_action
 
 
 class Scripted(Agent):
@@ -241,3 +241,82 @@ def test_an_entry_that_is_not_json_or_not_capabilities_is_rejected():
     assert post(Scripted(), run_input(context=[caps_entry("not json")])).status_code == 422
     assert post(Scripted(), run_input(context=[caps_entry('["a"]')])).status_code == 422
     assert post(Scripted(), run_input(context=[caps_entry({"1.0": {"supportedCatalogIds": "nope"}})])).status_code == 422
+
+
+# --- step 3b: a question for the user is an interrupt, the answer is a resume ---------------
+
+FORM = {"version": "1.0", "createSurface": {"surfaceId": "ask-1", "catalogId": "c", "components": []}}
+SCHEMA = {"type": "object", "properties": {"customer_name": {"type": "string"}}, "required": ["customer_name"]}
+
+
+def asking():
+    return Scripted([A2uiEvent(FORM), InterruptEvent(id="int-1", response_schema=SCHEMA)])
+
+
+def test_a_paused_run_shows_the_form_and_finishes_with_an_interrupt():
+    response = post(asking(), run_input("customer details"))
+    assert types(response) == ["RUN_STARTED", "ACTIVITY_SNAPSHOT", "RUN_FINISHED"]
+    finished = events(response)[-1]
+    assert finished["outcome"] == {
+        "type": "interrupt",
+        "interrupts": [{"id": "int-1", "reason": "input_required", "responseSchema": SCHEMA}],
+    }
+
+
+def test_open_steps_and_messages_are_closed_before_the_interrupt():
+    agent = Scripted([TextDelta("a", "One moment."), StatusEvent("Asking"), A2uiEvent(FORM), InterruptEvent(id="i")])
+    got = types(post(agent, run_input("hi")))
+    assert got.index("TEXT_MESSAGE_END") < got.index("RUN_FINISHED")
+    assert got.index("STEP_FINISHED") < got.index("RUN_FINISHED")
+    assert events(post(agent, run_input("hi")))[-1]["outcome"]["type"] == "interrupt"
+
+
+def test_a_run_that_did_not_pause_has_no_interrupt_outcome():
+    finished = events(post(Scripted([TextEvent("hi")]), run_input()))[-1]
+    assert finished["type"] == "RUN_FINISHED" and "outcome" not in finished
+
+
+def resume_input(payload=None, status="resolved", interrupt="int-1", messages=None, **more):
+    body = run_input(messages=messages if messages is not None else [], **more)
+    entry = {"interruptId": interrupt, "status": status}
+    if payload is not None:
+        entry["payload"] = payload
+    body["resume"] = [entry]
+    return body
+
+
+def test_a_resume_reaches_the_agent_as_the_click_on_the_form():
+    agent = Scripted([TextEvent("Thanks.")])
+    response = post(agent, resume_input({"customer_name": "sajan"}, thread="t9"))
+    assert response.status_code == 200 and "RUN_FINISHED" in types(response)
+    (session, message), = agent.calls
+    assert session == "t9"
+    assert parse_action(message) == {"name": ANSWER_EVENT, "context": {"customer_name": "sajan"}}
+
+
+def test_a_resume_wins_over_the_old_user_message_in_the_history():
+    agent = Scripted([TextEvent("ok")])
+    history = [{"id": "m1", "role": "user", "content": "customer details"}]
+    post(agent, resume_input({"customer_name": "sajan"}, messages=history))
+    assert parse_action(agent.calls[0][1])["context"] == {"customer_name": "sajan"}
+
+
+def test_a_resume_that_cannot_be_used_is_a_422():
+    assert post(Scripted(), resume_input(status="cancelled")).status_code == 422  # not supported yet
+    assert post(Scripted(), resume_input()).status_code == 422  # resolved with no payload
+    assert post(Scripted(), resume_input(["not", "an", "object"])).status_code == 422
+    two = resume_input({"customer_name": "a"})
+    two["resume"].append({"interruptId": "int-2", "status": "resolved", "payload": {"customer_name": "b"}})
+    assert post(Scripted(), two).status_code == 422  # one question at a time
+
+
+def test_a_bad_resume_is_not_hidden_by_a_user_message_in_the_history():
+    history = [{"id": "m1", "role": "user", "content": "customer details"}]
+    agent = Scripted()
+    assert post(agent, resume_input(status="cancelled", messages=history)).status_code == 422
+    assert post(agent, resume_input(messages=history)).status_code == 422
+    assert agent.calls == []  # nothing ran
+
+
+def test_the_old_rule_for_a_run_with_no_user_message_still_holds():
+    assert post(Scripted(), run_input(messages=[])).status_code == 422

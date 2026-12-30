@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import A2uiEvent, Agent, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import A2uiEvent, Agent, InterruptEvent, StatusEvent, TextDelta, TextEvent
 
 
 class Scripted(Agent):
@@ -102,3 +102,10 @@ def test_streamed_pieces_and_status_lines_have_their_own_event_names():
         ("text_delta", {"id": "m1", "text": "lo"}),
         ("done", {}),
     ]
+
+
+def test_the_old_stream_leaves_out_the_interrupt_it_has_no_event_for():
+    """The form is enough for /turn: the answer comes back as the click, as before."""
+    form = {"version": "1.0", "createSurface": {"surfaceId": "f"}}
+    response = post(Scripted([A2uiEvent(form), InterruptEvent(id="i1")]), {"session_id": "s", "message": "hi"})
+    assert [name for name, _ in read_sse(response)] == ["a2ui", "done"]

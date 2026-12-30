@@ -11,9 +11,9 @@ from fastapi.responses import StreamingResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, field_validator
 
-from ask_agent.ag_ui import last_user_text, renderer_capabilities, run_events
+from ask_agent.ag_ui import last_user_text, renderer_capabilities, resume_text, run_events
 from ask_agent.logger import get_logger
-from ask_agent.port import Agent, Event, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import Agent, Event, InterruptEvent, StatusEvent, TextDelta, TextEvent
 
 log = get_logger(__name__)
 
@@ -52,6 +52,8 @@ def create_app(agent: Agent) -> FastAPI:
             async for event in agent.run_turn(
                 body.session_id, body.message, renderer_capabilities=body.renderer_capabilities
             ):
+                if isinstance(event, InterruptEvent):
+                    continue  # this stream has no event for it: the form was sent, and the click is the answer
                 yield _sse(event)
         except Exception:
             log.exception("turn failed (session %s)", body.session_id)
@@ -60,14 +62,14 @@ def create_app(agent: Agent) -> FastAPI:
 
     @app.post("/ag-ui")
     async def ag_ui(body: RunAgentInput, request: Request) -> StreamingResponse:
-        """The same agent over AG-UI. Step 1 carries text only; the old /turn stream stays as it is."""
-        text = last_user_text(body)
-        if text is None:
-            raise HTTPException(status_code=422, detail="The run input has no user message.")
+        """The same agent over AG-UI; the old /turn stream stays as it is."""
         try:
             capabilities = renderer_capabilities(body)
+            text = resume_text(body) or last_user_text(body)  # an answer to a paused run, or the user's words
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
+        if text is None:
+            raise HTTPException(status_code=422, detail="The run input has no user message and no resume.")
         encoder = EventEncoder(accept=request.headers.get("accept"))
 
         async def stream() -> AsyncIterator[str]:

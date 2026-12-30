@@ -15,8 +15,16 @@ the agent and the page. Our turn events leave as its standard events:
   - A status line ("Drawing a chart") is a step: it starts when the line arrives and finishes when the next
     line arrives or the run ends. Status lines are not part of the transcript, and neither are steps.
 
-Left for the next step, on purpose: the questions the agent asks the user (AG-UI interrupts). The old
-POST /turn stream still carries everything.
+- Step 3, questions for the user:
+  - What the page can draw arrives as one `context` entry (see CAPABILITIES_CONTEXT).
+  - A question is an A2UI form (a snapshot, as above) plus an interrupt: the run finishes with
+    `outcome: interrupt`, carrying the pause's id and the JSON Schema of the answer. This is how AG-UI
+    says "the run is paused until the user answers", the same as A2A's input-required.
+  - The answer is the next run's `resume` entry (status resolved, payload = the answer). It is turned into the
+    same click message the page sends on POST /turn, so the agent has one way in and checks the answer the
+    same way. A cancelled resume is not supported yet.
+
+The old POST /turn stream still carries everything it did, and leaves the interrupt out.
 """
 
 import json
@@ -29,9 +37,11 @@ from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
 from ag_ui.core import (
     ActivitySnapshotEvent,
     BaseEvent,
+    Interrupt,
     RunAgentInput,
     RunErrorEvent,
     RunFinishedEvent,
+    RunFinishedInterruptOutcome,
     RunStartedEvent,
     StepFinishedEvent,
     StepStartedEvent,
@@ -41,7 +51,7 @@ from ag_ui.core import (
 )
 
 from ask_agent.logger import get_logger
-from ask_agent.port import A2uiEvent, Agent, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, StatusEvent, TextDelta, TextEvent, action_message
 
 log = get_logger(__name__)
 
@@ -69,6 +79,24 @@ def renderer_capabilities(run_input: RunAgentInput) -> dict[str, Any] | None:
             raise ValueError(f"The {CAPABILITIES_CONTEXT!r} entry is not valid: {error}") from error
         return value
     return None
+
+
+def resume_text(run_input: RunAgentInput) -> str | None:
+    """The user's answer to a paused run, as the click message `run_turn` reads, or None when this run is not
+    a resume. Raises ValueError when the resume cannot be used, so the caller can answer 422.
+
+    A resume wins over the user messages in the history: a client sends the whole history again, and the last
+    user message in it is the question that started the paused run, not the answer."""
+    if not run_input.resume:
+        return None
+    if len(run_input.resume) != 1:
+        raise ValueError("The agent asks one question at a time: send one resume entry.")
+    entry = run_input.resume[0]
+    if entry.status != "resolved":
+        raise ValueError("Only a resolved resume is supported; a cancelled one is not yet.")
+    if not isinstance(entry.payload, dict):
+        raise ValueError("The resume payload must be a JSON object: the answer.")
+    return action_message(ANSWER_EVENT, entry.payload)
 
 
 def surface_id(message: dict) -> str | None:
@@ -107,6 +135,7 @@ async def run_events(
     piece_id: str | None = None  # the TextDelta id that open message belongs to
     step: str | None = None  # the status line shown as the current step, if any
     screens: dict[str, list[dict]] = {}  # the operations so far, per surface id
+    pauses: list[InterruptEvent] = []  # the questions the run is waiting on
 
     try:
         async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities):
@@ -148,6 +177,8 @@ async def run_events(
                     content={"a2ui_operations": list(screens[surface])},
                     replace=True,
                 )
+            elif isinstance(event, InterruptEvent):
+                pauses.append(event)
     except Exception:
         log.exception("ag-ui run failed (thread %s)", thread_id)
         if open_id:
@@ -161,4 +192,11 @@ async def run_events(
         yield TextMessageEndEvent(message_id=open_id)
     if step:
         yield StepFinishedEvent(step_name=step)
+    if pauses:  # not an error and not an answer: the run waits for the resume
+        outcome = RunFinishedInterruptOutcome(
+            type="interrupt",
+            interrupts=[Interrupt(id=p.id, reason=p.reason, response_schema=p.response_schema) for p in pauses],
+        )
+        yield RunFinishedEvent(thread_id=thread_id, run_id=run_id, outcome=outcome)
+        return
     yield RunFinishedEvent(thread_id=thread_id, run_id=run_id)

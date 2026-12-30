@@ -14,7 +14,6 @@ from pydantic import ValidationError
 
 from ask_agent.ask_chart import show_chart
 from ask_agent.ask_widgets import show_stats, show_table
-from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
 from ask_agent.capabilities import catalog_names, supported_catalog_ids
 from ask_agent.context import SanContext
@@ -23,7 +22,7 @@ from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
-from ask_agent.port import A2uiEvent, Agent, Event, StatusEvent, TextEvent, parse_action
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, Event, InterruptEvent, StatusEvent, TextEvent, parse_action
 from ask_agent.progress import ToolLabel, labels_of
 from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
@@ -176,6 +175,10 @@ class SanAgent(Agent):
                 for pause in state.interrupts:
                     for form in pause.value["a2ui"]:
                         yield self._sent(session_id, A2uiEvent(form))
+                    # AG-UI wants the pause itself too, with the shape of the answer. LangGraph keeps the
+                    # answer model as given (a class), so turn it into JSON Schema here.
+                    schema = getattr(pause.response_schema, "model_json_schema", None)
+                    yield InterruptEvent(id=pause.id, response_schema=schema() if schema else pause.response_schema)
                 return
             forms = [A2uiEvent(m) for m in reader.held()]
             problems = [reader.problem()] if reader.problem() else form_problems(forms)

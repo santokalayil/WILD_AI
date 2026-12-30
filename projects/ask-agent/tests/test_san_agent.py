@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
 from support import FakeChat, collapse
-from ask_agent.port import A2uiEvent, Agent, TextEvent
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, TextEvent, action_message, parse_action
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
 from ask_agent.widgets import WidgetConfig
@@ -571,3 +571,64 @@ def test_the_agent_can_make_five_tool_rounds_and_answer_in_one_turn():
     rounds = [call("user_name") for _ in range(5)]
     agent = scripted_agent(*rounds, AIMessage(content="All done."))
     assert turn(agent, "look a lot of things up") == [TextEvent("All done.")]
+
+
+# --- the pause is also reported as an interrupt, for clients that speak AG-UI ----------
+
+def test_a_paused_run_ends_with_an_interrupt_after_the_form():
+    events = raw_turn(scripted_agent(ASK_CALL), "customer details")
+    assert [type(e) for e in events if isinstance(e, (A2uiEvent, InterruptEvent))] == [A2uiEvent, InterruptEvent]
+    assert isinstance(events[-1], InterruptEvent)  # the pause is the last thing said
+    pause = events[-1]
+    assert isinstance(pause, InterruptEvent)
+    assert pause.id and pause.reason == "input_required"
+    assert "customer_name" in pause.response_schema["properties"]  # what an answer must look like
+
+
+def test_no_interrupt_when_the_run_did_not_pause():
+    events = raw_turn(scripted_agent(AIMessage(content="Hello.")), "hi")
+    assert not any(isinstance(e, InterruptEvent) for e in events)
+
+
+def test_a_form_that_is_still_open_reports_the_same_interrupt_again():
+    agent = scripted_agent(ASK_CALL)
+    first = raw_turn(agent, "customer details")[-1]
+    # the answer was blank, so the form is still open: the same pause, the same id
+    (refusal,) = raw_turn(agent, click(customer_name="  "))
+    assert isinstance(refusal, TextEvent) and "fill in" in refusal.text
+    assert first.id == agent.graph.get_state({"configurable": {"thread_id": "s1"}}).interrupts[0].id
+
+
+def test_action_message_is_what_parse_action_reads_back():
+    text = action_message(ANSWER_EVENT, {"customer_name": "sajan"})
+    assert parse_action(text) == {"name": ANSWER_EVENT, "context": {"customer_name": "sajan"}}
+
+
+def test_the_whole_round_trip_over_ag_ui_pause_then_resume():
+    """Run 1 ends paused with an interrupt; run 2, a resume, continues the same run and the model gets the answer."""
+    from fastapi.testclient import TestClient
+
+    from ask_agent.app import create_app
+
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Thanks, sajan."))
+    client = TestClient(create_app(agent))
+
+    def run(body):
+        text = client.post("/ag-ui", json=body).text.replace("\r\n", "\n")
+        return [json.loads(l[6:]) for l in text.split("\n") if l.startswith("data: ")]
+
+    base = {"threadId": "rt", "state": {}, "tools": [], "context": [], "forwardedProps": {}}
+    first = run({**base, "runId": "r1", "messages": [{"id": "m1", "role": "user", "content": "customer details"}]})
+    outcome = first[-1]["outcome"]
+    assert first[-1]["type"] == "RUN_FINISHED" and outcome["type"] == "interrupt"
+    (pause,) = outcome["interrupts"]
+    assert "customer_name" in pause["responseSchema"]["properties"]
+
+    second = run({
+        **base, "runId": "r2",
+        "messages": [{"id": "m1", "role": "user", "content": "customer details"}],  # the history comes again
+        "resume": [{"interruptId": pause["id"], "status": "resolved", "payload": {"customer_name": "sajan"}}],
+    })
+    assert second[-1]["type"] == "RUN_FINISHED" and "outcome" not in second[-1]
+    assert "Thanks, sajan." in "".join(e["delta"] for e in second if e["type"] == "TEXT_MESSAGE_CONTENT")
+    assert tool_message(agent, "rt") == {"customer_name": "sajan"}
