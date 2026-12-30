@@ -12,6 +12,8 @@ A model that writes A2UI as text (the A2UI guide is off by default) puts it betw
 That part is held back from the words: it is checked first, and sent after the turn only if it is fine.
 """
 
+import time
+from collections.abc import Callable
 from typing import Any
 
 from a2ui.core import A2uiError
@@ -29,6 +31,10 @@ THINKING = "Thinking…"
 # wait (the model reading the tool's result). It is not "Writing the answer…" because the step may instead call
 # another tool (a chart after the data), and a line that is sometimes wrong is worse than a vaguer true one.
 AFTER_TOOLS = "Putting the answer together…"
+# How long a tool call's line waits for its detail (see `TurnStream._call_line`) before it is shown plain. The detail is
+# usually written within a fraction of a second of the tool's name, so this only matters for a call whose detail comes
+# late, such as a long argument written before it: the user should not stare at "Thinking…" while that is written.
+DETAIL_PATIENCE = 1.5  # seconds
 
 
 def status_for(tool_name: str, labels: dict[str, ToolLabel] | None = None, detail: str | None = None) -> str:
@@ -46,10 +52,21 @@ class TurnStream:
     `labels` are the tools' own status labels; `progress=False` drops what tools report about themselves.
     """
 
-    def __init__(self, show_text: bool = True, labels: dict[str, ToolLabel] | None = None, progress: bool = True) -> None:
+    def __init__(
+        self,
+        show_text: bool = True,
+        labels: dict[str, ToolLabel] | None = None,
+        progress: bool = True,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        patience: float = DETAIL_PATIENCE,
+    ) -> None:
         self.show_text = show_text
         self.labels = labels or {}
         self.progress = progress
+        self._clock = clock  # only to tell how long a call has waited for its detail; tests move it by hand
+        self._patience = patience
+        self._since: dict[tuple[str, int], float] = {}  # (message id, tool call index) -> when its name arrived
         self._names: dict[tuple[str, int], str] = {}  # (message id, tool call index) -> tool name
         self._args: dict[tuple[str, int], Any] = {}  # ... -> the arguments written so far (text, or a dict)
         self._announced: set[tuple[str, int]] = set()  # calls whose line has been sent: each call gets one line
@@ -113,6 +130,7 @@ class TurnStream:
         calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
         for call in calls:
             events += self._call_line(mid, call)
+        events += self._announce_overdue()  # a chunk of any call is the moment to notice that another has waited too long
         if message.text:
             events += self._feed(mid, message.text)
         return events
@@ -123,8 +141,8 @@ class TurnStream:
         A tool whose label shows a detail (the chart's title, the sub-agent's name) is announced when that detail
         is complete, not when its name first arrives: announcing the name and then the name with its detail would
         be two lines for one call, and the page keeps each line as a step. If the detail never comes, the call is
-        announced plain when the model's step ends (`_announce_waiting`). A tool without a detail is announced as
-        soon as its name is known.
+        announced plain when the model's step ends (`_announce_waiting`), or sooner if it has waited longer than
+        `DETAIL_PATIENCE` (`_announce_overdue`). A tool without a detail is announced as soon as its name is known.
 
         The arguments arrive in pieces, so they are collected per (message, call index): parallel calls in one
         message must not mix. With a provider that streams arguments, the line for a tool with a detail shows when
@@ -133,6 +151,7 @@ class TurnStream:
         if call.get("name") and key not in self._names:
             self._names[key] = call["name"]
             self._args[key] = ""
+            self._since[key] = self._clock()
             if call.get("id"):
                 self._order.append(call["id"])
         if key not in self._names:
@@ -155,6 +174,17 @@ class TurnStream:
     def _announce(self, key: tuple[str, int], detail: str | None) -> list[Event]:
         self._announced.add(key)
         return [StatusEvent(status_for(self._names[key], self.labels, detail))]
+
+    def _announce_overdue(self) -> list[Event]:
+        """Announce, plain, the calls that have waited for their detail longer than the patience allows. There is no
+        timer: this is checked when the next chunk arrives, and while a model writes long arguments chunks arrive
+        all the time. With a burst of everything at once there is no wait to fill."""
+        now = self._clock()
+        events: list[Event] = []
+        for key in self._names:
+            if key not in self._announced and now - self._since[key] >= self._patience:
+                events += self._announce(key, None)
+        return events
 
     def _announce_waiting(self) -> list[Event]:
         """Announce, plain, every call still waiting for a detail. The model's step is over, so none is coming."""

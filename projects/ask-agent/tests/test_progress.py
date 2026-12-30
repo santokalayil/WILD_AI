@@ -120,6 +120,48 @@ def test_a_call_with_no_detail_in_its_label_is_announced_at_once():
     assert lines(stream.feed(chunk(args="{}"))) == []
 
 
+class Clock:
+    """A clock the test moves by hand."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_a_call_still_waiting_for_its_detail_after_a_while_is_announced_plain():
+    clock = Clock()
+    stream = TurnStream(labels=LABELS, clock=clock, patience=1.5)
+    assert lines(stream.feed(chunk(name="show_chart", args="", call_id="c1"))) == []
+    clock.now = 1.0
+    assert lines(stream.feed(chunk(args='{"rows": [{"month"'))) == []  # not long enough yet
+    clock.now = 1.6
+    assert lines(stream.feed(chunk(args=': "Jan"}'))) == ["Drawing a chart…"]  # the wait is long: say what is happening
+    clock.now = 2.0
+    assert lines(stream.feed(chunk(args='], "title": "Sajan sales"}'))) == []  # one line per call, even now the detail is known
+
+
+def test_a_detail_that_arrives_in_time_is_the_one_line_with_the_detail():
+    clock = Clock()
+    stream = TurnStream(labels=LABELS, clock=clock, patience=1.5)
+    stream.feed(chunk(name="show_chart", args="", call_id="c1"))
+    clock.now = 1.4
+    assert lines(stream.feed(chunk(args='{"title": "Sajan sales"'))) == ["Drawing a chart: Sajan sales…"]
+    clock.now = 3.0
+    assert lines(stream.feed(chunk(args=', "chart_type": "bar"}'))) == []
+
+
+def test_only_the_calls_that_have_waited_long_enough_are_announced_plain():
+    clock = Clock()
+    stream = TurnStream(labels=LABELS, clock=clock, patience=1.5)
+    stream.feed(chunk(0, "show_chart", "", "c1"))
+    clock.now = 1.0
+    stream.feed(chunk(1, "show_chart", "", "c2"))
+    clock.now = 1.6
+    assert lines(stream.feed(chunk(1, args='{"rows"'))) == ["Drawing a chart…"]  # the first call, 1.6s old; the second is 0.6s old
+
+
 @pytest.mark.parametrize("agent", ["shouter", "sales-analyst", "anything-else"])
 def test_any_sub_agent_is_one_line_naming_it(agent):
     labels = {"task": ToolLabel("Asking a sub-agent", "subagent_type")}  # what the loader adds to every bundle with sub-agents
