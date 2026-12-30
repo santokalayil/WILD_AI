@@ -311,3 +311,9 @@
 ## [2026-12-30] ingest | Showing the Model's Reasoning in the Chat (inline progress built)
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-live-reasoning-probes.md
+
+## [2026-12-30] ingest | Who Says What: Telling Sub-Agent Runs Apart
+- Disposition: New
+- Raw: raw/agent-building/2026-12-30-subagent-who-says-what.md
+- Updated: Showing the Model's Reasoning in the Chat
+- Updated: Streaming an Agent Turn
