@@ -36,6 +36,7 @@ AFTER_TOOLS = "Putting the answer together…"
 # usually written within a fraction of a second of the tool's name, so this only matters for a call whose detail comes
 # late, such as a long argument written before it: the user should not stare at "Thinking…" while that is written.
 DETAIL_PATIENCE = 1.5  # seconds
+MAX_QUESTION = 240  # characters of what a sub-agent was asked that are sent on; the model can write a whole page
 
 
 def status_for(tool_name: str, labels: dict[str, ToolLabel] | None = None, detail: str | None = None) -> str:
@@ -81,6 +82,7 @@ class TurnStream:
         self._tools_ran = False  # a tools step has started in this turn, so the next model step is the one after it
         self._last: str | None = None  # the last message the main agent wrote: its A2UI is the turn's A2UI
         self._runs: dict[str, str] = {}  # sub-agent run -> its name, for every run that has been announced
+        self._asked: dict[str, tuple[str, str]] = {}  # sub-agent run -> (the call that asked it, what it was asked)
         self._run_of: dict[str, str | None] = {}  # message id -> the sub-agent run that wrote it (None: the main agent)
 
     def feed(self, part: dict) -> list[Event]:
@@ -101,6 +103,7 @@ class TurnStream:
             started = "input" in task  # a finished task carries its result instead
             if started and task.get("name") == "tools":
                 self._tools_ran = True
+                self._remember_questions(task)
                 return self._announce_waiting()  # the model's step is over: no detail is coming for these calls
             if started and task.get("name") == "model":
                 return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING, "model", self._known(part))]
@@ -117,6 +120,22 @@ class TurnStream:
         self._order, self._done = [], {}
         events += [SubagentFinished(run) for run in self._runs]  # the turn is over, so every run is
         return events
+
+    def _remember_questions(self, task: dict) -> None:
+        """A tools step that asks a sub-agent: keep the call and what it asks, for when that run starts.
+
+        WHY: two runs of one sub-agent have the same name, so a page cannot tell them apart or say what each was
+        asked. LangGraph starts the tools step before the sub-agent says anything, and the sub-agent's run id is
+        `tools:<this step's id>`, so the link is exact: no guessing from the order of messages. The step's input is
+        the tool call (`name`, `args`, `id`); for the `task` tool the args hold the question as `description`."""
+        given = task.get("input")
+        for item in given if isinstance(given, list) else [given]:
+            if not isinstance(item, dict) or item.get("name") != "task" or not isinstance(item.get("args"), dict):
+                continue
+            question = item["args"].get("description")
+            if isinstance(question, str) and question.strip() and isinstance(item.get("id"), str) and task.get("id"):
+                text = question.strip()
+                self._asked[f"tools:{task['id']}"] = (item["id"], text if len(text) <= MAX_QUESTION else text[: MAX_QUESTION - 1].rstrip() + "…")
 
     def _known(self, part: dict) -> str | None:
         """The sub-agent run a part came from, once that run has been announced; None for the main agent. A run is
@@ -147,7 +166,8 @@ class TurnStream:
         events: list[Event] = []
         if run is not None and run not in self._runs:
             self._runs[run] = metadata.get("lc_agent_name") or "sub-agent"
-            events.append(SubagentStarted(run, self._runs[run], parent))
+            call, question = self._asked.get(run, (None, None))
+            events.append(SubagentStarted(run, self._runs[run], parent, call, question))
         self._run_of[mid] = run
         if run is None:
             self._last = mid

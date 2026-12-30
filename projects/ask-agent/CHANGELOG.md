@@ -9,6 +9,8 @@ All notable changes to ask-agent are written here, newest first. The format foll
 ### Added
 - Who says what. A sub-agent's words, reasoning and steps are now shown, each marked with the sub-agent run that produced them, and a run is announced when it starts and when it ends (AG-UI `SUBAGENT_STARTED` and `SUBAGENT_FINISHED`, with `subagentRunId` on everything it produces). Two sub-agents writing at once stay two whole messages. Each step also says what kind it is (`model`, `tool`, `subagent` or `update`) so a page can give it an icon.
 
+- A sub-agent run now says which call asked it and what it was asked, so two runs of one sub-agent can be told apart. The start event carries AG-UI's own `parent_tool_call_id` (the `task` call) and the question in `metadata.task` (cut at 240 characters). The link is exact: LangGraph starts the main agent's tools step before the sub-agent speaks, and the run id is `tools:<that step's id>`.
+
 ### Fixed
 - A turn no longer fails with "The response stream is closed" when pieces of two messages arrive mixed, which happens when sub-agents write at the same time. Each message now keeps its reader until the turn ends.
 - A form a sub-agent wrote is no longer taken as the turn's form. (A sub-agent's words are no longer mistaken for the main agent's answer either: see "Who says what" above.)

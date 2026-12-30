@@ -207,7 +207,16 @@ async def run_events(
         async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities, answers=answers):
             if isinstance(event, SubagentStarted):
                 names[event.run] = event.name
-                yield SubagentStartedEvent(subagent_run_id=event.run, name=event.name, parent_subagent_run_id=event.parent)
+                # `parent_tool_call_id` is AG-UI's own link from a run to the call that asked it. What it was asked has no field
+                # of its own (`description` is what the sub-agent is for, the same for every run of it), so it goes in
+                # `metadata` under "task": our own convention, which a page may read or ignore.
+                yield SubagentStartedEvent(
+                    subagent_run_id=event.run,
+                    name=event.name,
+                    parent_subagent_run_id=event.parent,
+                    parent_tool_call_id=event.call,
+                    metadata={"task": event.task} if event.task else None,
+                )
                 continue
             if isinstance(event, SubagentFinished):
                 yield SubagentFinishedEvent(subagent_run_id=event.run)

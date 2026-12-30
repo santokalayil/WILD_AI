@@ -110,3 +110,15 @@ def test_a_step_finish_names_the_run_of_its_step():
 def test_a_finished_run_is_announced_finished():
     response = run_of([SubagentStarted(RUN, "sales-analyst"), SubagentFinished(RUN)])
     assert [e["subagentRunId"] for e in of(response, "SUBAGENT_FINISHED")] == [RUN]
+
+
+def test_the_start_event_links_to_the_call_that_asked_and_carries_the_question():
+    started = of(run_of([SubagentStarted(RUN, "sales-analyst", call="call_a", task="Sajan")]), "SUBAGENT_STARTED")[0]
+    assert started["parentToolCallId"] == "call_a"
+    assert started["metadata"] == {"task": "Sajan"}
+
+
+def test_a_start_with_no_question_sends_no_link_and_no_metadata():
+    started = of(run_of([SubagentStarted(RUN, "sales-analyst")]), "SUBAGENT_STARTED")[0]
+    assert started.get("parentToolCallId") is None
+    assert started.get("metadata") is None

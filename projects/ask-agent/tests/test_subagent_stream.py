@@ -112,3 +112,54 @@ def test_the_end_of_the_turn_ends_every_run_after_their_words_are_out():
     events = run([piece("x", "hi", (RUN,), "sales-analyst"), piece("y", "yo", (OTHER,), "sales-analyst")])
     assert of(events, SubagentFinished) == [SubagentFinished(RUN), SubagentFinished(OTHER)]
     assert isinstance(events[-1], SubagentFinished)
+
+
+def asked(task_id, description, call_id="call_1", name="task"):
+    """The main agent's tools step for one call. LangGraph starts it before the sub-agent says anything, and the
+    sub-agent's run id is `tools:<this step's id>`."""
+    return {
+        "type": "tasks",
+        "ns": (),
+        "data": {
+            "id": task_id,
+            "name": "tools",
+            "input": [{"name": name, "args": {"subagent_type": "sales-analyst", "description": description}, "id": call_id, "type": "tool_call"}],
+        },
+    }
+
+
+def test_a_run_says_which_call_asked_it_and_what_it_was_asked():
+    events = run([asked("r1", "Sajan", "call_a"), piece("x", "hi", (RUN,), "sales-analyst")])
+    assert of(events, SubagentStarted) == [SubagentStarted(RUN, "sales-analyst", None, call="call_a", task="Sajan")]
+
+
+def test_parallel_runs_of_one_agent_each_keep_their_own_question():
+    events = run([
+        asked("r1", "Sajan", "call_a"),
+        asked("r2", "kunjumon", "call_b"),
+        piece("y", "two", (OTHER,), "sales-analyst"),
+        piece("x", "one", (RUN,), "sales-analyst"),
+    ])
+    assert {e.run: (e.call, e.task) for e in of(events, SubagentStarted)} == {RUN: ("call_a", "Sajan"), OTHER: ("call_b", "kunjumon")}
+
+
+def test_a_run_nobody_asked_about_has_no_question_and_does_not_fail():
+    events = run([piece("x", "hi", (RUN,), "sales-analyst")])
+    assert of(events, SubagentStarted) == [SubagentStarted(RUN, "sales-analyst", None)]
+
+
+def test_only_a_sub_agent_call_is_remembered_not_any_other_tool():
+    events = run([asked("r1", "Sajan", "call_a", name="get_customer_details"), piece("x", "hi", (RUN,), "sales-analyst")])
+    assert of(events, SubagentStarted) == [SubagentStarted(RUN, "sales-analyst", None)]
+
+
+def test_a_step_input_that_is_not_a_list_of_calls_is_ignored():
+    odd = {"type": "tasks", "ns": (), "data": {"id": "r1", "name": "tools", "input": {"messages": []}}}
+    events = run([odd, piece("x", "hi", (RUN,), "sales-analyst")])
+    assert of(events, SubagentStarted) == [SubagentStarted(RUN, "sales-analyst", None)]
+
+
+def test_a_very_long_question_is_cut_so_the_page_is_not_flooded():
+    events = run([asked("r1", "word " * 300, "call_a"), piece("x", "hi", (RUN,), "sales-analyst")])
+    task = of(events, SubagentStarted)[0].task
+    assert task is not None and len(task) <= 300 and task.endswith("…")

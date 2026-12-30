@@ -52,11 +52,15 @@ class SubagentStarted:
     """A sub-agent run has begun. Everything it says, thinks or does after this carries its `run`, so a page can
     say who said what. `run` is opaque and unique for one invocation (two invocations of the same sub-agent have two
     runs); `name` is the sub-agent's name; `parent` is the run it was started from, if it is itself a sub-agent's work.
+    `call` is the id of the tool call that asked it, and `task` is what it was asked, as the model wrote it (cut if very
+    long): they tell two runs of one sub-agent apart. Both are None when the stream gave no such call.
     The same idea as AG-UI's SUBAGENT_STARTED."""
 
     run: str
     name: str
     parent: str | None = None
+    call: str | None = None
+    task: str | None = None
 
 
 @dataclass(frozen=True)
