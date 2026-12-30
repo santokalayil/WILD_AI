@@ -2,11 +2,13 @@ import {A2uiSurface} from '@a2ui/react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
+import {ReasoningPane} from './ReasoningPane';
 import {StatusSteps} from './StatusSteps';
 import {SurfaceFrame} from './SurfaceFrame';
 import {readConfig} from './config';
 import {AguiSession} from './agui';
 import type {Session, SessionHandlers} from './session';
+import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 
@@ -24,6 +26,7 @@ export default function App() {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<Steps>(NO_STEPS); // what the agent is doing now, and what it has finished
+  const [reasoning, setReasoning] = useState<Reasoning>(NO_REASONING); // the model's reasoning summary, until the next question
   const [draft, setDraft] = useState('');
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [, redraw] = useState(0);
@@ -31,6 +34,7 @@ export default function App() {
 
   // Built once. The session and the processor point at each other, so they are made together.
   const [{session, processor}] = useState(() => {
+    const {showReasoning} = readConfig(window.location.search); // ?reasoning=off hides the summary for one visit
     const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
       onTextDelta: (id, text) => {
@@ -38,10 +42,14 @@ export default function App() {
         setItems((list) => appendDelta(list, id, text));
       },
       onStatus: (line) => setSteps((current) => startStep(current, line)),
+      onReasoningDelta: (id, text) => {
+        if (showReasoning) setReasoning((current) => addReasoning(current, id, text));
+      },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);
+        if (isBusy) setReasoning(NO_REASONING); // a new question: the last summary is about the one before
         setSteps(isBusy ? startStep(NO_STEPS, 'Thinking…') : NO_STEPS); // at once, before the agent's own lines arrive
       },
       onA2ui: async (message) => {
@@ -127,6 +135,7 @@ export default function App() {
         })}
         <div ref={bottom} />
       </div>
+      <ReasoningPane reasoning={reasoning} busy={busy} />
       <StatusSteps steps={steps} />
       <form className="composer" onSubmit={submit}>
         <input

@@ -6,6 +6,9 @@ All notable changes to ask-ui are written here, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- The page shows the model's reasoning summary when the agent sends one (AG-UI `REASONING_*` events): a "Reasoning summary" box that is open while the agent works and closed after, until the next question. `?reasoning=off` hides it for one visit. The summary arrives as a short burst just before the answer, not during the wait.
+
 ## [0.2.0] - 2026-12-30
 
 First tagged release. Version 0.1.0 was only the number in the manifest and was never released.

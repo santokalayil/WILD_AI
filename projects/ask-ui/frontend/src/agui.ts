@@ -146,6 +146,9 @@ export class AguiSession implements Session {
       onStepStartedEvent: ({event}) => {
         this.handlers.onStatus(event.stepName);
       },
+      onReasoningMessageContentEvent: ({event}) => {
+        this.handlers.onReasoningDelta(event.messageId, event.delta);
+      },
       onActivitySnapshotEvent: async ({event}) => {
         if (event.activityType !== A2UI_ACTIVITY) return;
         const operations = (event.content as {a2ui_operations?: unknown[]}).a2ui_operations ?? [];

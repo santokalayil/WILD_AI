@@ -8,9 +8,16 @@ describe('readConfig', () => {
   });
 
   it('has no transport setting: the page always talks AG-UI, and an old ?transport= link changes nothing', () => {
-    expect(DEFAULTS).toEqual({staggerWidgets: true});
-    expect(readConfig('?transport=sse')).toEqual({staggerWidgets: true});
-    expect(readConfig('?transport=ag-ui&stagger=off')).toEqual({staggerWidgets: false});
+    expect(DEFAULTS).toEqual({staggerWidgets: true, showReasoning: true});
+    expect(readConfig('?transport=sse')).toEqual({staggerWidgets: true, showReasoning: true});
+    expect(readConfig('?transport=ag-ui&stagger=off')).toEqual({staggerWidgets: false, showReasoning: true});
+  });
+
+  it('shows the reasoning summary by default and hides it with ?reasoning=off', () => {
+    expect(readConfig('').showReasoning).toBe(true);
+    expect(readConfig('?reasoning=off').showReasoning).toBe(false);
+    expect(readConfig('?reasoning=0&stagger=on')).toEqual({staggerWidgets: true, showReasoning: false});
+    expect(readConfig('?reasoning=maybe').showReasoning).toBe(true); // an unknown value keeps the default
   });
 
   it.each(['?stagger=off', '?stagger=0', '?stagger=false', '?x=1&stagger=OFF'])('turns the fade off with %s', (search) => {
@@ -18,11 +25,11 @@ describe('readConfig', () => {
   });
 
   it.each(['?stagger=on', '?stagger=1', '?stagger=true'])('turns the fade on with %s', (search) => {
-    expect(readConfig(search, {staggerWidgets: false}).staggerWidgets).toBe(true);
+    expect(readConfig(search, {staggerWidgets: false, showReasoning: true}).staggerWidgets).toBe(true);
   });
 
   it('keeps the default when the value is not one it knows', () => {
     expect(readConfig('?stagger=maybe').staggerWidgets).toBe(true);
-    expect(readConfig('?stagger=maybe', {staggerWidgets: false}).staggerWidgets).toBe(false);
+    expect(readConfig('?stagger=maybe', {staggerWidgets: false, showReasoning: true}).staggerWidgets).toBe(false);
   });
 });

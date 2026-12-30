@@ -7,6 +7,8 @@ export interface SessionHandlers {
   onTextDelta(id: string, text: string): void;
   /** What the agent is doing now, such as "Looking up the customer…". */
   onStatus(text: string): void;
+  /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript. */
+  onReasoningDelta(id: string, text: string): void;
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;

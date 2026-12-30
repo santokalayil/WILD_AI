@@ -52,6 +52,7 @@ function recorder() {
     onText: (text) => log.push(`text:${text}`),
     onTextDelta: (id, text) => log.push(`delta:${id}:${text}`),
     onStatus: (text) => log.push(`status:${text}`),
+    onReasoningDelta: (id, text) => log.push(`reasoning:${id}:${text}`),
     onA2ui: (message) => {
       log.push(`a2ui:${JSON.stringify(message)}`);
     },
@@ -370,5 +371,29 @@ describe('a question for the user', () => {
       version: '1.0',
       action: {name: 'provide_customer_name', surfaceId: 'f9', context: {customer_name: 'x'}},
     });
+  });
+});
+
+describe("the model's reasoning summary", () => {
+  const thinking = (id: string, ...pieces: string[]): Wire[] => [
+    {type: 'REASONING_START', messageId: id},
+    {type: 'REASONING_MESSAGE_START', messageId: id, role: 'reasoning'},
+    ...pieces.map((delta) => ({type: 'REASONING_MESSAGE_CONTENT', messageId: id, delta})),
+    {type: 'REASONING_MESSAGE_END', messageId: id},
+    {type: 'REASONING_END', messageId: id},
+  ];
+
+  it('reaches the page piece by piece, apart from the answer', async () => {
+    const server = scripted([started, ...thinking('t1', 'Compare ', 'the months.'), ...message('m1', 'Done.'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toEqual(['busy:true', 'reasoning:t1:Compare ', 'reasoning:t1:the months.', 'delta:m1:Done.', 'busy:false']);
+  });
+
+  it('is not shown as a status line and not as chat text', async () => {
+    const server = scripted([started, ...thinking('t1', 'Secret-ish notes.'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log.some((line) => line.startsWith('status:') || line.startsWith('text:') || line.startsWith('delta:'))).toBe(false);
   });
 });
