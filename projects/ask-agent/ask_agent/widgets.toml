@@ -31,6 +31,13 @@ end_turn_after_widgets = true
 # Turn this off to stream nothing but those.
 tool_progress = true
 
+# Tell the page about each tool call: which tool, with what arguments (cut at 1,000 characters) and which agent made
+# it, so it can show a list of tool calls under each turn. The results are the data the tools returned (cut at 2,000
+# characters), such as a customer's sales figures. Turn tool_results off to keep the calls but not the data; turn
+# tool_calls off to send nothing about calls. A tool that draws a widget has no result: the widget is the result.
+tool_calls = true
+tool_results = true
+
 # The A2UI writing guide is about 4,500 tokens, most of the prompt, and every model call re-reads it. Forms, charts,
 # tables and number cards are drawn by code, so the model only needs it to write its own free-form UI.
 #   "off"  - no guide: the model cannot write UI itself (the cheapest)

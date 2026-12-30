@@ -6,6 +6,17 @@ All notable changes to ask-agent are written here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+- Who says what. A sub-agent's words, reasoning and steps are now shown, each marked with the sub-agent run that produced them, and a run is announced when it starts and when it ends (AG-UI `SUBAGENT_STARTED` and `SUBAGENT_FINISHED`, with `subagentRunId` on everything it produces). Two sub-agents writing at once stay two whole messages. Each step also says what kind it is (`model`, `tool`, `subagent` or `update`) so a page can give it an icon.
+
+- A sub-agent run now says which call asked it and what it was asked, so two runs of one sub-agent can be told apart. The start event carries AG-UI's own `parent_tool_call_id` (the `task` call) and the question in `metadata.task` (cut at 240 characters). The link is exact: LangGraph starts the main agent's tools step before the sub-agent speaks, and the run id is `tools:<that step's id>`.
+
+- Tool calls are now sent to the page: for each call, the tool, its arguments (cut at 1,000 characters), what it gave back (cut at 2,000) and the sub-agent run that made it, as AG-UI's `TOOL_CALL_START`, `TOOL_CALL_ARGS`, `TOOL_CALL_END` and `TOOL_CALL_RESULT`. A call is sent whole when its tools step starts, from the step's own input, so nothing is assembled from the model's pieces. A tool that draws a widget has no result event: the widget is the result. Two switches in `widgets.toml`, both on by default: `tool_calls` (off sends nothing about calls) and `tool_results` (off keeps the calls but not the data they returned).
+
+### Fixed
+- A turn no longer fails with "The response stream is closed" when pieces of two messages arrive mixed, which happens when sub-agents write at the same time. Each message now keeps its reader until the turn ends.
+- A form a sub-agent wrote is no longer taken as the turn's form. (A sub-agent's words are no longer mistaken for the main agent's answer either: see "Who says what" above.)
+
 ## [0.3.0] - 2026-12-30
 
 ### Changed

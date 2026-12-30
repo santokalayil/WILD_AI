@@ -42,3 +42,4 @@ Built (2026-12-30). The first version put the steps and the reasoning in one box
 - [Streaming an Agent Turn](streaming-agent-turns.md)
 - [AG-UI Compared With Our Own Stream](ag-ui-versus-our-stream.md)
 - [LangSmith Ids and Metadata](langsmith-ids-and-metadata.md)
+- [Who Says What: Telling Sub-Agent Runs Apart](who-says-what-sub-agent-runs.md): with sub-agents the block lists each reasoning block under who thought it; the bottom box still shows only the newest

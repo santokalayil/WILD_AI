@@ -621,8 +621,8 @@ def test_a_form_that_is_still_open_reports_the_same_interrupt_again():
     agent = scripted_agent(ASK_CALL)
     first = raw_turn(agent, "customer details")[-1]
     # the answer was blank, so the form is still open: the same pause, the same id
-    (refusal,) = raw_turn(agent, click(customer_name="  "))
-    assert isinstance(refusal, TextEvent) and "fill in" in refusal.text
+    (refusal,) = [e for e in raw_turn(agent, click(customer_name="  ")) if isinstance(e, TextEvent)]  # (the question's call is reported again too)
+    assert "fill in" in refusal.text
     assert first.id == agent.graph.get_state({"configurable": {"thread_id": "s1"}}).interrupts[0].id
 
 

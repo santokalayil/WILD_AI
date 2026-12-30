@@ -3,12 +3,24 @@
 
 export interface SessionHandlers {
   onText(text: string): void;
-  /** A piece of a message that is still being written; pieces with the same id belong to one message. */
-  onTextDelta(id: string, text: string): void;
-  /** What the agent is doing now, such as "Looking up the customer…". */
-  onStatus(text: string): void;
-  /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript. */
-  onReasoningDelta(id: string, text: string): void;
+  /** A sub-agent run has started. Everything it says or does after this carries its `run` id; the main agent's carries none.
+   *  The name is the agent's, so two runs of one agent have the same name and different ids. `task` is what the run was
+   *  asked, when the agent said (it tells two runs of one agent apart). */
+  onSubagent(run: string, name: string, task?: string): void;
+  /** A piece of a message that is still being written; pieces with the same id belong to one message. `run` is the
+   *  sub-agent run that wrote it, none for the main agent. */
+  onTextDelta(id: string, text: string, run?: string): void;
+  /** What the agent is doing now, such as "Looking up the customer…". `kind` says what sort of step it is ("tool",
+   *  "subagent", "model" or "update") so it can have its own icon; `run` is the sub-agent run it belongs to, if any. */
+  onStatus(text: string, info?: {kind?: string; run?: string}): void;
+  /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript.
+   *  `run` is the sub-agent run that thought it, none for the main agent. */
+  onReasoningDelta(id: string, text: string, run?: string): void;
+  /** A tool was called: its name, its arguments as text (JSON, possibly cut) and the sub-agent run that made the call,
+   *  none for the main agent. Not part of the transcript. */
+  onToolCall(id: string, name: string, args: string, run?: string): void;
+  /** What the tool of the call with this id gave back, as text (possibly cut). */
+  onToolResult(id: string, content: string): void;
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;

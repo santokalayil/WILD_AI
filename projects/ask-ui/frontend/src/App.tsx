@@ -1,18 +1,19 @@
 import {A2uiSurface} from '@a2ui/react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
-import {Markdown} from './Markdown';
 import {ReasoningPane} from './ReasoningPane';
+import {AgentBubble} from './AgentBubble';
 import {StatusSteps} from './StatusSteps';
 import {SurfaceFrame} from './SurfaceFrame';
 import {readConfig} from './config';
 import {AguiSession} from './agui';
 import type {Session, SessionHandlers} from './session';
 import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
+import {NO_RUNS, addRun, labelOf, taskOf, type Runs} from './speakers';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 import {WorkBlock} from './WorkBlock';
-import {finishWork, newWork, settle, updateLastWork, workReasoning, workStatus} from './work';
+import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus} from './work';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -25,39 +26,55 @@ function sessionId(): string {
 }
 
 export default function App() {
-  const [{progress, showReasoning}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning= for one visit
+  const [{progress, showReasoning, showToolCalls}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning=, ?calls= for one visit
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
+  const [kinds, setKinds] = useState<Record<string, string>>({}); // what kind of step each line of the bottom box is, for its icon
   const [steps, setSteps] = useState<Steps>(NO_STEPS); // what the agent is doing now, and what it has finished
   const [reasoning, setReasoning] = useState<Reasoning>(NO_REASONING); // the model's reasoning summary, until the next question
   const [draft, setDraft] = useState('');
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [runs, setRuns] = useState<Runs>(NO_RUNS); // the sub-agent runs of the chat, so each can be named and numbered
   const [, redraw] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
 
   // Built once. The session and the processor point at each other, so they are made together.
   const [{session, processor}] = useState(() => {
+    let turn = 0; // which question the agent is on; runs are numbered within one
     const inline = progress === 'inline';
     const bottom = progress === 'bottom';
     const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
-      onTextDelta: (id, text) => {
+      onSubagent: (run, name, task) => setRuns((known) => addRun(known, run, name, turn, task)),
+      onTextDelta: (id, text, run) => {
         if (bottom) setSteps(NO_STEPS); // the answer is arriving, so the box at the bottom is no longer needed
-        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text)); // the block in the chat stops pulsing
+        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text, run)); // the block in the chat stops pulsing
       },
-      onStatus: (line) => {
-        if (inline) setItems((list) => updateLastWork(list, (work) => workStatus(work, line)));
-        else if (bottom) setSteps((current) => startStep(current, line));
+      onStatus: (line, info) => {
+        if (inline) setItems((list) => updateWork(list, (work) => workStatus(work, line, info?.kind)));
+        else if (bottom) {
+          setSteps((current) => startStep(current, line));
+          if (info?.kind) setKinds((known) => ({...known, [line.trim()]: info.kind as string}));
+        }
       },
-      onReasoningDelta: (id, text) => {
+      onReasoningDelta: (id, text, run) => {
         if (!showReasoning) return;
-        if (inline) setItems((list) => updateLastWork(list, (work) => workReasoning(work, id, text)));
+        if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text, run)));
         else if (bottom) setReasoning((current) => addReasoning(current, id, text));
+      },
+      onToolCall: (id, name, args, run) => {
+        if (!inline || !showToolCalls) return; // the list lives in the turn's block, so only the inline view has it
+        // A paused run that resumes reports its question's call again; the block that has it keeps the one row.
+        setItems((list) => (hasCall(list, id) ? list : updateWork(list, (work) => workCall(work, {id, name, args, run}))));
+      },
+      onToolResult: (id, content) => {
+        if (inline && showToolCalls) setItems((list) => setCallResult(list, id, content));
       },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);
+        if (isBusy) turn += 1;
         if (inline) {
           // A run starts: its block goes into the chat now, just above whatever the run answers, and stays there.
           setItems((list) => (isBusy ? [...list, {kind: 'work', work: newWork()}] : updateLastWork(list, finishWork)));
@@ -65,6 +82,7 @@ export default function App() {
         if (bottom) {
           if (isBusy) setReasoning(NO_REASONING); // a new question: the last summary is about the one before
           setSteps(isBusy ? startStep(NO_STEPS, 'Thinking…') : NO_STEPS); // at once, before the agent's own lines arrive
+          if (isBusy) setKinds({'Thinking…': 'model'});
         }
       },
       onA2ui: async (message) => {
@@ -136,13 +154,9 @@ export default function App() {
               </SurfaceFrame>
             ) : null;
           }
-          if (item.kind === 'work') return <WorkBlock work={item.work} key={`w-${index}`} />;
+          if (item.kind === 'work') return <WorkBlock work={item.work} runs={runs} key={`w-${index}`} />;
           if (item.kind === 'agent') {
-            return (
-              <div className="bubble agent markdown" key={index}>
-                <Markdown text={item.text} />
-              </div>
-            );
+            return <AgentBubble text={item.text} speaker={labelOf(runs, item.run)} task={taskOf(runs, item.run)} key={index} />;
           }
           return (
             <p className={`bubble ${item.kind}`} key={index}>
@@ -155,7 +169,7 @@ export default function App() {
       {progress === 'bottom' && (
         <>
           <ReasoningPane reasoning={reasoning} busy={busy} />
-          <StatusSteps steps={steps} />
+          <StatusSteps steps={steps} kinds={kinds} />
         </>
       )}
       <form className="composer" onSubmit={submit}>

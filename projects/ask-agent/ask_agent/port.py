@@ -3,7 +3,7 @@
 import json
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -21,6 +21,7 @@ class TextDelta:
 
     id: str
     text: str
+    run: str | None = None  # the sub-agent run that wrote it (see `SubagentStarted`); None for the main agent
 
 
 @dataclass(frozen=True)
@@ -30,13 +31,64 @@ class ReasoningDelta:
 
     id: str
     text: str
+    run: str | None = None  # the sub-agent run that wrote it; None for the main agent
 
 
 @dataclass(frozen=True)
 class StatusEvent:
-    """A short line about what the agent is doing now ("Looking up the customer…"). Not part of the transcript."""
+    """A short line about what the agent is doing now ("Looking up the customer…"). Not part of the transcript.
+
+    `kind` says what the line is, so a page can give each kind its own icon: "model" (the model is thinking),
+    "tool" (a tool was called), "subagent" (a sub-agent was asked) or "update" (a tool reported progress). It is a
+    display hint, so it is left out of the comparison. `run` is the sub-agent run it belongs to, None for the main agent."""
 
     text: str
+    kind: str = field(default="update", compare=False)
+    run: str | None = None
+
+
+@dataclass(frozen=True)
+class SubagentStarted:
+    """A sub-agent run has begun. Everything it says, thinks or does after this carries its `run`, so a page can
+    say who said what. `run` is opaque and unique for one invocation (two invocations of the same sub-agent have two
+    runs); `name` is the sub-agent's name; `parent` is the run it was started from, if it is itself a sub-agent's work.
+    `call` is the id of the tool call that asked it, and `task` is what it was asked, as the model wrote it (cut if very
+    long): they tell two runs of one sub-agent apart. Both are None when the stream gave no such call.
+    The same idea as AG-UI's SUBAGENT_STARTED."""
+
+    run: str
+    name: str
+    parent: str | None = None
+    call: str | None = None
+    task: str | None = None
+
+
+@dataclass(frozen=True)
+class SubagentFinished:
+    """A sub-agent run is over."""
+
+    run: str
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """A tool was called. `args` is the arguments as JSON text, cut if very long. `run` is the sub-agent run that made
+    the call, or None for the main agent. The same idea as AG-UI's TOOL_CALL_START, ARGS and END, sent together."""
+
+    id: str
+    name: str
+    args: str
+    run: str | None = None
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    """What a tool gave back for the call with this id, as text, cut if very long. The same idea as AG-UI's
+    TOOL_CALL_RESULT. A tool that draws a widget has no result: the widget is the result."""
+
+    id: str
+    content: str
+    run: str | None = None
 
 
 @dataclass(frozen=True)
@@ -61,7 +113,7 @@ class InterruptEvent:
 
 # Adding a type here: handle it in `ag_ui.run_events` and add a sample to tests/test_events_handled.py.
 # That function ends in `assert_never`, so a type checker (and that test) say where one was missed.
-Event = TextEvent | TextDelta | ReasoningDelta | StatusEvent | A2uiEvent | InterruptEvent
+Event = TextEvent | TextDelta | ReasoningDelta | StatusEvent | SubagentStarted | SubagentFinished | ToolCall | ToolResult | A2uiEvent | InterruptEvent
 
 # The name of the event a form's button sends when clicked: the user's answer to a paused run.
 ANSWER_EVENT = "user_answer"

@@ -8,15 +8,32 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import A2uiEvent, Agent, Event, InterruptEvent, ReasoningDelta, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import (
+    A2uiEvent,
+    Agent,
+    Event,
+    InterruptEvent,
+    ReasoningDelta,
+    StatusEvent,
+    SubagentFinished,
+    SubagentStarted,
+    TextDelta,
+    TextEvent,
+    ToolCall,
+    ToolResult,
+)
 
 SAMPLES = {
     TextEvent: TextEvent("hi"),
     TextDelta: TextDelta("m1", "Hel"),
     ReasoningDelta: ReasoningDelta("r1", "Compare the months."),
     StatusEvent: StatusEvent("Working"),
+    SubagentStarted: SubagentStarted("tools:r1", "helper"),
+    SubagentFinished: SubagentFinished("tools:r1"),
     A2uiEvent: A2uiEvent({"version": "1.0", "createSurface": {"surfaceId": "s1"}}),
     InterruptEvent: InterruptEvent(id="i1", surface_id="s1"),
+    ToolCall: ToolCall("c1", "get_sales", "{}"),
+    ToolResult: ToolResult("c1", "ok"),
 }
 
 

@@ -129,3 +129,4 @@ A turn has gaps where the model is writing and nothing else changes on the page.
 - [The ask-* Stack: Decisions and Reasons](ask-stack-decisions.md)
 - [LangSmith IDs and Metadata](langsmith-ids-and-metadata.md)
 - [Showing the Model's Reasoning in the Chat](live-reasoning-in-the-chat.md): the reasoning summary that streams as its own events, and when it arrives
+- [Who Says What: Telling Sub-Agent Runs Apart](who-says-what-sub-agent-runs.md): how sub-agent words, reasoning and steps are told apart from the main agent's
