@@ -6,7 +6,7 @@ Status: the Deep Agent (the same one as in the scratch notebook) answers through
 
 ## Layout
 
-- `ask_agent/llm.py`, `context.py`, `tools.py`, `atoui.py`: the agent's parts, same names as the notebook.
+- `ask_agent/llm.py`, `context.py`, `atoui.py`: the agent's parts, same names as the notebook. The customer and sales tools are the demo client's own, so they live in its bundle (`ask_agent/bundle/demo/tools.py`), not here.
 - `ask_agent/san_agent.py`: the Deep Agent assembled as in the notebook (`build_agent`), plus `SanAgent`, the class that plugs it into the `Agent` port (`port.py`).
 - `ask_agent/port.py`: the `Agent` port. A new adapter inherits it and writes `take_turn` (its own turn), and `open_questions` if it ever asks the user something. Callers use `run_turn`, which is in the port and checks, once for every adapter, that a resume answers exactly the open questions before the adapter runs anything.
 - `ask_agent/demo.py`: `DemoAgent`, a scripted second adapter with no model (see Run it).
@@ -14,7 +14,7 @@ Status: the Deep Agent (the same one as in the scratch notebook) answers through
 - `ask_agent/ask_widgets.py`: `show_table` (columns and rows) and `show_stats` (up to six number cards in a row), built the same way as `show_chart`. `list_customers` and `get_sales_summary` are made-up data for them to show. Component ids must be plain identifiers (`stat_1`, not `stat-1`); the page rejects hyphens.
 - `ask_agent/ask_form.py`, `ask_user.py` and `widgets.py`: the `ask_user` form. The model only says which fields it needs, and the valid `options` when it knows them (the prompt tells it to look them up with a tool first). Code picks the widget for each field: no options is a text box; options are **buttons** (one field, at most 3 options, each label at most 24 characters), else a **dropdown** (the page's own `Select`), else **chips** (the basic `ChoicePicker`), else a text box, depending on what the page can draw and what `widgets.toml` allows. The model may add an optional `style` (buttons, chips or dropdown) to a field. It is ignored unless `allow_style_hint = true` in `widgets.toml` (the model used it too often and chose a dropdown for two short options); when honoured it is only a suggestion, used if the page can draw it, the config allows it and it fits (buttons need a one-field form, few options and short labels). A one-field choice also gets an "other" box to type another answer, so a wrong option list never traps the user. A choice answer is checked against its options before the model sees it, unless the form has an "other" box. Every form also has a **Skip** button (`allow_cancel` in `widgets.toml`, on by default) that sends the `user_cancel` event with nothing, so the user can walk away from the question without typing anything. The page turns the click into a `cancelled` resume entry, and the agent tells the model that the user chose not to answer; the run carries on. (If a client sends the click as a message instead, it skips every open question.) Every form names the basic catalog; only the `Select` is tagged as ours.
 - `ask_agent/progress.py`: the status lines are not hard-coded per tool. A tool carries its own label (`@labeled("Drawing a chart", detail="title")` above `@tool`; a tool without one shows "Using <name>…"). The `detail` names an argument whose text is added after a colon ("Drawing a chart: Sajan sales…") once its closing quote has been written, never half a word. A tool can also report what it is doing while it runs with `report_progress("Found 6 months of sales")`; that part is on by default and `tool_progress = false` in `widgets.toml` turns it off (the agent then does not even ask LangGraph for the `custom` stream). With the Azure model through LiteLLM the tool call and its arguments arrive together at the end of the model's step, so the detail shows at the end, not while the model writes.
-- `ask_agent/widgets.toml`: which widgets may be used (`allow`, `"all"` or a list of `text, dropdown, buttons, chips, chart, table, stats`), the thresholds for buttons, and `allow_other`. A widget is used only if the page can draw it and the file allows it. Set `ASK_WIDGETS_FILE` to use another file; it is read once when the agent starts.
+- `ask_agent/widgets.toml`: which widgets may be used (`allow`, `"all"` or a list of `text, dropdown, buttons, chips, chart, table, stats`), the thresholds for buttons, and `allow_other`. A widget is used only if the page can draw it and the file allows it. A client bundle can set the same keys in a `[widgets]` table of its `profile.toml`; that wins for the agent built from the bundle. `ASK_WIDGETS_FILE` (another file) is now only the fallback for code that runs without a bundle's config, such as tests.
 - **Cost.** Every model call re-reads the whole start of the request, which the provider caches (a cache read costs a tenth of normal input). So the start is kept small and identical from call to call:
   - `hide_builtin_tools` (off by default) hides Deep Agents' file and subagent tools (`UNUSED_BUILTINS` in `page_support.py`), about a quarter of the start. It is off because the model then stopped asking which customer was meant and showed a table instead (forms in about 2 of 22 runs, against 18 of 24 with the tools visible). Turn it on only after checking that the agent still asks.
   - `a2ui_prompt` in `widgets.toml` is `"off"` by default: the A2UI writing guide (about 4,500 tokens) is only sent when the model may write its own free-form UI. `"lean"` sends it for only the listed `a2ui_components` and `a2ui_functions` (about 17% smaller; the rest of the guide cannot be pruned), `"full"` sends all of it. Forms, charts, tables and number cards are drawn by code and never need it.
@@ -23,7 +23,7 @@ Status: the Deep Agent (the same one as in the scratch notebook) answers through
   - Each turn logs one `turn usage` line with the calls, input, cached share, cache writes, output and cost. A low cached share on a warm session means the start changed.
 - `ask_agent/catalog.py` and `ask_catalog.json`: the page's own catalog, which holds only Chart, Table, Stat and Select, kept here as a file and loaded with `Catalog.from_json` (the A2UI guide "How to Define a Catalog" does it this way). A surface names the basic catalog as its default and each of our components carries `@catalogId` (`custom()`), so the basic components are not repeated. Tests check every widget message against this file. The file is written from the page's own export: after changing ask-ui `src/catalog.ts`, run `./commands.sh catalog` in ask-ui. A test there fails if the file is out of date.
 - `ask_agent/reply.py`: turns the model's text into chat text and A2UI messages.
-- `ask_agent/app.py`: the FastAPI app with `POST /ag-ui` (the agent as AG-UI events). `server.py` builds it with the real agent, or with the demo agent when `ASK_AGENT_DEMO=1`.
+- `ask_agent/app.py`: the FastAPI app with `POST /ag-ui` (the agent as AG-UI events). `server.py` builds it with the agent that `startup.py` (`create_agent`) picks: the real agent built from one client bundle, or the scripted demo agent when `ASK_AGENT_DEMO=1`.
 - `ask_agent/ag_ui.py`: turns our turn events into AG-UI events (`ag-ui-protocol` 1.0.1). Steps 1 to 3 of the move to AG-UI: text, A2UI screens (as `ACTIVITY_SNAPSHOT` events), status lines (as steps), and the questions the agent asks the user (as an interrupt, answered by a resume).
 
 ## Run it
@@ -35,9 +35,31 @@ uv run pytest
 
 Model settings (Azure through LiteLLM) are environment variables, see the example env file at the repo root. LiteLLM looks for an env file in the working folder and its parents when it is imported, so a real env file at the repo root is picked up without any flag. That also means any run from this repo can make real, billed model calls. The tests use a scripted model and make none.
 
-`ASK_USER_NAME` sets the name the `user_name` tool returns (default is hard-coded in `server.py` until sign-in provides it). `ASK_USER_ID` sets the `user_id` recorded in LangSmith trace metadata (default `demo-user`, also hard-coded until sign-in provides it).
+`ASK_USER_NAME` sets the name the `user_name` tool returns (default is hard-coded in `startup.py` until sign-in provides it). `ASK_USER_ID` sets the `user_id` recorded in LangSmith trace metadata (default `demo-user`, also hard-coded until sign-in provides it).
 
 `ASK_AGENT_DEMO=1 uv run --no-env-file uvicorn ask_agent.server:app --port 9000` serves a scripted demo agent (`ask_agent/demo.py`) instead: it asks for a customer with a form and thanks you for the name, and it needs no model and no env file. It is a second adapter of the `Agent` port, so the same routes serve it. Use it to try the page offline.
+
+## Client bundles
+
+One server runs one **client bundle**: a folder that says what this agent is for. The agent's code does not change from client to client; the folder does.
+
+```
+my-client/
+  profile.toml       what is switched on
+  prompt.md          the client's own wording (optional)
+  tools.py           the client's own tools, a list called TOOLS (optional)
+  subagents/*.md     the prompts of local sub-agents (optional)
+```
+
+`ASK_CLIENT_DIR=/path/to/my-client uv run uvicorn ask_agent.server:app --port 9000` serves that folder. Unset, the **demo bundle** (`ask_agent/bundle/demo/`) is served: every shared feature on, a customer-and-sales tool set, and one local sub-agent. It is the showcase and the test bed. Only the demo ships in this public repo; real client bundles live outside it, so no client name or data lands here. A bad folder stops the start with a message that names the file and the field.
+
+`profile.toml` keys:
+- `name`: the persona's name. `model`: the LiteLLM model name (the client's own model settings stay in the environment).
+- `features`: shared features to switch on, by name: `ask_user`, `charts`, `tables`, `stats` (`ask_agent/features.py`). A feature that is off is gone completely: its tool, its status label and its part of the prompt.
+- `[widgets]`: the keys of `widgets.toml`, only the ones that differ.
+- `[[subagents]]` with `kind = "local"`, `name`, `description`, `prompt` (a file under the bundle folder) and `tools` (names of the bundle's tools). Planned, not built yet: `kind = "a2a"` and a `[[mcp_servers]]` table.
+
+The prompt is put together in this order: the persona, the shared rules, the client's `prompt.md`, then the piece for each feature that is on. Nothing in the shared rules names a domain, so a client's examples go in its `prompt.md`. Secrets never go in a bundle: when a header is needed, the profile names the environment variable that holds it.
 
 ## What a run does
 
