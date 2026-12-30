@@ -89,8 +89,19 @@ The page, the relay and the agent now speak AG-UI only. The `POST /turn` route a
 - **The explainer was out of date.** It said our own stream was what ran. The architecture arrows now name `/api/ag-ui` and `/ag-ui`, the protocol map marks AG-UI as used (the page reads it with `@ag-ui/client`, no CopilotKit), and the old stream is a labelled view of what AG-UI replaced. The AG-UI view now says what we really do: we did not take the ready-made `ag-ui-langgraph` package, we kept our own translator and added AG-UI output to it.
 - **Left on purpose.** `SanAgent` still understands a form click that arrives as a message (answer, Skip, or a blank answer), and 19 uses in its tests still drive that path. Only a client other than our page would send it now. Removing it means rewriting those tests to use the `answers` argument.
 
+## After step 5: typed text while a question is open
+Typing while a form was open used to get "Please answer the form above first." and nothing was sent, so a user who never clicks a button was stuck. Typed text now means the user walked away from the question.
+- **The rule lives in the port.** `Agent.run_turn` skips every open question (an answer of `cancelled()` for each) and then runs the text as the next turn, so every adapter gets it. If the skip makes the agent ask something new, the text is not run on top of it. A click on a form is not a walk away.
+- **No keyword list.** Any typed text counts, so "never mind" or another language works the same as "cancel".
+- **The page cannot send a plain run.** The AG-UI client (1.0.9) throws "Thread has 1 pending interrupt(s) not addressed by resume: i1" before it sends anything. So the page sends the skip as a cancelled resume of its own, locks those forms, and then sends the text. The port rule is for a client that sends the text with no resume.
+- **A half answer is dropped.** With two forms open and one answered, typing cancels both.
+- **Cost.** One extra short model call, for the reply to the skip.
+- **Checked.** ask-agent 352 tests and the page 156 passed. In a real browser, with the real agent graph and a scripted model, the form locked, the transcript read in order (typed text, reply to the skip, answer), and three requests went out: the text, the cancelled resume, the text again.
+- **A trap for scripted servers.** A scripted-model server built without the tests' `conftest.py` failed on its first model call, because importing `ask_agent` loads the repo env file, which turns tracing on. Turn tracing off before the import. The cause of the empty reply list was not checked, and a few scripted runs made before the fix may have been traced.
+
 ## What is not checked
 - Two questions open at once on the AG-UI page: tested with a scripted stream only, not with the real model in a browser.
+- Typed text while a question is open, with the real model: only a scripted model was used, so what the model says after the skip is not checked.
 - Whether the real model behaves with two parallel questions: that case is tested with the scripted model only.
 - The prompt: after a cancel or a Skip, the model follows the cancel but can still ask for the name in plain words. Both real runs did, though the tool result says not to ask again.
   - **Option, not done:** one short rule in the system prompt, for example that a skipped question is not asked again and the agent offers what it can do without the answer. It changes the system prompt, so it affects prompt caching a little, and it needs real-model re-runs to show it works.
