@@ -49,6 +49,12 @@ export class AguiSession implements Session {
   private open: OpenQuestion[] = [];
   private readonly collected = new Map<string, ResumeEntry>();
   private reported = false;
+  /**
+   * While the skip that typing causes is running, what the agent says in reply waits here. The reply to a skip ("the
+   * selection was canceled") is not for the user: they typed something else and want the answer to that. It is let
+   * go only if the skip leaves a question open or fails, so the user is never left without the reason.
+   */
+  private held: Array<[string, string]> | null = null;
 
   /**
    * `capabilities` says what the page can draw (A2UI renderer capabilities). It is asked for again on every
@@ -79,10 +85,19 @@ export class AguiSession implements Session {
       const open = this.open;
       this.handlers.onSkipped(open.flatMap((q) => (q.surfaceId === undefined ? [] : [q.surfaceId])));
       this.collected.clear();
-      await this.run({resume: open.map((q) => ({interruptId: q.id, status: 'cancelled' as const}))});
+      const held: Array<[string, string]> = [];
+      this.held = held;
+      try {
+        await this.run({resume: open.map((q) => ({interruptId: q.id, status: 'cancelled' as const}))});
+      } finally {
+        this.held = null;
+      }
       // The skip can fail, or make the agent ask something new. Either way the text must not run on top of a
-      // question that is still open, so it is not sent.
-      if (this.open.length) return;
+      // question that is still open, so it is not sent, and what the agent said is shown after all.
+      if (this.open.length) {
+        for (const [id, delta] of held) this.handlers.onTextDelta(id, delta);
+        return;
+      }
     }
     this.agent.addMessage({id: crypto.randomUUID(), role: 'user', content: text});
     await this.run({});
@@ -141,13 +156,14 @@ export class AguiSession implements Session {
   private subscriber(): AgentSubscriber {
     return {
       onTextMessageContentEvent: ({event}) => {
-        this.handlers.onTextDelta(event.messageId, event.delta);
+        if (this.held) this.held.push([event.messageId, event.delta]);
+        else this.handlers.onTextDelta(event.messageId, event.delta);
       },
       onStepStartedEvent: ({event}) => {
-        this.handlers.onStatus(event.stepName);
+        if (!this.held) this.handlers.onStatus(event.stepName); // a skip's steps are not worth a line
       },
       onReasoningMessageContentEvent: ({event}) => {
-        this.handlers.onReasoningDelta(event.messageId, event.delta);
+        if (!this.held) this.handlers.onReasoningDelta(event.messageId, event.delta);
       },
       onActivitySnapshotEvent: async ({event}) => {
         if (event.activityType !== A2UI_ACTIVITY) return;

@@ -280,6 +280,47 @@ describe('a question for the user', () => {
     expect(log).not.toContain('text:Please answer the form above first.');
   });
 
+  it("the agent's reply to the skip that typing causes is not shown; the answer to the typed text is", async () => {
+    const server = scripted(
+      ask(question('i1', 'f1')),
+      [started, ...message('m1', 'The selection was ', 'canceled.'), finished()],
+      [started, ...message('m2', 'Here ', 'you go.'), finished()],
+    );
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(log.filter((line) => line.startsWith('delta:'))).toEqual(['delta:m0:Which one?', 'delta:m2:Here ', 'delta:m2:you go.']); // m1 is the skip's reply
+  });
+
+  it('the steps and reasoning of that skip are not shown either', async () => {
+    const step = (name: string): Wire[] => [
+      {type: 'STEP_STARTED', stepName: name},
+      {type: 'STEP_FINISHED', stepName: name},
+    ];
+    const server = scripted(ask(question('i1', 'f1')), [started, ...step('Skip step'), finished()], [started, ...step('Real step'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(log.filter((line) => line.startsWith('status:'))).toEqual(['status:Real step']);
+  });
+
+  it('if the skip makes the agent ask something new, what it said with the new question is shown', async () => {
+    const server = scripted(ask(question('i1', 'f1')), [started, ...message('m1', 'Which one instead?'), paused(question('i2', 'f2'))]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(log).toContain('delta:m1:Which one instead?');
+  });
+
+  it('words held back during a skip are let go when the skip fails, so nothing is lost', async () => {
+    const server = scripted(ask(question('i1', 'f1')), [started, ...message('m1', 'Half a reply'), {type: 'RUN_ERROR', message: 'boom'}]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(log).toContain('error:boom');
+    expect(log).toContain('delta:m1:Half a reply');
+  });
+
   it('typed text while several questions are open cancels every one of them, a half answer included', async () => {
     const server = scripted(ask(question('i1', 'f1'), question('i2', 'f2')), [started, finished()], [started, finished()]);
     const {session, log} = sessionFor(server);
