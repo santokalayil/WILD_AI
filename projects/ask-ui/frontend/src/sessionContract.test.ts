@@ -9,6 +9,7 @@ const handlers: SessionHandlers = {
   onA2ui: () => {},
   onError: () => {},
   onBusy: () => {},
+  onSkipped: () => {},
 };
 
 // The page holds a `Session`, not a class, so another transport (or a fake) can stand in. If the AG-UI one stops

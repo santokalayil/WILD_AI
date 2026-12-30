@@ -10,6 +10,8 @@ export interface SessionHandlers {
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;
+  /** The user typed instead of answering: these forms (by surface id) are given up on, so the view should lock them. */
+  onSkipped(surfaceIds: string[]): void;
 }
 
 /**

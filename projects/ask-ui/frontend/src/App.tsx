@@ -36,6 +36,7 @@ export default function App() {
         setItems((list) => appendDelta(list, id, text));
       },
       onStatus: setStatus,
+      onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);

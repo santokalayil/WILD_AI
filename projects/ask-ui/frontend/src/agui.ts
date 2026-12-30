@@ -71,8 +71,18 @@ export class AguiSession implements Session {
   /** The user typed a message. */
   async sendText(text: string): Promise<void> {
     if (this.open.length) {
-      this.handlers.onText(ANSWER_FIRST); // a new run now would leave the open questions behind
-      return;
+      // Typing is walking away from the open questions, and a user who never clicks a button must not be stuck.
+      // No keyword such as "cancel" is looked for: any typed text counts. The AG-UI client refuses a plain run while
+      // questions are open ("not addressed by resume"), so the page does what Skip does for every open question, as
+      // a run of its own, and sends the text after it. (The agent does the same for a client that sends text with
+      // no resume.) A half answer is dropped with the rest.
+      const open = this.open;
+      this.handlers.onSkipped(open.flatMap((q) => (q.surfaceId === undefined ? [] : [q.surfaceId])));
+      this.collected.clear();
+      await this.run({resume: open.map((q) => ({interruptId: q.id, status: 'cancelled' as const}))});
+      // The skip can fail, or make the agent ask something new. Either way the text must not run on top of a
+      // question that is still open, so it is not sent.
+      if (this.open.length) return;
     }
     this.agent.addMessage({id: crypto.randomUUID(), role: 'user', content: text});
     await this.run({});

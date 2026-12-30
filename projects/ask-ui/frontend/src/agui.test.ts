@@ -57,6 +57,7 @@ function recorder() {
     },
     onError: (text) => log.push(`error:${text}`),
     onBusy: (busy) => log.push(`busy:${busy}`),
+    onSkipped: (surfaceIds) => log.push(`skipped:${surfaceIds.join(',')}`),
   };
   return {log, handlers};
 }
@@ -265,13 +266,78 @@ describe('a question for the user', () => {
     expect(server.calls[1].body.resume).toContainEqual({interruptId: 'i1', status: 'resolved', payload: {customer_name: 'a'}});
   });
 
-  it('typed text while a question is open does not start a run; the user is told to answer the form first', async () => {
-    const server = scripted(ask(question('i1', 'f1')));
+  it('typed text while a question is open skips it with a cancelled resume, then runs the text', async () => {
+    const server = scripted(ask(question('i1', 'f1')), [started, ...message('m1', 'Okay.'), finished()], [started, finished()]);
     const {session, log} = sessionFor(server);
     await session.sendText('details');
     await session.sendText('something else');
+    expect(server.calls).toHaveLength(3);
+    expect(server.calls[1].body.resume).toEqual([{interruptId: 'i1', status: 'cancelled'}]); // the AG-UI client demands a resume
+    expect(server.calls[2].body.resume).toBeUndefined(); // the text is a run of its own
+    expect(server.calls[2].body.messages.at(-1)).toMatchObject({role: 'user', content: 'something else'});
+    expect(log).toContain('skipped:f1');
+    expect(log).not.toContain('text:Please answer the form above first.');
+  });
+
+  it('typed text while several questions are open cancels every one of them, a half answer included', async () => {
+    const server = scripted(ask(question('i1', 'f1'), question('i2', 'f2')), [started, finished()], [started, finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('two');
+    await session.sendAction({name: ANSWER_EVENT, surfaceId: 'f1', context: {customer_name: 'a'}}); // half answered, not sent
+    await session.sendText('never mind');
+    expect(server.calls).toHaveLength(3);
+    expect(server.calls[1].body.resume).toEqual([
+      {interruptId: 'i1', status: 'cancelled'},
+      {interruptId: 'i2', status: 'cancelled'},
+    ]);
+    expect(log).toContain('skipped:f1,f2');
+  });
+
+  it('typed text while nothing is open reports nothing skipped', async () => {
+    const server = scripted([started, finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('hello');
     expect(server.calls).toHaveLength(1);
-    expect(log).toContain('text:Please answer the form above first.');
+    expect(log.filter((line) => line.startsWith('skipped:'))).toEqual([]);
+  });
+
+  it('a question with no surface id is still cancelled, there is just no form to lock', async () => {
+    const server = scripted([started, paused({id: 'i1', reason: 'input_required'})], [started, finished()], [started, finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(server.calls).toHaveLength(3);
+    expect(server.calls[1].body.resume).toEqual([{interruptId: 'i1', status: 'cancelled'}]);
+    expect(log).toContain('skipped:'); // called with an empty list
+  });
+
+  it('after the skip a later typed message is an ordinary run', async () => {
+    const server = scripted(ask(question('i1', 'f1')), [started, finished()], [started, finished()], [started, finished()]);
+    const {session} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    await session.sendText('and another');
+    expect(server.calls).toHaveLength(4);
+    expect(server.calls[3].body.resume).toBeUndefined();
+  });
+
+  it('if the skip makes the agent ask something new, the typed text is not run on top of it', async () => {
+    const server = scripted(ask(question('i1', 'f1')), ask(question('i2', 'f2')), [started, finished()]);
+    const {session} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(server.calls).toHaveLength(2); // the skip ran, the text did not
+    await session.sendAction({name: ANSWER_EVENT, surfaceId: 'f2', context: {customer_name: 'b'}}); // the new question is open
+    expect(server.calls[2].body.resume).toEqual([{interruptId: 'i2', status: 'resolved', payload: {customer_name: 'b'}}]);
+  });
+
+  it('if the skip cannot reach the server, the text is not sent either', async () => {
+    const server = scripted(ask(question('i1', 'f1'))); // no run is left for the skip
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(server.calls).toHaveLength(2); // the skip was tried, the text was not
+    expect(log).toContain('error:Could not reach the server.');
   });
 
   it('a click that is not an answer or a skip is not sent while a question is open', async () => {
