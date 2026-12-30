@@ -6,7 +6,7 @@
 
 ## Overview
 
-Status: built and committed in ask-agent and ask-ui (2026-12-30). The chat used to show a fixed "Thinking…" label while the model worked. The model does reason, but the agent called Chat Completions, which counts reasoning tokens and returns no reasoning text. The fix is a different route (the Responses API) plus one specific request form. What comes back is a summary the provider writes, not the raw chain of thought, and it arrives as a short burst just before the answer, not during the wait.
+Status: built and committed in ask-agent and ask-ui (2026-12-30), including the per-turn block in the chat. The chat used to show a fixed "Thinking…" label while the model worked. The model does reason, but the agent called Chat Completions, which counts reasoning tokens and returns no reasoning text. The fix is a different route (the Responses API) plus one specific request form. What comes back is a summary the provider writes, not the raw chain of thought, and it arrives as a short burst just before the answer, not during the wait.
 
 ## What we found
 
@@ -33,9 +33,9 @@ The summary does not stream during the wait. In the two measured runs it came as
 
 Checked with LangChain's run collector in the same process (the LangSmith site itself was not seen): the model run that produced a summary has it in `reasoning_content` (381 characters in one run), next to `reasoning_items` (2635 bytes, encrypted, for replaying reasoning to the model) and the reasoning token count (44). A normal tool, an MCP tool and a local sub-agent each have their own runs with inputs and outputs; the sub-agent's runs nest under its `task` tool run. A remote A2A sub-agent shows only the `task` run, so what happens inside it is not traced from our side.
 
-## Decided, not built yet
+## Where it is shown: inline by default
 
-The owner wants the steps and the reasoning inside each turn in the chat, above its answer, kept after the turn, with a page setting to put them back at the bottom or turn them off (planned `?progress=inline|bottom|off`, default inline, one folded line per finished turn). The summary arriving only half a second before the answer is the reason the bottom box, which resets on each question, is a weak fit.
+Built (2026-12-30). The first version put the steps and the reasoning in one box above the message box, reset on each question. The summary arrives only half a second before the answer, so the box hid it almost at once and kept nothing. The page now keeps them per turn: one "work" block per run, put into the chat just above that run's answer or widget, open and live while the agent works, folded to one line (for example "Worked on this · 2 steps · reasoning summary") when the run ends, and kept for the rest of the visit. A question and its later answer are two runs, so two blocks. A block keeps every tool step of its turn; "Thinking…" and "Putting the answer together…" are not kept. The page setting `?progress=inline|bottom|off` (default inline) chooses it: `bottom` is the older single box, `off` shows nothing. `?reasoning=off` separately hides only the summary. It is a page change only; the agent and the AG-UI stream are unchanged. In a real browser run, two turns gave two folded blocks in place, one above an answer and one above a chart widget.
 
 ## See Also
 

@@ -99,6 +99,13 @@ checked as A2UI.
   step (first piece at 4.4 s and 7.2 s in the two runs, last 0.5 to 0.7 s later), just before the answer starts.
   So the page shows the model's own words about its reasoning, but the "Thinking…" wait is not filled by them.
 
+## Follow-up: inline by default
+
+The bottom pane turned out to be a weak place for it, because the summary arrives only half a second before the
+answer and the pane reset on every question. The page now keeps the steps and the summary in one block per run,
+inside the chat above that run's answer, folded when the run ends and kept after it. `?progress=inline|bottom|off`
+chooses (default inline); `bottom` is the pane described above. Page only; nothing in the agent changed.
+
 ## Left to the builder
 
 Names of the CSS classes, the exact height of the pane, and the test fixtures.
