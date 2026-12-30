@@ -19,6 +19,8 @@ from ask_agent.port import (
     SubagentStarted,
     TextDelta,
     TextEvent,
+    ToolCall,
+    ToolResult,
 )
 
 SAMPLES = {
@@ -30,6 +32,8 @@ SAMPLES = {
     SubagentFinished: SubagentFinished("tools:r1"),
     A2uiEvent: A2uiEvent({"version": "1.0", "createSurface": {"surfaceId": "s1"}}),
     InterruptEvent: InterruptEvent(id="i1", surface_id="s1"),
+    ToolCall: ToolCall("c1", "get_sales", "{}"),
+    ToolResult: ToolResult("c1", "ok"),
 }
 
 

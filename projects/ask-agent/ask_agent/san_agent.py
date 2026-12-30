@@ -163,7 +163,7 @@ class SanAgent(Agent):
         first = True
         problems: list[str] = []
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            reader = TurnStream(show_text=attempt == 1, labels=self.labels, progress=self.widgets.tool_progress)  # a retry must not say the words again
+            reader = TurnStream(show_text=attempt == 1, labels=self.labels, progress=self.widgets.tool_progress, tool_calls=self.widgets.tool_calls, tool_results=self.widgets.tool_results)  # a retry must not say the words again
             try:
                 async for part in self.graph.astream(
                     graph_input,

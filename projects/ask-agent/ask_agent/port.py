@@ -71,6 +71,27 @@ class SubagentFinished:
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    """A tool was called. `args` is the arguments as JSON text, cut if very long. `run` is the sub-agent run that made
+    the call, or None for the main agent. The same idea as AG-UI's TOOL_CALL_START, ARGS and END, sent together."""
+
+    id: str
+    name: str
+    args: str
+    run: str | None = None
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    """What a tool gave back for the call with this id, as text, cut if very long. The same idea as AG-UI's
+    TOOL_CALL_RESULT. A tool that draws a widget has no result: the widget is the result."""
+
+    id: str
+    content: str
+    run: str | None = None
+
+
+@dataclass(frozen=True)
 class A2uiEvent:
     """One A2UI wire message (createSurface, updateComponents, ...) for the renderer."""
 
@@ -92,7 +113,7 @@ class InterruptEvent:
 
 # Adding a type here: handle it in `ag_ui.run_events` and add a sample to tests/test_events_handled.py.
 # That function ends in `assert_never`, so a type checker (and that test) say where one was missed.
-Event = TextEvent | TextDelta | ReasoningDelta | StatusEvent | SubagentStarted | SubagentFinished | A2uiEvent | InterruptEvent
+Event = TextEvent | TextDelta | ReasoningDelta | StatusEvent | SubagentStarted | SubagentFinished | ToolCall | ToolResult | A2uiEvent | InterruptEvent
 
 # The name of the event a form's button sends when clicked: the user's answer to a paused run.
 ANSWER_EVENT = "user_answer"

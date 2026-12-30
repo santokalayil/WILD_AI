@@ -13,6 +13,7 @@ A model that writes A2UI as text (the A2UI guide is off by default) puts it betw
 That part is held back from the words: it is checked first, and sent after the turn only if it is fine.
 """
 
+import json
 import time
 from collections.abc import Callable
 from typing import Any
@@ -22,7 +23,7 @@ from a2ui.parser import A2uiPart
 from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent import atoui
-from ask_agent.port import A2uiEvent, Event, ReasoningDelta, StatusEvent, SubagentFinished, SubagentStarted, TextDelta
+from ask_agent.port import A2uiEvent, Event, ReasoningDelta, StatusEvent, SubagentFinished, SubagentStarted, TextDelta, ToolCall, ToolResult
 from ask_agent.progress import ToolLabel, detail_from_args
 from ask_agent.reply import as_dict
 
@@ -37,6 +38,13 @@ AFTER_TOOLS = "Putting the answer together…"
 # late, such as a long argument written before it: the user should not stare at "Thinking…" while that is written.
 DETAIL_PATIENCE = 1.5  # seconds
 MAX_QUESTION = 240  # characters of what a sub-agent was asked that are sent on; the model can write a whole page
+MAX_ARGS = 1000  # characters of a tool call's arguments that are sent on
+MAX_RESULT = 2000  # characters of what a tool gave back that are sent on
+
+
+def _cut(text: str, limit: int) -> str:
+    """`text`, or its first `limit - 1` characters and an ellipsis, so a long result cannot flood the page."""
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
 def status_for(tool_name: str, labels: dict[str, ToolLabel] | None = None, detail: str | None = None) -> str:
@@ -52,6 +60,7 @@ class TurnStream:
 
     `show_text=False` is for a retry: the words were already shown, so only the form is wanted again.
     `labels` are the tools' own status labels; `progress=False` drops what tools report about themselves.
+    `tool_calls=False` sends nothing about tool calls, and `tool_results=False` sends the calls but not what they gave back.
     """
 
     def __init__(
@@ -59,6 +68,8 @@ class TurnStream:
         show_text: bool = True,
         labels: dict[str, ToolLabel] | None = None,
         progress: bool = True,
+        tool_calls: bool = True,
+        tool_results: bool = True,
         *,
         clock: Callable[[], float] = time.monotonic,
         patience: float = DETAIL_PATIENCE,
@@ -66,6 +77,9 @@ class TurnStream:
         self.show_text = show_text
         self.labels = labels or {}
         self.progress = progress
+        self.tool_calls = tool_calls
+        self.tool_results = tool_results
+        self._called: set[str] = set()  # tool call ids already reported, so a replayed step does not report them twice
         self._clock = clock  # only to tell how long a call has waited for its detail; tests move it by hand
         self._patience = patience
         self._since: dict[tuple[str, int], float] = {}  # (message id, tool call index) -> when its name arrived
@@ -93,7 +107,7 @@ class TurnStream:
             ns = tuple(part.get("ns") or ())
             return self._words(*part["data"], run=ns[-1] if ns else None, parent=ns[-2] if len(ns) > 1 else None)
         if part["type"] == "updates":
-            return self._widgets(part["data"])
+            return self._widgets(part["data"], self._known(part))
         if part["type"] == "custom":  # what a tool reported about itself (see progress.report_progress)
             data = part["data"]
             text = data.get("progress") if isinstance(data, dict) else None
@@ -104,7 +118,7 @@ class TurnStream:
             if started and task.get("name") == "tools":
                 self._tools_ran = True
                 self._remember_questions(task)
-                return self._announce_waiting()  # the model's step is over: no detail is coming for these calls
+                return self._announce_waiting() + self._report_calls(task, self._known(part))  # the model's step is over: no detail is coming for these calls
             if started and task.get("name") == "model":
                 return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING, "model", self._known(part))]
             return []
@@ -120,6 +134,22 @@ class TurnStream:
         self._order, self._done = [], {}
         events += [SubagentFinished(run) for run in self._runs]  # the turn is over, so every run is
         return events
+
+    def _report_calls(self, task: dict, run: str | None) -> list[Event]:
+        """The calls of a tools step, for the page's list of tool calls. The step's input is the calls themselves, with
+        their final arguments, so nothing has to be put together from the model's pieces."""
+        if not self.tool_calls:
+            return []
+        given = task.get("input")
+        out: list[Event] = []
+        for item in given if isinstance(given, list) else [given]:
+            if not isinstance(item, dict) or not isinstance(item.get("name"), str) or not isinstance(item.get("id"), str):
+                continue
+            if item["id"] in self._called:
+                continue
+            self._called.add(item["id"])
+            out.append(ToolCall(item["id"], item["name"], _cut(json.dumps(item.get("args") or {}, ensure_ascii=False, default=str), MAX_ARGS), run))
+        return out
 
     def _remember_questions(self, task: dict) -> None:
         """A tools step that asks a sub-agent: keep the call and what it asks, for when that run starts.
@@ -284,7 +314,7 @@ class TurnStream:
 
     # -- widgets built by tools ---------------------------------------------------------
 
-    def _widgets(self, updates: dict[str, Any]) -> list[Event]:
+    def _widgets(self, updates: dict[str, Any], run: str | None = None) -> list[Event]:
         """Tools run side by side and finish in any order, but the page should get the widgets in the order the
         model asked for them. So a widget waits until every call before it has finished."""
         events: list[Event] = []
@@ -296,6 +326,8 @@ class TurnStream:
                     continue
                 artifact = getattr(message, "artifact", None)
                 widget = A2uiEvent(artifact["a2ui"]) if isinstance(artifact, dict) and "a2ui" in artifact else None
+                if self.tool_calls and self.tool_results and widget is None:  # a widget is its own result: the page draws it
+                    events.append(ToolResult(message.tool_call_id, _cut(message.text, MAX_RESULT), run))
                 if message.tool_call_id in self._order:
                     self._done[message.tool_call_id] = widget
                 elif widget:

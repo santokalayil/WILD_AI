@@ -63,6 +63,10 @@ from ag_ui.core import (
     TextMessageContentEvent,
     TextMessageEndEvent,
     TextMessageStartEvent,
+    ToolCallArgsEvent,
+    ToolCallEndEvent,
+    ToolCallResultEvent,
+    ToolCallStartEvent,
 )
 
 from ask_agent.logger import get_logger
@@ -77,6 +81,8 @@ from ask_agent.port import (
     SubagentStarted,
     TextDelta,
     TextEvent,
+    ToolCall,
+    ToolResult,
     cancelled,
     surface_id,
 )
@@ -220,6 +226,17 @@ async def run_events(
                 continue
             if isinstance(event, SubagentFinished):
                 yield SubagentFinishedEvent(subagent_run_id=event.run)
+                continue
+            if isinstance(event, ToolCall):
+                # A call is sent whole (start, arguments, end together): the arguments are final by the time the tool runs,
+                # and nothing of a writer's open message or step is touched, so the page's list of calls fills as they happen.
+                who = attribution(event.run)
+                yield ToolCallStartEvent(tool_call_id=event.id, tool_call_name=event.name, **who)
+                yield ToolCallArgsEvent(tool_call_id=event.id, delta=event.args, **who)
+                yield ToolCallEndEvent(tool_call_id=event.id, **who)
+                continue
+            if isinstance(event, ToolResult):
+                yield ToolCallResultEvent(message_id=f"tool-result-{event.id}", tool_call_id=event.id, content=event.content, **attribution(event.run))
                 continue
             run = getattr(event, "run", None)  # who wrote it: a sub-agent run, or the main agent (None)
             who = attribution(run)
