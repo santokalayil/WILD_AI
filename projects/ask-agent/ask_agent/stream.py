@@ -22,7 +22,7 @@ from a2ui.parser import A2uiPart
 from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent import atoui
-from ask_agent.port import A2uiEvent, Event, ReasoningDelta, StatusEvent, TextDelta
+from ask_agent.port import A2uiEvent, Event, ReasoningDelta, StatusEvent, SubagentFinished, SubagentStarted, TextDelta
 from ask_agent.progress import ToolLabel, detail_from_args
 from ask_agent.reply import as_dict
 
@@ -80,19 +80,22 @@ class TurnStream:
         self._done: dict[str, Event | None] = {}  # finished tool call id -> the widget it built, if any
         self._tools_ran = False  # a tools step has started in this turn, so the next model step is the one after it
         self._last: str | None = None  # the last message the main agent wrote: its A2UI is the turn's A2UI
+        self._runs: dict[str, str] = {}  # sub-agent run -> its name, for every run that has been announced
+        self._run_of: dict[str, str | None] = {}  # message id -> the sub-agent run that wrote it (None: the main agent)
 
     def feed(self, part: dict) -> list[Event]:
         if part["type"] == "messages":
-            # `ns` says where the part came from: empty for the main agent, something for a sub-agent working inside
-            # a tool call. A sub-agent's words are its own work (the main agent gets them back as a tool result and
-            # writes the answer itself), so only the main agent's words and forms are read as the answer.
-            return self._words(*part["data"], inner=bool(part.get("ns")))
+            # `ns` says where the part came from: empty for the main agent, and for a sub-agent working inside a tool
+            # call the run it is in (the last segment, unique for that invocation; the one before it is its parent).
+            # Its words are shown, marked with that run. Only the main agent's words and forms are the turn's answer.
+            ns = tuple(part.get("ns") or ())
+            return self._words(*part["data"], run=ns[-1] if ns else None, parent=ns[-2] if len(ns) > 1 else None)
         if part["type"] == "updates":
             return self._widgets(part["data"])
         if part["type"] == "custom":  # what a tool reported about itself (see progress.report_progress)
             data = part["data"]
             text = data.get("progress") if isinstance(data, dict) else None
-            return [StatusEvent(text.strip())] if self.progress and isinstance(text, str) and text.strip() else []
+            return [StatusEvent(text.strip(), "update", self._known(part))] if self.progress and isinstance(text, str) and text.strip() else []
         if part["type"] == "tasks":
             task = part["data"]
             started = "input" in task  # a finished task carries its result instead
@@ -100,7 +103,7 @@ class TurnStream:
                 self._tools_ran = True
                 return self._announce_waiting()  # the model's step is over: no detail is coming for these calls
             if started and task.get("name") == "model":
-                return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING)]
+                return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING, "model", self._known(part))]
             return []
         return []
 
@@ -112,7 +115,14 @@ class TurnStream:
             if self._done.get(call_id):
                 events.append(self._done[call_id])
         self._order, self._done = [], {}
+        events += [SubagentFinished(run) for run in self._runs]  # the turn is over, so every run is
         return events
+
+    def _known(self, part: dict) -> str | None:
+        """The sub-agent run a part came from, once that run has been announced; None for the main agent. A run is
+        announced by its first message, which names it, so a line that comes before that is shown as the main agent's."""
+        ns = part.get("ns") or ()
+        return ns[-1] if ns and ns[-1] in self._runs else None
 
     def held(self) -> list[dict]:
         """The A2UI the last message of the turn wrote as text."""
@@ -124,7 +134,7 @@ class TurnStream:
 
     # -- the model's words ------------------------------------------------------------
 
-    def _words(self, message: Any, _metadata: dict, inner: bool = False) -> list[Event]:
+    def _words(self, message: Any, metadata: dict, run: str | None = None, parent: str | None = None) -> list[Event]:
         if not isinstance(message, AIMessage):  # LangGraph also hands over finished tool messages here
             return []
         mid = message.id
@@ -135,14 +145,18 @@ class TurnStream:
         # mixed (two sub-agents writing at once), and a closed reader refuses the next piece of its message, which
         # used to end the whole run. Each message keeps its reader until the turn is over (`finish`).
         events: list[Event] = []
-        if not inner:
+        if run is not None and run not in self._runs:
+            self._runs[run] = metadata.get("lc_agent_name") or "sub-agent"
+            events.append(SubagentStarted(run, self._runs[run], parent))
+        self._run_of[mid] = run
+        if run is None:
             self._last = mid
         events += self._reasoning(mid, message, whole)
         calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
         for call in calls:
             events += self._call_line(mid, call)
         events += self._announce_overdue()  # a chunk of any call is the moment to notice that another has waited too long
-        if message.text and not inner:  # what a sub-agent says is not the answer; its tool calls and reasoning still show
+        if message.text:
             events += self._feed(mid, message.text)
         return events
 
@@ -153,7 +167,7 @@ class TurnStream:
         if not isinstance(text, str) or not text or (whole and mid in self._reasoned):
             return []
         self._reasoned.add(mid)
-        return [ReasoningDelta(mid, text)]
+        return [ReasoningDelta(mid, text, self._run_of.get(mid))]
 
     def _call_line(self, mid: str, call: dict) -> list[Event]:
         """The status line for one tool call. Each call gets one line, whatever kind of tool it is.
@@ -193,7 +207,8 @@ class TurnStream:
 
     def _announce(self, key: tuple[str, int], detail: str | None) -> list[Event]:
         self._announced.add(key)
-        return [StatusEvent(status_for(self._names[key], self.labels, detail))]
+        kind = "subagent" if self._names[key] == "task" else "tool"  # "task" is the tool a Deep Agent asks a sub-agent with
+        return [StatusEvent(status_for(self._names[key], self.labels, detail), kind, self._run_of.get(key[0]))]
 
     def _announce_overdue(self) -> list[Event]:
         """Announce, plain, the calls that have waited for their detail longer than the patience allows. There is no
@@ -244,7 +259,7 @@ class TurnStream:
                 self._held.setdefault(mid, []).extend(as_dict(m) for m in part.a2ui)
             elif part.text and self.show_text:
                 self.said[mid] = self.said.get(mid, "") + part.text
-                events.append(TextDelta(mid, part.text))
+                events.append(TextDelta(mid, part.text, self._run_of.get(mid)))
         return events
 
     # -- widgets built by tools ---------------------------------------------------------

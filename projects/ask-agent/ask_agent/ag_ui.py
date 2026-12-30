@@ -27,10 +27,16 @@ the agent and the page. Our turn events leave as its standard events:
   - The answer is the next run's `resume`: one entry per open question, by interrupt id (resolved with the
     answer as payload, or cancelled when the user skipped it). `resume_answers` turns the list into the
     `answers` map that `Agent.run_turn` takes, and the port checks it covers exactly the open questions.
+- Who says what: a sub-agent run is announced with SUBAGENT_STARTED (its run id, its name, the run it came from), and
+  every event it produces (its words, reasoning and steps) carries `subagentRunId`; SUBAGENT_FINISHED ends it. The
+  main agent's events carry none. Writers can talk at the same time (two sub-agents at once), so each writer keeps its
+  own open message, reasoning block and step, and one writer's event never ends another's. A step also carries
+  `metadata.kind` ("model", "tool", "subagent" or "update") so a page can give each kind its own icon.
 """
 
 import json
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import Any, assert_never
 from uuid import uuid4
 
@@ -52,6 +58,8 @@ from ag_ui.core import (
     RunStartedEvent,
     StepFinishedEvent,
     StepStartedEvent,
+    SubagentFinishedEvent,
+    SubagentStartedEvent,
     TextMessageContentEvent,
     TextMessageEndEvent,
     TextMessageStartEvent,
@@ -65,6 +73,8 @@ from ask_agent.port import (
     ReasoningDelta,
     ResumeError,
     StatusEvent,
+    SubagentFinished,
+    SubagentStarted,
     TextDelta,
     TextEvent,
     cancelled,
@@ -138,9 +148,39 @@ def last_user_text(run_input: RunAgentInput) -> str | None:
     return None
 
 
-def reasoning_end(message_id: str) -> list[BaseEvent]:
+@dataclass
+class _Writer:
+    """What one writer (the main agent, or one sub-agent run) has open right now. Writers can talk at the same time,
+    so each keeps its own open message, reasoning block and step: one writer's event never ends another's."""
+
+    text: str | None = None  # the message being written, by its AG-UI id
+    text_piece: str | None = None  # the TextDelta id that message belongs to
+    think: str | None = None  # the reasoning block being written
+    think_piece: str | None = None
+    step: str | None = None  # the status line shown as this writer's current step
+
+
+def attribution(run: str | None) -> dict[str, Any]:
+    """The field every event of a sub-agent run carries; the main agent's carry none."""
+    return {"subagent_run_id": run} if run else {}
+
+
+def reasoning_end(message_id: str, run: str | None = None) -> list[BaseEvent]:
     """The two events that close a reasoning block."""
-    return [ReasoningMessageEndEvent(message_id=message_id), ReasoningEndEvent(message_id=message_id)]
+    return [ReasoningMessageEndEvent(message_id=message_id, **attribution(run)), ReasoningEndEvent(message_id=message_id, **attribution(run))]
+
+
+def close_all(writers: dict[str | None, "_Writer"]) -> list[BaseEvent]:
+    """Close whatever every writer still has open: its reasoning, its message, then its step."""
+    out: list[BaseEvent] = []
+    for run, writer in writers.items():
+        if writer.think:
+            out += reasoning_end(writer.think, run)
+        if writer.text:
+            out.append(TextMessageEndEvent(message_id=writer.text, **attribution(run)))
+        if writer.step:
+            out.append(StepFinishedEvent(step_name=writer.step, **attribution(run)))
+    return out
 
 
 async def run_events(
@@ -158,32 +198,39 @@ async def run_events(
     thread_id, run_id = run_input.thread_id, run_input.run_id
     yield RunStartedEvent(thread_id=thread_id, run_id=run_id)
 
-    open_id: str | None = None  # the message being written right now, if any
-    piece_id: str | None = None  # the TextDelta id that open message belongs to
-    thinking_id: str | None = None  # the reasoning block being written right now, if any
-    thinking_piece: str | None = None  # the ReasoningDelta id that open block belongs to
-    step: str | None = None  # the status line shown as the current step, if any
+    writers: dict[str | None, _Writer] = {}  # by run; None is the main agent
+    names: dict[str, str] = {}  # sub-agent run -> its name
     screens: dict[str, list[dict]] = {}  # the operations so far, per surface id
     pauses: list[InterruptEvent] = []  # the questions the run is waiting on
 
     try:
         async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities, answers=answers):
-            if thinking_id and not (isinstance(event, ReasoningDelta) and event.id == thinking_piece):
-                for closing in reasoning_end(thinking_id):
+            if isinstance(event, SubagentStarted):
+                names[event.run] = event.name
+                yield SubagentStartedEvent(subagent_run_id=event.run, name=event.name, parent_subagent_run_id=event.parent)
+                continue
+            if isinstance(event, SubagentFinished):
+                yield SubagentFinishedEvent(subagent_run_id=event.run)
+                continue
+            run = getattr(event, "run", None)  # who wrote it: a sub-agent run, or the main agent (None)
+            who = attribution(run)
+            writer = writers.setdefault(run, _Writer())
+            if writer.think and not (isinstance(event, ReasoningDelta) and event.id == writer.think_piece):
+                for closing in reasoning_end(writer.think, run):  # this writer went on to something else
                     yield closing
-                thinking_id = thinking_piece = None
+                writer.think = writer.think_piece = None
             if isinstance(event, ReasoningDelta):
                 if not event.text:
                     continue
-                if not thinking_id:
-                    thinking_id, thinking_piece = str(uuid4()), event.id
-                    yield ReasoningStartEvent(message_id=thinking_id)
-                    yield ReasoningMessageStartEvent(message_id=thinking_id, role="reasoning")
-                yield ReasoningMessageContentEvent(message_id=thinking_id, delta=event.text)
+                if not writer.think:
+                    writer.think, writer.think_piece = str(uuid4()), event.id
+                    yield ReasoningStartEvent(message_id=writer.think, **who)
+                    yield ReasoningMessageStartEvent(message_id=writer.think, role="reasoning", **who)
+                yield ReasoningMessageContentEvent(message_id=writer.think, delta=event.text, **who)
             elif isinstance(event, TextEvent):
-                if open_id:
-                    yield TextMessageEndEvent(message_id=open_id)
-                    open_id = piece_id = None
+                if writer.text:
+                    yield TextMessageEndEvent(message_id=writer.text)
+                    writer.text = writer.text_piece = None
                 if event.text:
                     message_id = str(uuid4())
                     yield TextMessageStartEvent(message_id=message_id, role="assistant")
@@ -192,20 +239,20 @@ async def run_events(
             elif isinstance(event, TextDelta):
                 if not event.text:
                     continue
-                if open_id and piece_id != event.id:
-                    yield TextMessageEndEvent(message_id=open_id)
-                    open_id = piece_id = None
-                if not open_id:
-                    open_id, piece_id = str(uuid4()), event.id
-                    yield TextMessageStartEvent(message_id=open_id, role="assistant")
-                yield TextMessageContentEvent(message_id=open_id, delta=event.text)
+                if writer.text and writer.text_piece != event.id:
+                    yield TextMessageEndEvent(message_id=writer.text, **who)
+                    writer.text = writer.text_piece = None
+                if not writer.text:
+                    writer.text, writer.text_piece = str(uuid4()), event.id
+                    yield TextMessageStartEvent(message_id=writer.text, role="assistant", name=names.get(run) if run else None, **who)
+                yield TextMessageContentEvent(message_id=writer.text, delta=event.text, **who)
             elif isinstance(event, StatusEvent):
                 if not event.text:
                     continue
-                if step:
-                    yield StepFinishedEvent(step_name=step)
-                step = event.text
-                yield StepStartedEvent(step_name=step)
+                if writer.step:
+                    yield StepFinishedEvent(step_name=writer.step, **who)
+                writer.step = event.text
+                yield StepStartedEvent(step_name=writer.step, metadata={"kind": event.kind}, **who)
             elif isinstance(event, A2uiEvent):
                 surface = surface_id(event.message)
                 if surface is None:
@@ -224,26 +271,16 @@ async def run_events(
                 assert_never(event)  # a new event type must be handled above; the run ends with an error, not a silent gap
     except Exception as error:
         log.exception("ag-ui run failed (thread %s)", thread_id)
-        if thinking_id:
-            for closing in reasoning_end(thinking_id):
-                yield closing
-        if open_id:
-            yield TextMessageEndEvent(message_id=open_id)
-        if step:
-            yield StepFinishedEvent(step_name=step)
+        for closing in close_all(writers):
+            yield closing
         if isinstance(error, ResumeError):  # our own sentence, written for the client; the questions stay open
             yield RunErrorEvent(message=str(error), code="invalid_resume")
         else:
             yield RunErrorEvent(message="The agent failed this turn.")  # never the exception text
         return
 
-    if thinking_id:
-        for closing in reasoning_end(thinking_id):
-            yield closing
-    if open_id:
-        yield TextMessageEndEvent(message_id=open_id)
-    if step:
-        yield StepFinishedEvent(step_name=step)
+    for closing in close_all(writers):
+        yield closing
     if pauses:  # not an error and not an answer: the run waits for the resume
         outcome = RunFinishedInterruptOutcome(
             type="interrupt",

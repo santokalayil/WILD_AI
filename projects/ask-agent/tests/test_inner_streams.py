@@ -55,24 +55,25 @@ def test_a_form_stays_whole_when_a_piece_of_another_message_comes_in_the_middle(
     assert len(stream.held()) > 0
 
 
-def test_the_words_of_a_sub_agent_are_not_part_of_the_answer():
-    _, events = run([piece("a", "The analyst says: "), piece("x", "inner notes", INNER), piece("a", "done.")])
-    assert said(events) == {"a": "The analyst says: done."}
+def test_the_words_of_a_sub_agent_are_shown_but_are_not_the_turns_own_message():
+    stream, events = run([piece("a", "The analyst says: "), piece("x", "inner notes", INNER), piece("a", "done.")])
+    assert said(events) == {"a": "The analyst says: done.", "x": "inner notes"}
+    assert [e.run for e in events if isinstance(e, TextDelta) and e.id == "x"] == [INNER[-1]]
 
 
 def test_a_form_a_sub_agent_wrote_is_not_the_form_of_the_turn():
     stream, events = run([piece("a", "Here it is."), piece("x", FORM_START + FORM_END, INNER)])
     assert stream.held() == []
     assert stream.problem() is None
-    assert said(events) == {"a": "Here it is."}
+    assert said(events)["a"] == "Here it is."
 
 
 def test_a_sub_agents_tool_calls_are_still_announced():
     _, events = run([call_piece("x", "get_customer_details", '{"customer_name": "Sajan"}', "c1", INNER)])
-    assert StatusEvent(status_for("get_customer_details", LABELS, "Sajan")) in events
+    assert StatusEvent(status_for("get_customer_details", LABELS, "Sajan"), "tool", INNER[-1]) in events  # the run is the namespace's last part
 
 
 def test_two_sub_agents_writing_at_once_do_not_stop_the_turn():
     parts = [piece("a", "Asking both. "), piece("x", "first ", INNER), piece("y", "second ", OTHER_INNER), piece("x", "again", INNER), piece("y", "again", OTHER_INNER), piece("a", "Done.")]
     _, events = run(parts)
-    assert said(events) == {"a": "Asking both. Done."}
+    assert said(events) == {"a": "Asking both. Done.", "x": "first again", "y": "second again"}

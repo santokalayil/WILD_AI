@@ -6,9 +6,12 @@ All notable changes to ask-agent are written here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+- Who says what. A sub-agent's words, reasoning and steps are now shown, each marked with the sub-agent run that produced them, and a run is announced when it starts and when it ends (AG-UI `SUBAGENT_STARTED` and `SUBAGENT_FINISHED`, with `subagentRunId` on everything it produces). Two sub-agents writing at once stay two whole messages. Each step also says what kind it is (`model`, `tool`, `subagent` or `update`) so a page can give it an icon.
+
 ### Fixed
 - A turn no longer fails with "The response stream is closed" when pieces of two messages arrive mixed, which happens when sub-agents write at the same time. Each message now keeps its reader until the turn ends.
-- A sub-agent's words are no longer shown as the main agent's answer, and a form a sub-agent wrote is no longer taken as the turn's form. Its tool calls and reasoning still show as steps.
+- A form a sub-agent wrote is no longer taken as the turn's form. (A sub-agent's words are no longer mistaken for the main agent's answer either: see "Who says what" above.)
 
 ## [0.3.0] - 2026-12-30
 
