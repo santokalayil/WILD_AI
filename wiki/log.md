@@ -317,3 +317,7 @@
 - Raw: raw/agent-building/2026-12-30-subagent-who-says-what.md
 - Updated: Showing the Model's Reasoning in the Chat
 - Updated: Streaming an Agent Turn
+
+## [2026-12-30] ingest | Who Says What: Telling Sub-Agent Runs Apart
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-subagent-who-says-what.md
