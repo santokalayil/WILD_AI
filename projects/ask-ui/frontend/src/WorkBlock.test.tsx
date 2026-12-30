@@ -142,4 +142,62 @@ describe('WorkBlock: icons and who thought what', () => {
     expect(task).toContain('data-icon="subagent"');
     expect(other).toContain('data-icon="tool"');
   });
+
+  // The reasoning is drawn where it began among the steps. Steps that come after it go below it.
+  const position = (out: string, text: string) => out.indexOf(text);
+
+  it('draws a reasoning block between the steps it came between, not under all of them', () => {
+    let work = workStatus(workStatus(newWork(), 'Asking a sub-agent: sales-analyst…'), 'Reading the sales figures: Sajan…');
+    work = workReasoning(work, 'a', 'THE-NOTES');
+    work = workStatus(work, 'Found 6 months of sales for Sajan…');
+    work = workStatus(work, 'Reading the sales figures: kunjumon…');
+    const out = html(work);
+    expect(position(out, 'Reading the sales figures: Sajan')).toBeLessThan(position(out, 'THE-NOTES'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Found 6 months of sales for Sajan'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Reading the sales figures: kunjumon'));
+  });
+
+  it('keeps a step that is running below a reasoning block that began before it', () => {
+    let work = workReasoning(workStatus(newWork(), 'Reading…'), 'a', 'THE-NOTES');
+    work = workStatus(work, 'Found 6 months…');
+    const out = html(work);
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Found 6 months…'));
+    expect(position(out, 'Reading')).toBeLessThan(position(out, 'THE-NOTES'));
+  });
+
+  it('draws a block that began before any step above all of them', () => {
+    let work = workReasoning(newWork(), 'a', 'THE-NOTES');
+    work = workStatus(work, 'Reading…');
+    expect(position(html(work), 'THE-NOTES')).toBeLessThan(position(html(work), 'Reading…'));
+  });
+
+  it('draws a block that began after the last step below all of them', () => {
+    const work = workReasoning(workStatus(workStatus(newWork(), 'One…'), 'Two…'), 'a', 'THE-NOTES');
+    const out = html(work);
+    expect(position(out, 'Two…')).toBeLessThan(position(out, 'THE-NOTES'));
+  });
+
+  it('draws two blocks that began together in the order they began', () => {
+    let work = workReasoning(newWork(), 'a', 'FIRST-NOTES');
+    work = workReasoning(work, 'b', 'SECOND-NOTES');
+    const out = html(work);
+    expect(position(out, 'FIRST-NOTES')).toBeLessThan(position(out, 'SECOND-NOTES'));
+  });
+
+  it('draws the same order once the run is over', () => {
+    let work = workReasoning(workStatus(newWork(), 'One…'), 'a', 'THE-NOTES');
+    work = finishWork(workStatus(work, 'Two…'));
+    const out = html(work);
+    expect(position(out, 'One')).toBeLessThan(position(out, 'THE-NOTES'));
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'Two'));
+  });
+
+  it('still lists every step and every block, and the tool calls below them', () => {
+    let work = workCall(workReasoning(workStatus(newWork(), 'One…'), 'a', 'THE-NOTES'), {id: 'c1', name: 'get_sales', args: '{}'});
+    work = finishWork(workStatus(work, 'Two…'));
+    const out = html(work);
+    expect(out.match(/class="step done"/g)).toHaveLength(2);
+    expect(out.match(/class="work-reasoning"/g)).toHaveLength(1);
+    expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'class="calls"'));
+  });
 });

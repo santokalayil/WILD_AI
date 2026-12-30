@@ -11,6 +11,8 @@ import type {Item} from './transcript';
 /** One block of reasoning summary and who wrote it (a sub-agent run; none for the main agent). */
 export interface Thought {
   id: string;
+  /** How many steps were kept when this block began: the block is drawn after that many, so later steps go below it. */
+  at: number;
   run?: string;
   text: string;
 }
@@ -56,15 +58,21 @@ export function workStatus(work: Work, line: string, kind?: string): Work {
   return {...work, steps: startStepKeeping(work.steps, line, Infinity), kinds};
 }
 
-/** A piece of the reasoning summary arrived. */
+/** How many steps of the list are kept lines: the finished ones, and the running one unless it is a model-step line. */
+function keptSteps({done, current}: Steps): number {
+  return done.length + (current !== null && !PASSING.has(current) ? 1 : 0);
+}
+
+/** A piece of the reasoning summary arrived. A block's place among the steps is fixed when it begins. */
 export function workReasoning(work: Work, id: string, piece: string, run?: string): Work {
   if (!piece) return work;
   // Blocks are told apart by id, because two writers can think at the same time and their pieces arrive mixed.
-  const at = work.thoughts.findIndex((thought) => thought.id === id);
-  const grown = at < 0 ? piece : work.thoughts[at].text + piece;
+  const found = work.thoughts.findIndex((thought) => thought.id === id);
+  const grown = found < 0 ? piece : work.thoughts[found].text + piece;
   const text = grown.length > MAX_CHARS ? grown.slice(-MAX_CHARS) : grown; // the newest words are kept
-  const thought: Thought = run ? {id, run, text} : {id, text};
-  const thoughts = at < 0 ? [...work.thoughts, thought] : work.thoughts.map((old, index) => (index === at ? thought : old));
+  const at = found < 0 ? keptSteps(work.steps) : work.thoughts[found].at; // a block keeps the place where it began
+  const thought: Thought = run ? {id, at, run, text} : {id, at, text};
+  const thoughts = found < 0 ? [...work.thoughts, thought] : work.thoughts.map((old, index) => (index === found ? thought : old));
   return {...work, reasoning: addReasoning(work.reasoning, id, piece), thoughts: thoughts.slice(-MAX_THOUGHTS)};
 }
 

@@ -14,6 +14,7 @@ All notable changes to ask-ui are written here, newest first. The format follows
 - Every step line now has an icon for what it is: a tool call, asking a sub-agent, the model thinking, or a progress update from a tool. A line the agent gave no kind for gets a plain dot.
 
 ### Fixed
+- A reasoning summary is now drawn where it began among the steps. It used to be drawn under all of them, so a summary that appeared after two steps was pushed down by every step that came later, and the order on screen was not the order things happened. Each summary now remembers how many steps were kept when it began, and later steps go below it. The tool-call list stays below the whole timeline.
 - Steps that come after some of the agent's words now go in a new block below those words, so the chat reads in the order things happened. Before, the words were pushed down by steps added to the block above them.
 - Typing while a question is open still skips that question first, but the agent's reply to the skip ("the selection was canceled") and its steps are no longer shown. You typed something else and want the answer to that. If the skip makes the agent ask something new, or fails, what it said is shown after all.
 
