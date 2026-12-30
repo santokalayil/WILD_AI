@@ -70,6 +70,7 @@ The AG-UI spec made these three things less optional than step 3b treated them. 
 - Whether `@ag-ui/client` 1.0.9 can read activity snapshots and interrupts without CopilotKit. Step 4 will show.
 - Whether the real model behaves with two parallel questions: that case is tested with the scripted model only.
 - The prompt: the model can ask again in plain words after a cancel.
+- A cancel button. The protocol accepts a cancelled resume, but no form has a button that sends one, and the page does not speak AG-UI yet. The plan is a Skip button in the form builder (shared by both routes), behind a config switch that is on by default; it is not built.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
 ## See Also
