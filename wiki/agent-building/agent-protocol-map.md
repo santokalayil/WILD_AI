@@ -1,8 +1,8 @@
 # Where AG-UI, A2UI, A2A and MCP Sit
 
 > Sources: AG-UI project, agentic protocols, generative UI specs and interrupts pages, 2026-12-29; A2A project, A2A and MCP, life of a task and streaming pages, 2026-12-29; Google developers blog, Introducing A2UI, 2025-12-15; this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md); our own build, 2026-12-29
-> Raw: [Where AG-UI, A2UI, A2A and MCP sit: documentation excerpts](../../raw/agent-building/2026-12-29-protocol-map-sources.md)
-> Updated: 2026-12-29
+> Raw: [Where AG-UI, A2UI, A2A and MCP sit: documentation excerpts](../../raw/agent-building/2026-12-29-protocol-map-sources.md); [A2UI agent integration guide](../../raw/agent-building/a2ui-agent-integration-guide.md); [Serve A2UI layouts from an MCP server](../../raw/agent-building/a2ui-over-mcp-guide.md)
+> Updated: 2026-12-30
 
 ## Overview
 
@@ -28,6 +28,16 @@ A2UI is not a layer under AG-UI. Google's post says "The JSON payload can be sen
 OpenUI, from Thesys, belongs next to A2UI: it is also something the model writes for the page to draw, not a link. See [OpenUI Against A2UI](openui-versus-a2ui.md) for what it would replace and its maker's benchmark.
 
 Two more facts from the A2UI post matter for a multi-agent app. "Orchestrator agents and remote A2A subagents can all generate UI layouts which are securely passed as messages, not as executable code", and "In a multi-agent system, an orchestrator agent can easily understand the lightweight A2UI message content from a subagent". So a sub-agent can write a screen, the orchestrator can pass it on, and the page draws it, with A2A on the first hop and AG-UI or something else on the second.
+
+## How A2UI travels inside each of the others
+
+| Carried by | How the A2UI message travels |
+| --- | --- |
+| A2A | As data parts with the MIME type `application/a2ui+json`. The agent advertises A2UI support on its agent card, and the two sides negotiate the A2A extension per request. |
+| AG-UI | Through CopilotKit. When `injectA2UITool: true` is set, or the frontend supplies a catalog, CopilotKit injects the A2UI generation tool and translates tool calls and state deltas into AG-UI events. |
+| MCP | The server publishes the layout once as a resource at an `a2ui://` address with the MIME type `application/a2ui+json`. A tool call then returns only a data update, as an embedded resource, with a plain text summary for hosts that cannot draw UI. The client caches the layout by its address. |
+
+Only the CopilotKit route is described for AG-UI in the A2UI guide, so what the raw AG-UI events look like was not checked. Our stack uses none of the three: the agent sends A2UI over our own server-sent events stream. The interactive version of this map in ask-ui lists the same three on its A2UI band.
 
 ## AG-UI and A2A when an agent needs input
 

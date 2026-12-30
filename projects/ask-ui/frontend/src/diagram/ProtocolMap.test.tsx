@@ -44,6 +44,18 @@ describe('ProtocolMap', () => {
     expect(html({initial: 'mcp'})).toContain('class="use no"');
   });
 
+  it('for A2UI, lists how it travels inside AG-UI, A2A and MCP, and for the others lists nothing', () => {
+    const out = html({initial: 'a2ui'});
+    const a2ui = PROTOCOLS.find((p) => p.id === 'a2ui')!;
+    expect(out).toContain('How it travels.');
+    a2ui.rides!.forEach((r) => {
+      expect(out).toContain(r.on);
+      expect(out).toContain(r.how);
+    });
+    expect(html({initial: 'a2a'})).not.toContain('How it travels.');
+    expect(html()).not.toContain('How it travels.');
+  });
+
   it('on the overview, says they are not a chain', () => {
     expect(html()).toMatch(/not a chain/i);
   });

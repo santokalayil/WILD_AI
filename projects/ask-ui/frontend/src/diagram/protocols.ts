@@ -23,6 +23,7 @@ export type Protocol = {
   carries: string;
   useNote: string;
   used: boolean | null; // null for the overview
+  rides?: readonly {on: string; how: string}[]; // only A2UI: how it travels inside each of the others
 };
 
 // Plain words in every text: no quote marks or angle brackets, so the page and the tests can compare them as they are.
@@ -56,6 +57,21 @@ export const PROTOCOLS: readonly Protocol[] = [
     carries: 'A description of a screen as plain data: forms, charts and tables. It travels inside AG-UI, A2A, MCP or any other transport.',
     useNote: 'Used. The agent writes it and the page draws it. Ours travels on our own stream.',
     used: true,
+    // From the A2UI agent integration guide and the A2UI over MCP guide (see the wiki article on the protocol map).
+    rides: [
+      {
+        on: 'AG-UI',
+        how: 'Through CopilotKit, which adds an A2UI tool to the agent and turns its tool calls and state changes into AG-UI events.',
+      },
+      {
+        on: 'A2A',
+        how: 'Sent as data parts of type application/a2ui+json. The agent announces A2UI on its agent card, and both sides agree on it for each request.',
+      },
+      {
+        on: 'MCP',
+        how: 'The layout is kept as a resource at an a2ui:// address. A tool call returns only the new data, plus a text summary for hosts that cannot draw UI.',
+      },
+    ],
   },
   {
     id: 'a2a',

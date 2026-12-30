@@ -222,3 +222,7 @@
 ## [2026-12-29] ingest | Naming, Branching, Versioning and Commit Conventions
 - Disposition: New
 - Raw: raw/workflow/2026-12-29-naming-versioning-conventions-sources.md
+
+## [2026-12-30] ingest | Where AG-UI, A2UI, A2A and MCP Sit
+- Disposition: Update
+- Raw: raw/agent-building/a2ui-agent-integration-guide.md; raw/agent-building/a2ui-over-mcp-guide.md

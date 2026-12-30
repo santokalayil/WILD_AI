@@ -26,6 +26,22 @@ describe('the protocols that the picture explains', () => {
   });
 });
 
+describe('how A2UI travels inside each of the others', () => {
+  const rides = PROTOCOLS.find((p) => p.id === 'a2ui')?.rides ?? [];
+
+  it('names AG-UI, A2A and MCP, each with a plain sentence', () => {
+    expect(rides.map((r) => r.on)).toEqual(['AG-UI', 'A2A', 'MCP']);
+    rides.forEach((r) => {
+      expect(r.how.length).toBeGreaterThan(40);
+      expect(r.how).not.toMatch(/['"&<>]/);
+    });
+  });
+
+  it('is only on the A2UI row', () => {
+    PROTOCOLS.filter((p) => p.id !== 'a2ui').forEach((p) => expect(p.rides).toBeUndefined());
+  });
+});
+
 describe('where each protocol sits on the picture', () => {
   it('has a region for each protocol and none for the overview', () => {
     expect([...REGION_IDS].sort()).toEqual(['a2a', 'a2ui', 'agui', 'mcp']);
