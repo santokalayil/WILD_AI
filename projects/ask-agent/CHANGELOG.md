@@ -6,6 +6,10 @@ All notable changes to ask-agent are written here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- A turn no longer fails with "The response stream is closed" when pieces of two messages arrive mixed, which happens when sub-agents write at the same time. Each message now keeps its reader until the turn ends.
+- A sub-agent's words are no longer shown as the main agent's answer, and a form a sub-agent wrote is no longer taken as the turn's form. Its tool calls and reasoning still show as steps.
+
 ## [0.3.0] - 2026-12-30
 
 ### Changed
