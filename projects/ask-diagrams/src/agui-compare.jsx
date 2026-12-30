@@ -1,4 +1,4 @@
-// Same job, side by side: what AG-UI sends and what we send for each moment of a turn.
+// Same job, side by side: what AG-UI sends and what our old stream sent for each moment of a turn.
 // The page (ask-ui, diagram/compare.ts) lays a button over each row, so these numbers must match it:
 // the drawing is 680 wide and 834 high, padding 24, gap 10 between blocks, the first row starts at y=126
 // and every row is 72 high. The words in the first column are also used by the page's tests.
@@ -23,12 +23,12 @@ return (
   <Frame name="Same job, side by side" w={680} flex="col" gap={10} p={24} bg="#f8fafc" rounded={20}>
     <Frame name="Header" h={56} flex="col" gap={4} w="fill">
       <Text size={24} weight={700} color="#0f172a">Same job, side by side</Text>
-      <Text size={14} color="#475569" w="fill">What each way sends for the same moment of a turn.</Text>
+      <Text size={14} color="#475569" w="fill">What AG-UI sends and what our old stream sent. We now send AG-UI.</Text>
     </Frame>
     <Frame name="Columns" h={26} flex="row" gap={12} w="fill" items="center" px={14}>
       <Frame w={150} flex="col"><Text size={12} weight={700} color="#64748b">MOMENT</Text></Frame>
       <Frame w="fill" flex="col"><Text size={12} weight={700} color="#7c3aed" w="fill">AG-UI SENDS</Text></Frame>
-      <Frame w="fill" flex="col"><Text size={12} weight={700} color="#0d9488" w="fill">WE SEND</Text></Frame>
+      <Frame w="fill" flex="col"><Text size={12} weight={700} color="#0d9488" w="fill">OUR OLD STREAM SENT</Text></Frame>
     </Frame>
     {rows.map((r) => {
       const v = verdicts[r.verdict]

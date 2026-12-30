@@ -1,4 +1,4 @@
-// The AG-UI way with LangGraph, as the documentation describes it. We have not run it.
+// The ready-made AG-UI way with LangGraph, as the documentation describes it. We did not take it.
 const box = (name, color, tint, title, body, strong) => (
   <Frame name={name} w="fill" flex="col" gap={4} p={14} bg={strong ? tint : '#ffffff'} rounded={14} stroke={color} strokeWidth={strong ? 3 : 2}>
     <Text size={16} weight={700} color="#0f172a" w="fill">{title}</Text>
@@ -33,7 +33,7 @@ return (
           </Frame>
         ))}
       </Frame>
-      <Text size={12} color="#64748b" w="fill">From the documentation. We have not run AG-UI, and have not checked an AG-UI client without CopilotKit.</Text>
+      <Text size={12} color="#64748b" w="fill">From the documentation. We use AG-UI, but not this package: we kept our own translator and added AG-UI output to it (ask_agent/ag_ui.py). Our page uses the official client without CopilotKit.</Text>
     </Frame>
   </Frame>
 )
