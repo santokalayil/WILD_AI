@@ -89,3 +89,4 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 .bubble.sub .who { margin-bottom: 4px; color: #8250df; }
 .bubble.sub .who + * { margin-top: 0; }
 .work-reasoning .who { font-weight: 600; }
+.work-reasoning > summary { cursor: pointer; }

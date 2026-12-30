@@ -37,7 +37,7 @@ export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
   };
   for (const thought of work.thoughts) {
     stepsUpTo(Math.min(thought.at, lines.length));
-    timeline.push(<ThoughtView thought={thought} runs={runs} key={`thought-${thought.id}`} />);
+    timeline.push(<ThoughtView thought={thought} runs={runs} running={work.running} key={`thought-${thought.id}`} />);
   }
   stepsUpTo(lines.length);
 
@@ -77,20 +77,24 @@ export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
   );
 }
 
-function ThoughtView({thought, runs}: {thought: Thought; runs: Runs}) {
+// One reasoning block with its own fold: open while the run goes on, so it can be read live, and folded when the run ends,
+// because a summary can run to a long paragraph. The label is the line that stays; one click opens the words.
+function ThoughtView({thought, runs, running}: {thought: Thought; runs: Runs; running: boolean}) {
   const task = taskOf(runs, thought.run);
   return (
-    <div className="work-reasoning">
-      <span className="who">
-        <Icon name="reasoning" /> {labelOf(runs, thought.run) ?? 'Agent'}
-        {task && (
-          <span className="task" title={task}>
-            {task}
-          </span>
-        )}{' '}
-        · Reasoning summary
-      </span>
+    <details className="work-reasoning" open={running}>
+      <summary>
+        <span className="who">
+          <Icon name="reasoning" /> {labelOf(runs, thought.run) ?? 'Agent'}
+          {task && (
+            <span className="task" title={task}>
+              {task}
+            </span>
+          )}{' '}
+          · Reasoning summary
+        </span>
+      </summary>
       <p>{thought.text}</p>
-    </div>
+    </details>
   );
 }

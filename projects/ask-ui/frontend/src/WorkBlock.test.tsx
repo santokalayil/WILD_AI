@@ -200,4 +200,37 @@ describe('WorkBlock: icons and who thought what', () => {
     expect(out.match(/class="work-reasoning"/g)).toHaveLength(1);
     expect(position(out, 'THE-NOTES')).toBeLessThan(position(out, 'class="calls"'));
   });
+
+  // Each reasoning block folds on its own: open while the agent works, so it can be read live, and folded when the run
+  // ends, so a long paragraph does not fill the block. The label stays on one line and one click opens it.
+  const thoughtTag = (out: string) => out.match(/<details class="work-reasoning"[^>]*>/)?.[0] ?? '';
+
+  it('keeps each reasoning block open while the run goes on', () => {
+    const out = html(workReasoning(newWork(), 'a', 'LONG-NOTES'));
+    expect(thoughtTag(out)).toContain('open');
+  });
+
+  it('folds each reasoning block when the run is over', () => {
+    const out = html(finishWork(workReasoning(newWork(), 'a', 'LONG-NOTES')));
+    expect(thoughtTag(out)).not.toBe('');
+    expect(thoughtTag(out)).not.toContain('open');
+  });
+
+  it('puts the label on the line that stays and the words inside the fold', () => {
+    const out = html(finishWork(workReasoning(newWork(), 'a', 'LONG-NOTES')));
+    const [line, words] = out.split('</summary>').slice(-2);
+    expect(line).toContain('Reasoning summary');
+    expect(line).not.toContain('LONG-NOTES');
+    expect(words).toContain('LONG-NOTES');
+  });
+
+  it('still has the words in the page when folded, so one click shows them', () => {
+    expect(html(finishWork(workReasoning(newWork(), 'a', 'LONG-NOTES')))).toContain('LONG-NOTES');
+  });
+
+  it('folds every block on its own, not all together', () => {
+    let work = workReasoning(newWork(), 'a', 'ONE');
+    work = workReasoning(work, 'b', 'TWO');
+    expect(html(finishWork(work)).match(/<details class="work-reasoning"/g)).toHaveLength(2);
+  });
 });
