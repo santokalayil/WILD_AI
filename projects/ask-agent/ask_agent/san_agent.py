@@ -161,7 +161,9 @@ class SanAgent(Agent):
                 # The Skip button. The click names no question, so it skips every open one (usually there is one).
                 graph_input = Command(resume={pause_id: cancelled() for pause_id in pending})
             elif action is None or action.get("name") != ANSWER_EVENT:
-                # Only the form's own buttons answer it. A new run now would break the paused one.
+                # Only the form's own buttons answer it, and a click for something else is not an answer. A new run
+                # now would break the paused one. (Typed text does not get here through `run_turn`: the port
+                # skips the open questions first. It can only arrive when `take_turn` is called directly.)
                 yield self._said(session_id, "Please answer the form above first.")
                 return
             elif not action.get("context"):  # LangGraph ignores an empty resume and would draw the form again

@@ -275,6 +275,16 @@ ASK_CALL = AIMessage(
 )
 
 
+ASK_CALL_AGAIN = AIMessage(
+    content="",
+    tool_calls=[{
+        "name": "ask_user",
+        "id": "ask-again",
+        "args": {"title": "Which customer?", "fields": [{"name": "customer_name", "label": "Customer name"}]},
+    }],
+)
+
+
 def click(name="user_answer", **context):
     return json.dumps({"version": "1.0", "action": {"name": name, "surfaceId": "ask-x", "context": context}})
 
@@ -313,12 +323,30 @@ def test_an_empty_click_is_refused_the_same_way():
     assert turn(agent, click(customer_name="sajan")) == [TextEvent("done")]
 
 
-def test_typed_text_while_a_form_waits_does_not_start_a_new_run():
-    agent = scripted_agent(ASK_CALL, AIMessage(content="done"))
+def test_typed_text_while_a_form_waits_skips_it_and_the_text_gets_its_own_answer():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Understood, no customer then."), AIMessage(content="Here are the sales."))
     turn(agent, "customer details")
-    (reply,) = turn(agent, "hello?")
-    assert isinstance(reply, TextEvent) and "form" in reply.text
-    assert turn(agent, click(customer_name="sajan")) == [TextEvent("done")]  # the script was not used up
+    assert turn(agent, "show me the sales") == [TextEvent("Understood, no customer then."), TextEvent("Here are the sales.")]
+    (result,) = tool_results(agent)
+    assert result["cancelled"] is True and pending_ids(agent) == set()  # the form was skipped, not left open
+    state = agent.graph.get_state({"configurable": {"thread_id": "s1"}}).values["messages"]
+    assert [m.content for m in state if m.type == "human"] == ["customer details", "show me the sales"]
+
+
+def test_typed_text_while_two_forms_wait_skips_both():
+    agent = scripted_agent(two_asks(), AIMessage(content="Fine."), AIMessage(content="Hello."))
+    turn(agent, "two customers")
+    assert turn(agent, "hello") == [TextEvent("Fine."), TextEvent("Hello.")]
+    assert len(tool_results(agent)) == 2 and all(r.get("cancelled") for r in tool_results(agent))
+    assert pending_ids(agent) == set()
+
+
+def test_typed_text_after_a_skipped_form_that_asks_again_leaves_the_new_form_open():
+    agent = scripted_agent(ASK_CALL, ASK_CALL_AGAIN, AIMessage(content="never reached"))
+    turn(agent, "customer details")
+    events = raw_turn(agent, "hello")
+    assert [e for e in events if isinstance(e, InterruptEvent)]  # the model asked again after the skip
+    assert len(pending_ids(agent)) == 1  # one open question, and the typed text did not run on top of it
 
 
 def test_a_click_for_another_event_is_not_an_answer():
@@ -801,6 +829,18 @@ def test_over_ag_ui_a_cancelled_resume_ends_the_pause_and_the_model_carries_on()
     assert "no customer then" in "".join(e.get("delta", "") for e in after)
     assert pending_ids(agent, "rt2") == set()
     assert run("r3", text="hello again")[-1]["type"] == "RUN_FINISHED"  # the thread is free for a new question
+
+
+def test_over_ag_ui_a_run_with_no_resume_while_a_question_is_open_skips_it_and_answers_the_text():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Understood, no customer then."), AIMessage(content="Hello there."))
+    run = ag_ui_client(agent)
+    run("r1")
+    after = run("r2", text="never mind, hello")  # the page sends the typed text as an ordinary run
+    assert after[-1]["type"] == "RUN_FINISHED" and "outcome" not in after[-1]
+    assert [e["type"] for e in after].count("TEXT_MESSAGE_START") == 2  # the reply to the skip, then the answer
+    said = "".join(e.get("delta", "") for e in after)
+    assert "no customer then" in said and "Hello there." in said
+    assert pending_ids(agent, "rt2") == set()
 
 
 # --- the Skip button's click, when it arrives as a message ---------------------------------------------

@@ -91,6 +91,13 @@ class Agent(ABC):
         given, `message` is not used. It must cover every open question and nothing else, or this raises
         `ResumeError` before the adapter runs anything, and the questions stay open. A missing answer is not
         "abandoned" (the AG-UI spec is explicit), and an unknown id means the client is answering something else.
+
+        Typed text while questions are open means the user walked away from them. Refusing it ("answer the form
+        first") leaves a user who never clicks a button stuck, and matching words like "cancel" breaks on "never
+        mind" or another language. So the questions are skipped first, exactly as the Skip button does, and the
+        text then runs as the next turn. If the skip makes the agent ask something new, the text is not run on
+        top of that new question and has to be typed again. A click (an A2UI action message) is not a walk away:
+        the adapter reads it itself.
         """
         if answers is not None:
             pending = await self.open_questions(session_id)
@@ -98,6 +105,12 @@ class Agent(ABC):
                 raise ResumeError("Nothing is waiting for an answer.")
             if set(answers) != pending:
                 raise ResumeError("The resume must answer every open question, and only those.")
+        elif parse_action(message) is None and (pending := await self.open_questions(session_id)):
+            skipped = {question: cancelled() for question in pending}
+            async for event in self.take_turn(session_id, "", renderer_capabilities, skipped):  # `message` is unused with answers
+                yield event
+            if await self.open_questions(session_id):
+                return
         async for event in self.take_turn(session_id, message, renderer_capabilities, answers):
             yield event
 

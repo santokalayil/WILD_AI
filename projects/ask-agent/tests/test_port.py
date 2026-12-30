@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from ask_agent.port import Agent, ResumeError, TextEvent, parse_action
+from ask_agent.port import Agent, ResumeError, TextEvent, cancelled, parse_action
 
 ACTION = {
     "version": "1.0",
@@ -50,8 +50,8 @@ def collect(agent, **kwargs):
     return asyncio.run(go())
 
 
-def test_a_turn_without_answers_just_runs():
-    agent = Minimal(pending={"q1"})
+def test_a_turn_without_answers_and_nothing_open_just_runs():
+    agent = Minimal()
     assert [e.text for e in collect(agent)] == ["ok"]
     assert agent.ran_with == [None]
 
@@ -98,3 +98,57 @@ def test_an_adapter_must_write_its_own_turn():
 
     with pytest.raises(TypeError):
         Empty()
+
+
+
+# --- typed text while a question is open: the user walked away from it ---------------------------------------
+
+class Asking(Agent):
+    """An adapter that keeps its questions open until they are answered, and notes how each turn was called."""
+
+    def __init__(self, pending=(), asks_after_answers=()):
+        self.pending = set(pending)
+        self.asks_after_answers = set(asks_after_answers)  # what it asks next, once it has been given answers
+        self.calls = []
+
+    async def open_questions(self, session_id):
+        return set(self.pending)
+
+    async def take_turn(self, session_id, message, renderer_capabilities=None, answers=None):
+        self.calls.append((message, answers))
+        if answers is not None:
+            self.pending = set(self.asks_after_answers)
+        yield TextEvent("ok")
+
+
+def test_typed_text_while_questions_are_open_skips_every_one_first_and_then_runs_the_text():
+    agent = Asking(pending={"q1", "q2"})
+    collect(agent)
+    assert agent.calls == [("", {"q1": cancelled(), "q2": cancelled()}), ("hi", None)]
+
+
+def test_the_events_of_the_skip_come_before_the_events_of_the_text():
+    assert [e.text for e in collect(Asking(pending={"q1"}))] == ["ok", "ok"]
+
+
+def test_if_the_skip_leaves_a_new_question_open_the_text_waits():
+    agent = Asking(pending={"q1"}, asks_after_answers={"q9"})
+    assert len(collect(agent)) == 1
+    assert agent.calls == [("", {"q1": cancelled()})]  # the text was not run: it would break the new pause
+
+
+def test_a_click_while_a_question_is_open_is_not_a_walk_away():
+    agent = Asking(pending={"q1"})
+    message = json.dumps(ACTION)
+
+    async def go():
+        return [event async for event in agent.run_turn("s1", message)]
+
+    asyncio.run(go())
+    assert agent.calls == [(message, None)]  # the adapter reads the click itself, as before
+
+
+def test_typed_text_with_nothing_open_just_runs():
+    agent = Asking()
+    collect(agent)
+    assert agent.calls == [("hi", None)]
