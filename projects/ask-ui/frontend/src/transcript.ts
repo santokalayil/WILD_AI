@@ -4,15 +4,15 @@ import type {Work} from './work';
 
 export type Item =
   | {kind: 'user'; text: string}
-  | {kind: 'agent'; text: string; id?: string; speaker?: string} // `speaker`: the sub-agent that wrote it; none for the main agent
+  | {kind: 'agent'; text: string; id?: string; run?: string} // `run`: the sub-agent run that wrote it; none for the main agent
   | {kind: 'error'; text: string}
   | {kind: 'surface'; id: string; delay?: number} // `delay`: ms to wait before showing it, see nextReveal
   | {kind: 'work'; work: Work}; // what the agent did in one run: its steps and reasoning, just above that run's answer
 
 /** Add a streamed piece to the agent message with this id, or start that message. Returns a new list. */
-export function appendDelta(items: Item[], id: string, text: string, speaker?: string): Item[] {
+export function appendDelta(items: Item[], id: string, text: string, run?: string): Item[] {
   const at = items.findLastIndex((item) => item.kind === 'agent' && item.id === id);
-  if (at < 0) return [...items, speaker ? {kind: 'agent', id, text, speaker} : {kind: 'agent', id, text}];
+  if (at < 0) return [...items, run ? {kind: 'agent', id, text, run} : {kind: 'agent', id, text}];
   const found = items[at] as Extract<Item, {kind: 'agent'}>;
   return items.map((item, index) => (index === at ? {...found, text: found.text + text} : item));
 }

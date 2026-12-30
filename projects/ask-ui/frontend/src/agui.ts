@@ -45,8 +45,6 @@ export class AguiSession implements Session {
   private readonly capabilities?: () => unknown;
   /** How many operations of each snapshot are already applied: a snapshot replays its whole surface. */
   private readonly applied = new Map<string, number>();
-  /** The name of each sub-agent run the agent has announced. Everything a run says carries its run id, not its name. */
-  private readonly runs = new Map<string, string>();
   /** The questions the last run left open, and the answers collected for them so far. */
   private open: OpenQuestion[] = [];
   private readonly collected = new Map<string, ResumeEntry>();
@@ -56,7 +54,7 @@ export class AguiSession implements Session {
    * selection was canceled") is not for the user: they typed something else and want the answer to that. It is let
    * go only if the skip leaves a question open or fails, so the user is never left without the reason.
    */
-  private held: Array<[string, string]> | null = null;
+  private held: Array<[string, string, string | undefined]> | null = null;
 
   /**
    * `capabilities` says what the page can draw (A2UI renderer capabilities). It is asked for again on every
@@ -87,7 +85,7 @@ export class AguiSession implements Session {
       const open = this.open;
       this.handlers.onSkipped(open.flatMap((q) => (q.surfaceId === undefined ? [] : [q.surfaceId])));
       this.collected.clear();
-      const held: Array<[string, string]> = [];
+      const held: Array<[string, string, string | undefined]> = [];
       this.held = held;
       try {
         await this.run({resume: open.map((q) => ({interruptId: q.id, status: 'cancelled' as const}))});
@@ -97,7 +95,7 @@ export class AguiSession implements Session {
       // The skip can fail, or make the agent ask something new. Either way the text must not run on top of a
       // question that is still open, so it is not sent, and what the agent said is shown after all.
       if (this.open.length) {
-        for (const [id, delta] of held) this.handlers.onTextDelta(id, delta);
+        for (const [id, delta, run] of held) this.handlers.onTextDelta(id, delta, run);
         return;
       }
     }
@@ -155,27 +153,22 @@ export class AguiSession implements Session {
     }
   }
 
-  /** The name of the sub-agent a run id belongs to, or none for the main agent (no run) or a run never announced. */
-  private speaker(run: string | undefined): string | undefined {
-    return run === undefined ? undefined : this.runs.get(run);
-  }
-
   private subscriber(): AgentSubscriber {
     return {
       onSubagentStartedEvent: ({event}) => {
-        this.runs.set(event.subagentRunId, event.name);
+        this.handlers.onSubagent(event.subagentRunId, event.name);
       },
       onTextMessageContentEvent: ({event}) => {
-        if (this.held) this.held.push([event.messageId, event.delta]);
-        else this.handlers.onTextDelta(event.messageId, event.delta, this.speaker(event.subagentRunId));
+        if (this.held) this.held.push([event.messageId, event.delta, event.subagentRunId]);
+        else this.handlers.onTextDelta(event.messageId, event.delta, event.subagentRunId);
       },
       onStepStartedEvent: ({event}) => {
         if (this.held) return; // a skip's steps are not worth a line
         const kind = (event.metadata as {kind?: unknown} | undefined)?.kind;
-        this.handlers.onStatus(event.stepName, {kind: typeof kind === 'string' ? kind : undefined, speaker: this.speaker(event.subagentRunId)});
+        this.handlers.onStatus(event.stepName, {kind: typeof kind === 'string' ? kind : undefined, run: event.subagentRunId});
       },
       onReasoningMessageContentEvent: ({event}) => {
-        if (!this.held) this.handlers.onReasoningDelta(event.messageId, event.delta, this.speaker(event.subagentRunId));
+        if (!this.held) this.handlers.onReasoningDelta(event.messageId, event.delta, event.subagentRunId);
       },
       onActivitySnapshotEvent: async ({event}) => {
         if (event.activityType !== A2UI_ACTIVITY) return;

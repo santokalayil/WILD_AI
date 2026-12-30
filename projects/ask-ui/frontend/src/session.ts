@@ -3,14 +3,18 @@
 
 export interface SessionHandlers {
   onText(text: string): void;
-  /** A piece of a message that is still being written; pieces with the same id belong to one message. */
-  onTextDelta(id: string, text: string, speaker?: string): void;
+  /** A sub-agent run has started. Everything it says or does after this carries its `run` id; the main agent's carries none.
+   *  The name is the agent's, so two runs of one agent have the same name and different ids. */
+  onSubagent(run: string, name: string): void;
+  /** A piece of a message that is still being written; pieces with the same id belong to one message. `run` is the
+   *  sub-agent run that wrote it, none for the main agent. */
+  onTextDelta(id: string, text: string, run?: string): void;
   /** What the agent is doing now, such as "Looking up the customer…". `kind` says what sort of step it is ("tool",
-   *  "subagent", "model" or "update") so it can have its own icon; `speaker` is the sub-agent it belongs to, if any. */
-  onStatus(text: string, info?: {kind?: string; speaker?: string}): void;
+   *  "subagent", "model" or "update") so it can have its own icon; `run` is the sub-agent run it belongs to, if any. */
+  onStatus(text: string, info?: {kind?: string; run?: string}): void;
   /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript.
-   *  `speaker` is the sub-agent that thought it, none for the main agent. */
-  onReasoningDelta(id: string, text: string, speaker?: string): void;
+   *  `run` is the sub-agent run that thought it, none for the main agent. */
+  onReasoningDelta(id: string, text: string, run?: string): void;
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;

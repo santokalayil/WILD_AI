@@ -1,12 +1,13 @@
 import {Icon} from './Icon';
 import {iconFor} from './icons';
 import {finishedLabel} from './steps';
+import {labelOf, type Runs} from './speakers';
 import {hasContent, workSummary, type Work} from './work';
 
 // What the agent did in one run, inside the chat just above its answer. Open and live while the agent works; folded to
 // one line when the run is over, with everything still inside and one click away. The words that come from the model
 // (the reasoning summary) go in as plain text: React escapes them. It says "summary" because that is what it is.
-export function WorkBlock({work}: {work: Work}) {
+export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
   if (!work.running && !hasContent(work)) return null;
   const {done, current} = work.steps;
   return (
@@ -31,7 +32,7 @@ export function WorkBlock({work}: {work: Work}) {
       {work.thoughts.map((thought) => (
         <div className="work-reasoning" key={thought.id}>
           <span className="who">
-            <Icon name="reasoning" /> {thought.speaker ?? 'Agent'} · Reasoning summary
+            <Icon name="reasoning" /> {labelOf(runs, thought.run) ?? 'Agent'} · Reasoning summary
           </span>
           <p>{thought.text}</p>
         </div>

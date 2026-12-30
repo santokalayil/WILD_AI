@@ -4,6 +4,7 @@ import type {Session, SessionHandlers} from './session';
 
 const handlers: SessionHandlers = {
   onText: () => {},
+  onSubagent: () => {},
   onTextDelta: () => {},
   onStatus: () => {},
   onReasoningDelta: () => {},

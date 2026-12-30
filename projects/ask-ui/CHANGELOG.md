@@ -8,6 +8,7 @@ All notable changes to ask-ui are written here, newest first. The format follows
 
 ### Added
 - Who says what. A sub-agent's words now show in the chat as their own message with the agent's name and icon above it, and its reasoning summary is listed under its name next to the main agent's. Two sub-agents at once stay two separate messages. The names come from AG-UI's own sub-agent events (`SUBAGENT_STARTED`, and `subagentRunId` on what each run says).
+- Runs of the same sub-agent are numbered. When the agent asks one sub-agent twice in a turn (say, one question per customer), the two messages and their reasoning read "sales-analyst #1" and "sales-analyst #2", in the order the runs began. A name that ran once stays plain, and the count starts again on the next question. The page does this from the run ids, because the name in AG-UI's start event is the agent's, shared by every run of it.
 - Every step line now has an icon for what it is: a tool call, asking a sub-agent, the model thinking, or a progress update from a tool. A line the agent gave no kind for gets a plain dot.
 
 ### Fixed

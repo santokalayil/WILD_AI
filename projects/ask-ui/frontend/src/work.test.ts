@@ -139,15 +139,15 @@ describe('what kind of step a line is, and who thought what', () => {
     expect(work.kinds).not.toHaveProperty('Another line…');
   });
 
-  it('keeps each reasoning block with who wrote it, in the order they began', () => {
+  it('keeps each reasoning block with the run that wrote it, in the order they began', () => {
     let work = newWork();
     work = workReasoning(work, 'r1', 'main thinks ');
-    work = workReasoning(work, 'rx', 'analyst thinks ', 'sales-analyst');
+    work = workReasoning(work, 'rx', 'analyst thinks ', 'r1');
     work = workReasoning(work, 'r1', 'more');
-    work = workReasoning(work, 'rx', 'too', 'sales-analyst');
+    work = workReasoning(work, 'rx', 'too', 'r1');
     expect(work.thoughts).toEqual([
       {id: 'r1', text: 'main thinks more'},
-      {id: 'rx', speaker: 'sales-analyst', text: 'analyst thinks too'},
+      {id: 'rx', run: 'r1', text: 'analyst thinks too'},
     ]);
   });
 
@@ -161,6 +161,6 @@ describe('what kind of step a line is, and who thought what', () => {
   });
 
   it('still says there is reasoning to show, as before', () => {
-    expect(hasContent(finishWork(workReasoning(newWork(), 'r1', 'notes', 'sales-analyst')))).toBe(true);
+    expect(hasContent(finishWork(workReasoning(newWork(), 'r1', 'notes', 'r1')))).toBe(true);
   });
 });

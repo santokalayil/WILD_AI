@@ -8,10 +8,10 @@ import {MAX_CHARS, NO_REASONING, addReasoning, type Reasoning} from './reasoning
 import {NO_STEPS, PASSING, startStepKeeping, type Steps} from './steps';
 import type {Item} from './transcript';
 
-/** One block of reasoning summary and who wrote it (a sub-agent's name; none for the main agent). */
+/** One block of reasoning summary and who wrote it (a sub-agent run; none for the main agent). */
 export interface Thought {
   id: string;
-  speaker?: string;
+  run?: string;
   text: string;
 }
 
@@ -42,13 +42,13 @@ export function workStatus(work: Work, line: string, kind?: string): Work {
 }
 
 /** A piece of the reasoning summary arrived. */
-export function workReasoning(work: Work, id: string, piece: string, speaker?: string): Work {
+export function workReasoning(work: Work, id: string, piece: string, run?: string): Work {
   if (!piece) return work;
   // Blocks are told apart by id, because two writers can think at the same time and their pieces arrive mixed.
   const at = work.thoughts.findIndex((thought) => thought.id === id);
   const grown = at < 0 ? piece : work.thoughts[at].text + piece;
   const text = grown.length > MAX_CHARS ? grown.slice(-MAX_CHARS) : grown; // the newest words are kept
-  const thought: Thought = speaker ? {id, speaker, text} : {id, text};
+  const thought: Thought = run ? {id, run, text} : {id, text};
   const thoughts = at < 0 ? [...work.thoughts, thought] : work.thoughts.map((old, index) => (index === at ? thought : old));
   return {...work, reasoning: addReasoning(work.reasoning, id, piece), thoughts: thoughts.slice(-MAX_THOUGHTS)};
 }

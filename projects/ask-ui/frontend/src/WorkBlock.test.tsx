@@ -2,9 +2,10 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {describe, expect, it} from 'vitest';
 
 import {WorkBlock} from './WorkBlock';
+import {NO_RUNS, addRun, type Runs} from './speakers';
 import {finishWork, newWork, workReasoning, workStatus} from './work';
 
-const html = (work: ReturnType<typeof newWork>) => renderToStaticMarkup(<WorkBlock work={work} />);
+const html = (work: ReturnType<typeof newWork>, runs: Runs = NO_RUNS) => renderToStaticMarkup(<WorkBlock work={work} runs={runs} />);
 const done = (...lines: string[]) => finishWork(lines.reduce((work, line) => workStatus(work, line), newWork())); // not `reduce(workStatus, …)`: reduce passes the index as a third argument
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -53,8 +54,8 @@ describe('WorkBlock: icons and who thought what', () => {
 
   it('shows each reasoning block under the name of who thought it, the main agent as "Agent"', () => {
     let work = workReasoning(newWork(), 'r1', 'main notes');
-    work = workReasoning(work, 'rx', 'analyst notes', 'sales-analyst');
-    const out = html(finishWork(work));
+    work = workReasoning(work, 'rx', 'analyst notes', 'r1');
+    const out = html(finishWork(work), addRun(NO_RUNS, 'r1', 'sales-analyst', 1));
     expect(out).toMatch(/Agent[^<]*·[^<]*Reasoning summary/);
     expect(out).toMatch(/sales-analyst[^<]*·[^<]*Reasoning summary/);
     expect(out).toContain('main notes');
@@ -63,7 +64,20 @@ describe('WorkBlock: icons and who thought what', () => {
   });
 
   it('shows a speaker name as plain text', () => {
-    const out = html(finishWork(workReasoning(newWork(), 'rx', 'notes', '<b>bad</b>')));
+    const out = html(finishWork(workReasoning(newWork(), 'rx', 'notes', 'r1')), addRun(NO_RUNS, 'r1', '<b>bad</b>', 1));
     expect(out).not.toContain('<b>');
+  });
+
+  it('numbers two runs of the same sub-agent in the labels of their reasoning', () => {
+    let work = workReasoning(newWork(), 'a', 'first notes', 'r1');
+    work = workReasoning(work, 'b', 'second notes', 'r2');
+    const runs = addRun(addRun(NO_RUNS, 'r1', 'sales-analyst', 1), 'r2', 'sales-analyst', 1);
+    const out = html(finishWork(work), runs);
+    expect(out).toContain('sales-analyst #1');
+    expect(out).toContain('sales-analyst #2');
+  });
+
+  it('calls a run it was never told about "Agent"', () => {
+    expect(html(finishWork(workReasoning(newWork(), 'x', 'notes', 'ghost')))).toMatch(/Agent[^<]*·[^<]*Reasoning summary/);
   });
 });

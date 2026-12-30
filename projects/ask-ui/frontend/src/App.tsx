@@ -9,6 +9,7 @@ import {readConfig} from './config';
 import {AguiSession} from './agui';
 import type {Session, SessionHandlers} from './session';
 import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
+import {NO_RUNS, addRun, labelOf, type Runs} from './speakers';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 import {WorkBlock} from './WorkBlock';
@@ -33,18 +34,21 @@ export default function App() {
   const [reasoning, setReasoning] = useState<Reasoning>(NO_REASONING); // the model's reasoning summary, until the next question
   const [draft, setDraft] = useState('');
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [runs, setRuns] = useState<Runs>(NO_RUNS); // the sub-agent runs of the chat, so each can be named and numbered
   const [, redraw] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
 
   // Built once. The session and the processor point at each other, so they are made together.
   const [{session, processor}] = useState(() => {
+    let turn = 0; // which question the agent is on; runs are numbered within one
     const inline = progress === 'inline';
     const bottom = progress === 'bottom';
     const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
-      onTextDelta: (id, text, speaker) => {
+      onSubagent: (run, name) => setRuns((known) => addRun(known, run, name, turn)),
+      onTextDelta: (id, text, run) => {
         if (bottom) setSteps(NO_STEPS); // the answer is arriving, so the box at the bottom is no longer needed
-        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text, speaker)); // the block in the chat stops pulsing
+        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text, run)); // the block in the chat stops pulsing
       },
       onStatus: (line, info) => {
         if (inline) setItems((list) => updateWork(list, (work) => workStatus(work, line, info?.kind)));
@@ -53,15 +57,16 @@ export default function App() {
           if (info?.kind) setKinds((known) => ({...known, [line.trim()]: info.kind as string}));
         }
       },
-      onReasoningDelta: (id, text, speaker) => {
+      onReasoningDelta: (id, text, run) => {
         if (!showReasoning) return;
-        if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text, speaker)));
+        if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text, run)));
         else if (bottom) setReasoning((current) => addReasoning(current, id, text));
       },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);
+        if (isBusy) turn += 1;
         if (inline) {
           // A run starts: its block goes into the chat now, just above whatever the run answers, and stays there.
           setItems((list) => (isBusy ? [...list, {kind: 'work', work: newWork()}] : updateLastWork(list, finishWork)));
@@ -141,9 +146,9 @@ export default function App() {
               </SurfaceFrame>
             ) : null;
           }
-          if (item.kind === 'work') return <WorkBlock work={item.work} key={`w-${index}`} />;
+          if (item.kind === 'work') return <WorkBlock work={item.work} runs={runs} key={`w-${index}`} />;
           if (item.kind === 'agent') {
-            return <AgentBubble text={item.text} speaker={item.speaker} key={index} />;
+            return <AgentBubble text={item.text} speaker={labelOf(runs, item.run)} key={index} />;
           }
           return (
             <p className={`bubble ${item.kind}`} key={index}>
