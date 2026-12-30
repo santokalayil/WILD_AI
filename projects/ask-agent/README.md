@@ -57,6 +57,7 @@ my-client/
 - `name`: the persona's name. `model`: the LiteLLM model name (the client's own model settings stay in the environment).
 - `features`: shared features to switch on, by name: `ask_user`, `charts`, `tables`, `stats` (`ask_agent/features.py`). A feature that is off is gone completely: its tool, its status label and its part of the prompt.
 - `[widgets]`: the keys of `widgets.toml`, only the ones that differ.
+- `[reasoning]`: ask the model for a summary of its reasoning, which the page shows live. `effort` (`low`, `medium`, `high`; default `medium`) and `summary` (`auto`, `concise`, `detailed`, `off`; default `detailed`; `off` sets the effort and asks for no text). Leave the table out and nothing is asked and nothing changes. It only works on a model route that returns summaries: for Azure through LiteLLM that is `azure/responses/<deployment>`, not `azure/<deployment>` (Chat Completions returns reasoning tokens but no text). The summary is written by the provider and is not the model's raw chain of thought. It arrives as a short burst at the end of the model's step, just before the answer, not during the wait. Sub-agents that name their own `model` are built without it.
 - `[[subagents]]` with `kind = "local"`, `name`, `description`, `prompt` (a file under the bundle folder) and `tools` (names of the bundle's tools).
 - `[[subagents]]` with `kind = "a2a"`: a remote [A2A](https://a2a-protocol.org) agent used as a sub-agent. `name`, `description` (what the main agent reads to decide when to hand work over, and what the task must contain: for an agent that takes exact input, say so, for example "the task must be exactly the words to shout and nothing else"), `url` (the agent's base address; its card is read at start), `headers_env`, `optional` and `timeout_seconds` as for MCP servers. The main agent hands over one task through Deep Agents' `task` tool and gets one answer back; the status line reads "Asking a sub-agent: <name>…". A timeout, a failed task, an empty reply or a server that went away comes back as a short sentence for the model, not an exception. An agent that asks for more input is returned as its question; carrying on that conversation is not built. `kind = "agent-protocol"` is reserved and stops the start with "not built yet". Try it with `uv run python examples/a2a_agent.py --port 8102`: the demo profile points there.
 - `[[mcp_servers]]`: tools from an MCP server over Streamable HTTP. `name`, `url`, and `tools`, a required allow-list (there is no "all tools"): each one is used as `<name>_<tool>` and shows the status line "Calling <name> MCP tool: <tool>…". `headers_env` maps a header to the *name* of the environment variable that holds its value (the value never goes in the file or the logs; a missing variable stops the start and is named). `optional = true` skips a server that is down, or lacks an allowed tool, with a warning; otherwise the start stops. `timeout_seconds` (default 30) limits the start-up check and each call; a call over the limit gives the model an error text, not an exception. Each call opens its own short connection. Try it with `uv run python examples/mcp_server.py --port 8101`: the demo profile points there. It uses the `mcp` client directly, because `langchain-mcp-adapters` does not import against `mcp` 2.x.
@@ -65,8 +66,12 @@ A whole `profile.toml` (the addresses and variable names are made up; no real va
 
 ```toml
 name = "Acme Assistant"
-model = "azure/gpt-6-luna"
+model = "azure/responses/gpt-6-luna"
 features = ["ask_user", "charts"]
+
+[reasoning]
+effort = "low"
+summary = "concise"
 
 [widgets]
 allow = ["text", "buttons", "chart"]
@@ -100,6 +105,7 @@ The body is an AG-UI `RunAgentInput` (`threadId`, `runId`, `state`, `messages`, 
 - `RUN_STARTED`, then `RUN_FINISHED`, or `RUN_ERROR` with a fixed sentence (never the exception text) after closing anything still open.
 - Each chat message as `TEXT_MESSAGE_START`, one `TEXT_MESSAGE_CONTENT` per piece, and `TEXT_MESSAGE_END`.
 - Each A2UI screen as an `ACTIVITY_SNAPSHOT` with `activityType: "a2ui-surface"`, `replace: true` and the operations under `content.a2ui_operations`. These are our own A2UI 1.0 messages. The message id is `a2ui-surface-<runId>-<surfaceId>`, and the operations of one surface build up in one snapshot, so each snapshot can be replayed alone. A message with no surface id is dropped and logged.
+- The model's reasoning summary, when the bundle asked for one, as `REASONING_START`, `REASONING_MESSAGE_START` (role `reasoning`), one `REASONING_MESSAGE_CONTENT` per piece, then `REASONING_MESSAGE_END` and `REASONING_END`. A block is closed as soon as anything else happens (another event, another reasoning id, the end of the run, an error). It is not a chat message.
 - Each status line as a step: `STEP_STARTED` with the line as `stepName`, and `STEP_FINISHED` when the next line arrives or the run ends.
 
 What the page can draw goes in the run input's `context` list, as one entry whose `description` is `A2UI renderer capabilities` and whose `value` is the A2UI capabilities as JSON text (`{"1.0": {"supportedCatalogIds": [...]}}`). AG-UI has no field for this, so the entry is our own choice. An entry that is not JSON or not capabilities gets a 422, other entries are ignored, and no entry means "not sent" (everything is allowed).

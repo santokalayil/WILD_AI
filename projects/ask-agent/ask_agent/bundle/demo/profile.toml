@@ -1,8 +1,14 @@
 # The demo bundle: every shared feature switched on, so it can be shown to clients and used as the test bed.
 # Widget settings are left out on purpose: the defaults are the same as the shipped widgets.toml.
 name = "SanAI"
-model = "azure/gpt-6-luna"
+# The Responses route, because it is the one that returns a summary of the model's reasoning (see [reasoning]).
+model = "azure/responses/gpt-6-luna"
 features = ["ask_user", "charts", "tables", "stats"]
+
+# Ask the model for a summary of its reasoning; the page shows it. Take this table out to turn it off.
+[reasoning]
+effort = "medium"
+summary = "detailed"
 
 [[subagents]]
 kind = "local"

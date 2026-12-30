@@ -16,6 +16,7 @@ All notable changes to ask-agent are written here, newest first. The format foll
 - The status line for handing work to a sub-agent now names it ("Asking a sub-agent: shouter…") instead of "Using task…".
 
 ### Added
+- `[reasoning]` in `profile.toml` asks the model for a summary of its reasoning (`effort` and `summary`), and the AG-UI route sends it as `REASONING_*` events. It needs a model route that returns summaries (`azure/responses/<deployment>`); without the table nothing changes. The demo bundle now uses it, on the Responses route. The summary arrives as a short burst at the end of the model's step, not during the wait.
 - `ASK_CLIENT_DIR` chooses the bundle to serve. Unset, the demo bundle that ships with the repo is served. A bad folder stops the start with a message that names the file and the field. Real client bundles live outside the repo.
 - A `profile.toml` per bundle: name, model, the shared features to switch on (`ask_user`, `charts`, `tables`, `stats`), widget settings, MCP servers and sub-agents. A feature that is off is gone completely: its tool, its status label and its part of the prompt.
 - Tools from MCP servers (`[[mcp_servers]]`): only the tools on a required allow-list, named `<server>_<tool>`, with headers read from named environment variables, a time limit, and an optional server that is skipped with a warning when it is down.
