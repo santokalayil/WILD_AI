@@ -41,6 +41,8 @@ Built (2026-12-30). The first version put the steps and the reasoning in one box
 
 Built (2026-12-30). The block first drew all its steps, then every reasoning summary under them. A summary that arrived after two steps was then pushed down by each step that came later, so the order on screen was not the order things happened. A summary now records how many steps were kept when it began, and the block draws it after that many steps; steps that come later go below it. A summary that began before any step is drawn above them all, and two that began together keep the order they began in. The model-step lines are not counted, because they are not kept. The tool-call list stays below the whole timeline.
 
+Each summary also has its own fold, because one can run to a long paragraph. It is open while the run goes on, so it can be read live, and folded when the run ends. The label line (who thought it) stays and one click opens the words, so a finished block shows a short line per summary and not the paragraphs. Opening the whole block does not open the summaries inside it. In a real run the open state read open while the block was being written, folded after, and one click opened only the one clicked.
+
 In a real run the summary appeared after its steps and never moved afterwards. That run did not hit the exact case that was reported (steps arriving after a summary); the unit tests cover it.
 
 ## See Also
