@@ -53,7 +53,9 @@ The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Onl
 
 ### The AG-UI route (the move to AG-UI)
 
-When `AGENT_URL` is set there is also `POST /api/ag-ui`: a plain pass-through to the agent server's `POST /ag-ui`. The page and the agent both speak AG-UI, so the relay translates nothing and keeps nothing. It sends the body on and the answer back, whatever its status (the agent's own 422 for a run input it cannot use reaches the page), and answers 502 with a fixed sentence when the agent cannot be reached. Only the body and the `accept` header are forwarded, so cookies and credentials the browser sent never reach the agent. Without `AGENT_URL` (the demo agent) the route does not exist, because the demo agent does not speak AG-UI. `POST /api/agent` is unchanged until the page has switched.
+When `AGENT_URL` is set there is also `POST /api/ag-ui`: a plain pass-through to the agent server's `POST /ag-ui`. The page and the agent both speak AG-UI, so the relay translates nothing and keeps nothing. It sends the body on and the answer back, whatever its status (the agent's own 422 for a run input it cannot use reaches the page), and answers 502 with a fixed sentence when the agent cannot be reached. Only the body and the `accept` header are forwarded, so cookies and credentials the browser sent never reach the agent. Without `AGENT_URL` (the demo agent) the route does not exist, because the demo agent does not speak AG-UI.
+
+The page reads that stream with the `@ag-ui/client` package (`frontend/src/agui.ts`, class `AguiSession`, the same shape as `AgentSession`). It is chosen with `?transport=ag-ui` (`?transport=sse` is the other value). The default is still `sse`, our own stream through `POST /api/agent`, until the move is finished. `AguiSession` applies each A2UI snapshot only once (a snapshot repeats the whole surface), matches a click to the open question by the surface id the agent puts in the interrupt, and sends one resume only when every open question has an answer or a skip.
 
 ## Charts, tables and stat cards
 

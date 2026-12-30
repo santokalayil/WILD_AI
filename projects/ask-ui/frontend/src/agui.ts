@@ -1,0 +1,172 @@
+// Talks to the agent server in AG-UI, with the official client (@ag-ui/client). The same job as session.ts, which
+// speaks our own stream; both fill the same handlers, so the view layer does not know which one it has.
+// No React and no A2UI imports on purpose, like session.ts.
+//
+// What an AG-UI run looks like to the page:
+//  - text arrives as messages written in pieces, a step is a line about what the agent is doing, and an A2UI
+//    screen arrives as an activity snapshot holding the operations the renderer applies;
+//  - a question for the user ends the run with an interrupt. The page shows the form (it came as a snapshot)
+//    and the answer goes back as the next run's `resume`, one entry per open question. The spec wants one resume
+//    to cover every open question, so with several forms the page waits until each is answered or skipped.
+
+import {HttpAgent, type AgentSubscriber} from '@ag-ui/client';
+import type {SessionHandlers} from './session';
+
+/** The activity type of an A2UI screen. Part of the convention used across the AG-UI ecosystem. */
+export const A2UI_ACTIVITY = 'a2ui-surface';
+/** The context entry that says what the page can draw. AG-UI has no field for it; this is our own convention. */
+export const CAPABILITIES_CONTEXT = 'A2UI renderer capabilities';
+/** The events a form's buttons send: the answer, and Skip (the user walks away from the question). */
+export const ANSWER_EVENT = 'user_answer';
+export const CANCEL_EVENT = 'user_cancel';
+
+const ANSWER_FIRST = 'Please answer the form above first.';
+
+interface OpenQuestion {
+  id: string;
+  surfaceId?: string;
+}
+
+interface ResumeEntry {
+  interruptId: string;
+  status: 'resolved' | 'cancelled';
+  payload?: Record<string, unknown>;
+}
+
+interface Action {
+  name?: string;
+  surfaceId?: string;
+  context?: Record<string, unknown>;
+}
+
+export class AguiSession {
+  readonly sessionId: string;
+  private readonly handlers: SessionHandlers;
+  private readonly agent: HttpAgent;
+  private readonly capabilities?: () => unknown;
+  /** How many operations of each snapshot are already applied: a snapshot replays its whole surface. */
+  private readonly applied = new Map<string, number>();
+  /** The questions the last run left open, and the answers collected for them so far. */
+  private open: OpenQuestion[] = [];
+  private readonly collected = new Map<string, ResumeEntry>();
+  private reported = false;
+
+  /**
+   * `capabilities` says what the page can draw (A2UI renderer capabilities). It is asked for again on every
+   * run, because the spec scopes capabilities to the message that carries them.
+   */
+  constructor(
+    sessionId: string,
+    handlers: SessionHandlers,
+    endpoint = '/api/ag-ui',
+    fetchFn: (url: string, init: RequestInit) => Promise<Response> = (url, init) => fetch(url, init),
+    capabilities?: () => unknown,
+  ) {
+    this.sessionId = sessionId;
+    this.handlers = handlers;
+    this.capabilities = capabilities;
+    // The thread is the session: the agent keeps one conversation per thread.
+    this.agent = new HttpAgent({url: endpoint, threadId: sessionId, fetch: fetchFn});
+  }
+
+  /** The user typed a message. */
+  async sendText(text: string): Promise<void> {
+    if (this.open.length) {
+      this.handlers.onText(ANSWER_FIRST); // a new run now would leave the open questions behind
+      return;
+    }
+    this.agent.addMessage({id: crypto.randomUUID(), role: 'user', content: text});
+    await this.run({});
+  }
+
+  /** The user clicked something; `action` is the A2UI action payload from the renderer. */
+  async sendAction(action: unknown): Promise<void> {
+    const {name, surfaceId, context} = (action ?? {}) as Action;
+    if (!this.open.length) {
+      // Nothing is waiting, so the click is an ordinary message holding the action, as it was before.
+      const text = JSON.stringify({version: '1.0', action});
+      this.agent.addMessage({id: crypto.randomUUID(), role: 'user', content: text});
+      await this.run({});
+      return;
+    }
+    const answers = name === ANSWER_EVENT || name === CANCEL_EVENT;
+    // The form says which question it asks (the surface it was drawn on). A single open question needs no match.
+    const target = this.open.find((q) => q.surfaceId !== undefined && q.surfaceId === surfaceId) ?? (this.open.length === 1 ? this.open[0] : undefined);
+    if (!answers || !target) {
+      this.handlers.onText(ANSWER_FIRST);
+      return;
+    }
+    if (this.collected.has(target.id)) return; // that form was answered already
+    this.collected.set(
+      target.id,
+      name === CANCEL_EVENT
+        ? {interruptId: target.id, status: 'cancelled'}
+        : {interruptId: target.id, status: 'resolved', payload: context ?? {}},
+    );
+    if (this.open.some((q) => !this.collected.has(q.id))) return; // one resume must cover every open question
+    const resume = this.open.map((q) => this.collected.get(q.id) as ResumeEntry);
+    this.collected.clear();
+    await this.run({resume});
+  }
+
+  private async run(extra: {resume?: ResumeEntry[]}): Promise<void> {
+    this.handlers.onBusy(true);
+    this.reported = false;
+    try {
+      const capabilities = this.capabilities?.();
+      await this.agent.runAgent(
+        {
+          runId: crypto.randomUUID(),
+          context: capabilities === undefined ? [] : [{description: CAPABILITIES_CONTEXT, value: JSON.stringify(capabilities)}],
+          ...extra,
+        },
+        this.subscriber(),
+      );
+    } catch {
+      if (!this.reported) this.handlers.onError('Could not reach the server.'); // a run error was already shown
+    } finally {
+      this.handlers.onBusy(false);
+    }
+  }
+
+  private subscriber(): AgentSubscriber {
+    return {
+      onTextMessageContentEvent: ({event}) => {
+        this.handlers.onTextDelta(event.messageId, event.delta);
+      },
+      onStepStartedEvent: ({event}) => {
+        this.handlers.onStatus(event.stepName);
+      },
+      onActivitySnapshotEvent: async ({event}) => {
+        if (event.activityType !== A2UI_ACTIVITY) return;
+        const operations = (event.content as {a2ui_operations?: unknown[]}).a2ui_operations ?? [];
+        const done = this.applied.get(event.messageId) ?? 0;
+        this.applied.set(event.messageId, operations.length);
+        for (const operation of operations.slice(done)) {
+          try {
+            await this.handlers.onA2ui(operation);
+          } catch {
+            this.handlers.onError('A form could not be drawn.');
+          }
+        }
+      },
+      onRunFinishedEvent: (params) => {
+        // A question for the user leaves the run open until the answers come; anything else closes them all.
+        this.open =
+          params.outcome === 'interrupt'
+            ? params.interrupts.map((i) => ({id: i.id, surfaceId: surfaceOf(i.metadata)}))
+            : [];
+        this.collected.clear();
+      },
+      onRunErrorEvent: ({event}) => {
+        this.reported = true;
+        this.handlers.onError(event.message);
+      },
+    };
+  }
+}
+
+function surfaceOf(metadata: unknown): string | undefined {
+  const surfaceId = (metadata as {surfaceId?: unknown} | null | undefined)?.surfaceId;
+  return typeof surfaceId === 'string' ? surfaceId : undefined;
+}

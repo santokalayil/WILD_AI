@@ -4,7 +4,8 @@ import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
 import {SurfaceFrame} from './SurfaceFrame';
 import {readConfig} from './config';
-import {AgentSession} from './session';
+import {AguiSession} from './agui';
+import {AgentSession, type SessionHandlers} from './session';
 import {appendDelta, nextReveal, type Item} from './transcript';
 
 function sessionId(): string {
@@ -28,7 +29,7 @@ export default function App() {
 
   // Built once. The session and the processor point at each other, so they are made together.
   const [{session, processor}] = useState(() => {
-    const created = new AgentSession(sessionId(), {
+    const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
       onTextDelta: (id, text) => {
         setStatus(null);
@@ -44,7 +45,13 @@ export default function App() {
         setStatus(null);
         await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
       },
-    }, '/api/agent', undefined, () => capabilitiesOf(made));
+    };
+    // Our own stream or AG-UI, by the page setting (?transport=ag-ui). Both fill the same handlers.
+    const capabilities = () => capabilitiesOf(made);
+    const created: Pick<AgentSession, 'sendText' | 'sendAction'> =
+      readConfig(window.location.search).transport === 'ag-ui'
+        ? new AguiSession(sessionId(), handlers, '/api/ag-ui', undefined, capabilities)
+        : new AgentSession(sessionId(), handlers, '/api/agent', undefined, capabilities);
     const made: Processor = createProcessor((action) => {
       // Lock the form the moment it is answered, before the server replies, so it cannot be sent twice.
       setAnswered((ids) => new Set(ids).add(action.surfaceId));
