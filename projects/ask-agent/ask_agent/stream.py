@@ -2,9 +2,9 @@
 
 The graph (LangGraph "v2" stream parts) tells us three things we care about:
 - `messages`: the model's words as it writes them, and the names of the tools it starts to call;
-- `tasks`: a step started. When the model starts a step the user is waiting on it, so the page is told "Thinking…"
-  (and a tool line from the step before does not stay on screen, stale). When the widgets end the turn there is
-  no model step, so nothing is left hanging after them;
+- `tasks`: a step started. When the model starts a step the user is waiting on it, so the page is told "Thinking…",
+  or the line for the step after a tool (and a tool line from the step before does not stay on screen, stale).
+  When the widgets end the turn there is no model step, so nothing is left hanging after them;
 - `updates`: a node finished. When the tools node finished, its results are in, and a tool that
   built a widget handed it over as an artifact, so the widget can go to the page right away.
 
@@ -24,6 +24,11 @@ from ask_agent.progress import ToolLabel, detail_from_args
 from ask_agent.reply import as_dict
 
 THINKING = "Thinking…"
+# The line for a model step that comes after a tool step. WHY it is not "Thinking…" again: the page keeps the
+# finished steps in a short list, and a second "Thinking…" would read as a repeat, when this step is a different
+# wait (the model reading the tool's result). It is not "Writing the answer…" because the step may instead call
+# another tool (a chart after the data), and a line that is sometimes wrong is worse than a vaguer true one.
+AFTER_TOOLS = "Putting the answer together…"
 
 
 def status_for(tool_name: str, labels: dict[str, ToolLabel] | None = None, detail: str | None = None) -> str:
@@ -54,6 +59,7 @@ class TurnStream:
         self._errors: dict[str, str] = {}  # message id -> why its A2UI text was not valid
         self._order: list[str] = []  # tool call ids, in the order the model made them
         self._done: dict[str, Event | None] = {}  # finished tool call id -> the widget it built, if any
+        self._tools_ran = False  # a tools step has started in this turn, so the next model step is the one after it
         self._open: str | None = None  # the message being written
         self._last: str | None = None  # the last model message of the turn: its A2UI is the turn's A2UI
 
@@ -69,7 +75,11 @@ class TurnStream:
         if part["type"] == "tasks":
             task = part["data"]
             started = "input" in task  # a finished task carries its result instead
-            return [StatusEvent(THINKING)] if started and task.get("name") == "model" else []
+            if started and task.get("name") == "tools":
+                self._tools_ran = True
+            if started and task.get("name") == "model":
+                return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING)]
+            return []
         return []
 
     def finish(self) -> list[Event]:

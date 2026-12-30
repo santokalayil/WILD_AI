@@ -11,7 +11,7 @@ from support import call, spy
 from ask_agent.port import StatusEvent
 from ask_agent.progress import ToolLabel, detail_from_args, labeled, labels_of, report_progress
 from ask_agent.san_agent import TOOLS, SanAgent, build_agent
-from ask_agent.stream import THINKING, TurnStream, status_for
+from ask_agent.stream import AFTER_TOOLS, THINKING, TurnStream, status_for
 from ask_agent.widgets import WidgetConfig, load_widget_config
 
 LABELS = labels_of(TOOLS)
@@ -166,13 +166,13 @@ def events_of(*replies, widgets=None, message="hi"):
 def test_a_tool_that_reports_progress_shows_it_by_default():
     events = events_of(call("get_sales", customer_name="Sajan"), AIMessage(content="ok"))
     assert "Found 6 months of sales for Sajan" in lines(events)
-    # the order: thinking, the tool chosen (with who it is for), what the tool said, thinking again
-    assert lines(events) == [THINKING, "Reading the sales figures: Sajan…", "Found 6 months of sales for Sajan", THINKING]
+    # the order: thinking, the tool chosen (with who it is for), what the tool said, then the step after the tool
+    assert lines(events) == [THINKING, "Reading the sales figures: Sajan…", "Found 6 months of sales for Sajan", AFTER_TOOLS]
 
 
 def test_the_config_switch_turns_the_tools_progress_off():
     events = events_of(call("get_sales", customer_name="Sajan"), AIMessage(content="ok"), widgets=WidgetConfig(tool_progress=False))
-    assert lines(events) == [THINKING, "Reading the sales figures: Sajan…", THINKING]
+    assert lines(events) == [THINKING, "Reading the sales figures: Sajan…", AFTER_TOOLS]
 
 
 def test_progress_is_on_in_the_shipped_config_and_in_the_defaults():
