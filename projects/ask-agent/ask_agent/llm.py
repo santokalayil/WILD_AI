@@ -19,3 +19,8 @@ class SanChatLiteLLM(ChatLiteLLM):
         if isinstance(usage, BaseModel):
             result.llm_output["token_usage"] = usage.model_dump()
         return result
+
+
+def build_model(name: str) -> SanChatLiteLLM:
+    """The chat model for a bundle's `model` setting, for example "azure/gpt-6-luna". Keys come from the environment."""
+    return SanChatLiteLLM(model=name)
