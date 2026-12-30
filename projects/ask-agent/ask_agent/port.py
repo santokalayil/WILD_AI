@@ -24,6 +24,15 @@ class TextDelta:
 
 
 @dataclass(frozen=True)
+class ReasoningDelta:
+    """A piece of the model's reasoning *summary* (the provider writes it; it is not the raw chain of thought).
+    Pieces with the same `id` belong to one block. It is shown while the run lasts and is not part of the transcript."""
+
+    id: str
+    text: str
+
+
+@dataclass(frozen=True)
 class StatusEvent:
     """A short line about what the agent is doing now ("Looking up the customer…"). Not part of the transcript."""
 
@@ -52,7 +61,7 @@ class InterruptEvent:
 
 # Adding a type here: handle it in `ag_ui.run_events` and add a sample to tests/test_events_handled.py.
 # That function ends in `assert_never`, so a type checker (and that test) say where one was missed.
-Event = TextEvent | TextDelta | StatusEvent | A2uiEvent | InterruptEvent
+Event = TextEvent | TextDelta | ReasoningDelta | StatusEvent | A2uiEvent | InterruptEvent
 
 # The name of the event a form's button sends when clicked: the user's answer to a paused run.
 ANSWER_EVENT = "user_answer"

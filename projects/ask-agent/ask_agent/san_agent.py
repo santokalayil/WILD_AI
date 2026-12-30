@@ -71,7 +71,7 @@ def build_agent(model: BaseChatModel, checkpointer=None, bundle: Bundle | None =
 def build_default_agent(bundle: Bundle | None = None):
     """The real agent: the bundle's model through LiteLLM (Azure, for the demo)."""
     bundle = bundle or load_bundle()
-    return build_agent(build_model(bundle.model), bundle=bundle)
+    return build_agent(build_model(bundle.model, bundle.profile.reasoning), bundle=bundle)
 
 
 class SanAgent(Agent):

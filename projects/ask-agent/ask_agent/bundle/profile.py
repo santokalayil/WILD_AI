@@ -63,9 +63,20 @@ class AgentProtocolSubAgentSpec(_Strict):
 SubAgentSpec = Annotated[LocalSubAgentSpec | A2aSubAgentSpec | AgentProtocolSubAgentSpec, Field(discriminator="kind")]
 
 
+class ReasoningSpec(_Strict):
+    """Ask the model to show a summary of its reasoning. Leave the table out and nothing is asked.
+
+    It only works on a model route that returns summaries (for Azure through LiteLLM, `azure/responses/<deployment>`).
+    The summary is written by the provider; it is not the model's raw chain of thought."""
+
+    effort: Literal["low", "medium", "high"] = "medium"
+    summary: Literal["auto", "concise", "detailed", "off"] = "detailed"  # off: set the effort, ask for no text
+
+
 class BundleProfile(_Strict):
     name: str  # the persona's name
     model: str
+    reasoning: ReasoningSpec | None = None
     features: list[str]
     widgets: WidgetConfig = Field(default_factory=WidgetConfig)
     mcp_servers: list[McpServerSpec] = Field(default_factory=list)

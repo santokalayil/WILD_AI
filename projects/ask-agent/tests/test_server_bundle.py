@@ -20,7 +20,7 @@ def make_bundle(folder, profile):
 def test_build_default_agent_uses_the_profile_model(tmp_path, monkeypatch):
     asked = []
 
-    def record(name):
+    def record(name, reasoning=None):
         asked.append(name)
         return FakeChat(messages=iter([]))
 
@@ -50,7 +50,7 @@ def test_the_demo_switch_needs_no_bundle_and_no_model():
 
 
 def test_the_user_name_and_id_come_from_the_environment(tmp_path, monkeypatch):
-    monkeypatch.setattr(san_agent, "build_model", lambda name: FakeChat(messages=iter([])))
+    monkeypatch.setattr(san_agent, "build_model", lambda name, reasoning=None: FakeChat(messages=iter([])))
     folder = make_bundle(tmp_path / "acme", 'model = "azure/other"\nfeatures = []\n')
     agent = create_agent({"ASK_CLIENT_DIR": str(folder), "ASK_USER_NAME": "Ada", "ASK_USER_ID": "u-7"})
     assert isinstance(agent, SanAgent)

@@ -1,7 +1,8 @@
 """Turn what the graph streams into the port's events, while the turn is still running.
 
 The graph (LangGraph "v2" stream parts) tells us three things we care about:
-- `messages`: the model's words as it writes them, and the names of the tools it starts to call;
+- `messages`: the model's words as it writes them, the names of the tools it starts to call, and, when the bundle
+  asked for it, a summary of its reasoning (`additional_kwargs["reasoning_content"]`, see `ask_agent.llm`);
 - `tasks`: a step started. When the model starts a step the user is waiting on it, so the page is told "Thinking…",
   or the line for the step after a tool (and a tool line from the step before does not stay on screen, stale).
   When the widgets end the turn there is no model step, so nothing is left hanging after them;
@@ -21,7 +22,7 @@ from a2ui.parser import A2uiPart
 from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent import atoui
-from ask_agent.port import A2uiEvent, Event, StatusEvent, TextDelta
+from ask_agent.port import A2uiEvent, Event, ReasoningDelta, StatusEvent, TextDelta
 from ask_agent.progress import ToolLabel, detail_from_args
 from ask_agent.reply import as_dict
 
@@ -71,6 +72,7 @@ class TurnStream:
         self._args: dict[tuple[str, int], Any] = {}  # ... -> the arguments written so far (text, or a dict)
         self._announced: set[tuple[str, int]] = set()  # calls whose line has been sent: each call gets one line
         self.said: dict[str, str] = {}  # message id -> the words shown for it
+        self._reasoned: set[str] = set()  # message ids whose reasoning has been sent, so a whole copy is not sent twice
         self._streams: dict[str, Any] = {}  # message id -> the A2UI reader for that message
         self._held: dict[str, list[dict]] = {}  # message id -> A2UI wire messages held back
         self._errors: dict[str, str] = {}  # message id -> why its A2UI text was not valid
@@ -127,6 +129,7 @@ class TurnStream:
             return []
         events: list[Event] = self._close(self._open) if mid != self._open else []
         self._open = self._last = mid
+        events += self._reasoning(mid, message, whole)
         calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
         for call in calls:
             events += self._call_line(mid, call)
@@ -134,6 +137,15 @@ class TurnStream:
         if message.text:
             events += self._feed(mid, message.text)
         return events
+
+    def _reasoning(self, mid: str, message: AIMessage, whole: bool) -> list[Event]:
+        """The reasoning summary in this message or chunk, as its own event. It is never held back, never counted as
+        words, and never read as A2UI. A provider that sends something other than text here is ignored, not trusted."""
+        text = message.additional_kwargs.get("reasoning_content")
+        if not isinstance(text, str) or not text or (whole and mid in self._reasoned):
+            return []
+        self._reasoned.add(mid)
+        return [ReasoningDelta(mid, text)]
 
     def _call_line(self, mid: str, call: dict) -> list[Event]:
         """The status line for one tool call. Each call gets one line, whatever kind of tool it is.

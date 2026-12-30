@@ -15,6 +15,10 @@ the agent and the page. Our turn events leave as its standard events:
   - A status line ("Drawing a chart") is a step: it starts when the line arrives and finishes when the next
     line arrives or the run ends. Status lines are not part of the transcript, and neither are steps.
 
+- Reasoning: when the model's reasoning summary streams, each block leaves as REASONING_START, REASONING_MESSAGE_START
+  (role "reasoning"), a REASONING_MESSAGE_CONTENT per piece, then REASONING_MESSAGE_END and REASONING_END. A block is
+  closed as soon as anything else happens (another kind of event, another reasoning id, the end of the run, an
+  error), so reasoning never interleaves with other events. It is not a chat message and is not kept in the transcript.
 - Step 3, questions for the user:
   - What the page can draw arrives as one `context` entry (see CAPABILITIES_CONTEXT).
   - A question is an A2UI form (a snapshot, as above) plus an interrupt: the run finishes with
@@ -40,6 +44,11 @@ from ag_ui.core import (
     RunErrorEvent,
     RunFinishedEvent,
     RunFinishedInterruptOutcome,
+    ReasoningEndEvent,
+    ReasoningMessageContentEvent,
+    ReasoningMessageEndEvent,
+    ReasoningMessageStartEvent,
+    ReasoningStartEvent,
     RunStartedEvent,
     StepFinishedEvent,
     StepStartedEvent,
@@ -53,6 +62,7 @@ from ask_agent.port import (
     A2uiEvent,
     Agent,
     InterruptEvent,
+    ReasoningDelta,
     ResumeError,
     StatusEvent,
     TextDelta,
@@ -128,6 +138,11 @@ def last_user_text(run_input: RunAgentInput) -> str | None:
     return None
 
 
+def reasoning_end(message_id: str) -> list[BaseEvent]:
+    """The two events that close a reasoning block."""
+    return [ReasoningMessageEndEvent(message_id=message_id), ReasoningEndEvent(message_id=message_id)]
+
+
 async def run_events(
     agent: Agent,
     run_input: RunAgentInput,
@@ -145,13 +160,27 @@ async def run_events(
 
     open_id: str | None = None  # the message being written right now, if any
     piece_id: str | None = None  # the TextDelta id that open message belongs to
+    thinking_id: str | None = None  # the reasoning block being written right now, if any
+    thinking_piece: str | None = None  # the ReasoningDelta id that open block belongs to
     step: str | None = None  # the status line shown as the current step, if any
     screens: dict[str, list[dict]] = {}  # the operations so far, per surface id
     pauses: list[InterruptEvent] = []  # the questions the run is waiting on
 
     try:
         async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities, answers=answers):
-            if isinstance(event, TextEvent):
+            if thinking_id and not (isinstance(event, ReasoningDelta) and event.id == thinking_piece):
+                for closing in reasoning_end(thinking_id):
+                    yield closing
+                thinking_id = thinking_piece = None
+            if isinstance(event, ReasoningDelta):
+                if not event.text:
+                    continue
+                if not thinking_id:
+                    thinking_id, thinking_piece = str(uuid4()), event.id
+                    yield ReasoningStartEvent(message_id=thinking_id)
+                    yield ReasoningMessageStartEvent(message_id=thinking_id, role="reasoning")
+                yield ReasoningMessageContentEvent(message_id=thinking_id, delta=event.text)
+            elif isinstance(event, TextEvent):
                 if open_id:
                     yield TextMessageEndEvent(message_id=open_id)
                     open_id = piece_id = None
@@ -195,6 +224,9 @@ async def run_events(
                 assert_never(event)  # a new event type must be handled above; the run ends with an error, not a silent gap
     except Exception as error:
         log.exception("ag-ui run failed (thread %s)", thread_id)
+        if thinking_id:
+            for closing in reasoning_end(thinking_id):
+                yield closing
         if open_id:
             yield TextMessageEndEvent(message_id=open_id)
         if step:
@@ -205,6 +237,9 @@ async def run_events(
             yield RunErrorEvent(message="The agent failed this turn.")  # never the exception text
         return
 
+    if thinking_id:
+        for closing in reasoning_end(thinking_id):
+            yield closing
     if open_id:
         yield TextMessageEndEvent(message_id=open_id)
     if step:
