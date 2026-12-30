@@ -92,7 +92,7 @@ def _tool(spec: McpServerSpec, headers: dict[str, str], remote: Any) -> BaseTool
         coroutine=call,
         func=call_sync,
     )
-    return labeled(f"Using {spec.name}: {remote.name}")(tool)
+    return labeled(f"Calling {spec.name} MCP tool: {remote.name}")(tool)  # says where the tool lives, not just its name
 
 
 async def _load_one(spec: McpServerSpec, env: Mapping[str, str]) -> list[BaseTool]:

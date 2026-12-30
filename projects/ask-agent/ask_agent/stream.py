@@ -52,7 +52,7 @@ class TurnStream:
         self.progress = progress
         self._names: dict[tuple[str, int], str] = {}  # (message id, tool call index) -> tool name
         self._args: dict[tuple[str, int], Any] = {}  # ... -> the arguments written so far (text, or a dict)
-        self._detail: dict[tuple[str, int], str | None] = {}  # ... -> the detail already shown
+        self._announced: set[tuple[str, int]] = set()  # calls whose line has been sent: each call gets one line
         self.said: dict[str, str] = {}  # message id -> the words shown for it
         self._streams: dict[str, Any] = {}  # message id -> the A2UI reader for that message
         self._held: dict[str, list[dict]] = {}  # message id -> A2UI wire messages held back
@@ -77,13 +77,14 @@ class TurnStream:
             started = "input" in task  # a finished task carries its result instead
             if started and task.get("name") == "tools":
                 self._tools_ran = True
+                return self._announce_waiting()  # the model's step is over: no detail is coming for these calls
             if started and task.get("name") == "model":
                 return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING)]
             return []
         return []
 
     def finish(self) -> list[Event]:
-        events = self._close(self._open)
+        events = self._announce_waiting() + self._close(self._open)
         for call_id in self._order:  # a call that never finished (a paused run) no longer holds the others back
             if self._done.get(call_id):
                 events.append(self._done[call_id])
@@ -117,16 +118,19 @@ class TurnStream:
         return events
 
     def _call_line(self, mid: str, call: dict) -> list[Event]:
-        """The status line for one tool call: when it is first seen, and again when its detail is complete.
+        """The status line for one tool call. Each call gets one line, whatever kind of tool it is.
+
+        A tool whose label shows a detail (the chart's title, the sub-agent's name) is announced when that detail
+        is complete, not when its name first arrives: announcing the name and then the name with its detail would
+        be two lines for one call, and the page keeps each line as a step. If the detail never comes, the call is
+        announced plain when the model's step ends (`_announce_waiting`). A tool without a detail is announced as
+        soon as its name is known.
 
         The arguments arrive in pieces, so they are collected per (message, call index): parallel calls in one
-        message must not mix. The detail is announced once, when it first becomes complete, because a line that
-        changed on every piece would flicker. With the Azure model through LiteLLM the name and all the
-        arguments come in the same burst at the end of the model's step, so in practice this adds the detail
-        to the line but does not fill the wait; a provider that streams arguments would show it earlier."""
+        message must not mix. With a provider that streams arguments, the line for a tool with a detail shows when
+        the detail is written, not when the name arrives; the model's own "Thinking…" covers the wait until then."""
         key = (mid, call.get("index") or 0)
-        first = bool(call.get("name")) and key not in self._names
-        if first:
+        if call.get("name") and key not in self._names:
             self._names[key] = call["name"]
             self._args[key] = ""
             if call.get("id"):
@@ -138,12 +142,27 @@ class TurnStream:
             self._args[key] = args
         elif isinstance(args, str) and isinstance(self._args[key], str):
             self._args[key] += args
+        if key in self._announced:
+            return []
         label = self.labels.get(self._names[key])
-        detail = detail_from_args(self._args[key], label.detail) if label and label.detail else None
-        if not first and (detail is None or detail == self._detail.get(key)):
-            return []  # nothing new to say about this call
-        self._detail[key] = detail
+        if label and label.detail:
+            detail = detail_from_args(self._args[key], label.detail)
+            if detail is None:
+                return []  # wait: the detail is not complete yet
+            return self._announce(key, detail)
+        return self._announce(key, None)
+
+    def _announce(self, key: tuple[str, int], detail: str | None) -> list[Event]:
+        self._announced.add(key)
         return [StatusEvent(status_for(self._names[key], self.labels, detail))]
+
+    def _announce_waiting(self) -> list[Event]:
+        """Announce, plain, every call still waiting for a detail. The model's step is over, so none is coming."""
+        events: list[Event] = []
+        for key in self._names:
+            if key not in self._announced:
+                events += self._announce(key, None)
+        return events
 
     def _reader(self, mid: str) -> Any:
         if mid not in self._streams:

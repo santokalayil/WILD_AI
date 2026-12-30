@@ -55,7 +55,7 @@ def test_a_tool_outside_the_allow_list_is_not_offered(url):
 
 def test_the_label_names_the_server_and_tool(url):
     tools = load(spec(url))
-    assert labels_of(tools)["demo_shout"].text == "Using demo: shout"
+    assert labels_of(tools)["demo_shout"].text == "Calling demo MCP tool: shout"
 
 
 def test_an_allowed_tool_the_server_lacks_is_an_error(url):
@@ -119,7 +119,7 @@ def test_the_loader_adds_mcp_tools_to_the_bundle(url, tmp_path):
     )
     bundle = load_bundle(folder)
     assert [t.name for t in bundle.tools] == ["demo_shout"]
-    assert bundle.labels["demo_shout"].text == "Using demo: shout"
+    assert bundle.labels["demo_shout"].text == "Calling demo MCP tool: shout"
 
 
 def test_the_demo_bundle_still_loads_with_nothing_listening_on_its_mcp_port():
@@ -165,7 +165,7 @@ def test_an_agent_turn_can_call_an_mcp_tool_and_the_status_line_reads_well(url, 
 
     events = asyncio.run(go())
     assert StatusEvent(status_for("demo_shout", bundle.labels, None)) in events
-    assert "Using demo: shout" in status_for("demo_shout", bundle.labels, None)
+    assert "Calling demo MCP tool: shout" in status_for("demo_shout", bundle.labels, None)
     state = asyncio.run(graph.aget_state({"configurable": {"thread_id": "s1"}}))
     results = [m.content for m in state.values["messages"] if isinstance(m, ToolMessage)]
     assert results == ["HELLO"]  # the tool really ran against the server

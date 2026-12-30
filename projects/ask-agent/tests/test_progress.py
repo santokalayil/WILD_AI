@@ -4,6 +4,7 @@ progress while it runs (a config switch turns that off)."""
 
 import asyncio
 
+import pytest
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.tools import tool
 from support import call, demo_bundle, spy
@@ -88,14 +89,44 @@ def lines(events):
     return [e.text for e in events if isinstance(e, StatusEvent)]
 
 
-def test_the_line_grows_a_detail_when_the_title_has_been_written():
+def test_a_call_with_a_detail_is_one_line_shown_once_the_detail_is_known():
     stream = TurnStream(labels=LABELS)
     out = []
     out += stream.feed(chunk(name="show_chart", args="", call_id="c1"))
+    assert lines(out) == []  # the name alone would be a line that then has to change, so it waits for the detail
     out += stream.feed(chunk(args='{"title": "Sajan'))
+    assert lines(out) == []
     out += stream.feed(chunk(args=' sales", "chart_type": "bar", '))
     out += stream.feed(chunk(args='"x_key": "month", "data": [{"month"'))
-    assert lines(out) == ["Drawing a chart…", "Drawing a chart: Sajan sales…"]  # the detail once, not on every piece
+    assert lines(out) == ["Drawing a chart: Sajan sales…"]  # one line for the call, not on every piece
+
+
+def test_a_call_whose_detail_never_arrives_is_announced_plain_when_the_tools_step_starts():
+    stream = TurnStream(labels=LABELS)
+    assert lines(stream.feed(chunk(name="show_chart", args='{"chart_type": "bar"}', call_id="c1"))) == []
+    assert lines(stream.feed({"type": "tasks", "ns": (), "data": {"name": "tools", "input": []}})) == ["Drawing a chart…"]
+    assert lines(stream.finish()) == []  # not announced twice
+
+
+def test_a_call_whose_detail_never_arrives_is_announced_plain_when_the_turn_ends():
+    stream = TurnStream(labels=LABELS)
+    stream.feed(chunk(name="show_chart", args="", call_id="c1"))
+    assert lines(stream.finish()) == ["Drawing a chart…"]
+
+
+def test_a_call_with_no_detail_in_its_label_is_announced_at_once():
+    stream = TurnStream(labels=LABELS)
+    assert lines(stream.feed(chunk(name="plain_tool", args="", call_id="c1"))) == ["Using plain_tool…"]  # no label at all
+    assert lines(stream.feed(chunk(args="{}"))) == []
+
+
+@pytest.mark.parametrize("agent", ["shouter", "sales-analyst", "anything-else"])
+def test_any_sub_agent_is_one_line_naming_it(agent):
+    labels = {"task": ToolLabel("Asking a sub-agent", "subagent_type")}  # what the loader adds to every bundle with sub-agents
+    stream = TurnStream(labels=labels)
+    out = stream.feed(chunk(name="task", args="", call_id="c1"))
+    out += stream.feed(chunk(args='{"description": "do it", "subagent_type": "%s"}' % agent))
+    assert lines(out) == [f"Asking a sub-agent: {agent}…"]
 
 
 def test_a_call_that_arrives_whole_is_announced_once_with_its_detail():

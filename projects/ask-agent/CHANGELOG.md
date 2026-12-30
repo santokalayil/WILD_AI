@@ -11,6 +11,8 @@ All notable changes to ask-agent are written here, newest first. The format foll
 - `widgets.toml` is now the default only. A bundle's `[widgets]` table sets the same keys for its own agent, and `ASK_WIDGETS_FILE` is just the fallback for code that runs without a bundle.
 - The default user name and id are set in `ask_agent/startup.py` (they are still hard-coded until sign-in provides them). `server.py` is only the entry point.
 - When a bundle has sub-agents, the prompt tells the model to write each task the way the sub-agent's description asks. Without it the model wrapped an instruction around the text, an agent that only transforms text answered the whole instruction, and the model retried: three calls where one is enough.
+- Each tool call is now one line in the step list, not two. A line that shows a detail (the chart's title, a sub-agent's name) used to be sent first without it and then again with it; it is now sent once, when the detail is known. This applies to every tool, sub-agent and MCP tool.
+- An MCP tool's status line says where it lives: "Calling demo MCP tool: shout…".
 - The status line for handing work to a sub-agent now names it ("Asking a sub-agent: shouter…") instead of "Using task…".
 
 ### Added
