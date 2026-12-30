@@ -43,7 +43,7 @@ Built (2026-12-30). The block first drew all its steps, then every reasoning sum
 
 Each summary also has its own fold, because one can run to a long paragraph. It is open while the run goes on, so it can be read live, and folded when the run ends. The label line (who thought it) stays and one click opens the words, so a finished block shows a short line per summary and not the paragraphs. Opening the whole block does not open the summaries inside it. In a real run the open state read open while the block was being written, folded after, and one click opened only the one clicked.
 
-In a real run the summary appeared after its steps and never moved afterwards. That run did not hit the exact case that was reported (steps arriving after a summary); the unit tests cover it.
+Tool calls follow the same rule: each records the steps kept when it arrived and is drawn there, among the steps and the summaries; a call and a summary that arrived together keep their arrival order. In a real run the summary appeared after its steps and never moved afterwards. That run did not hit the exact case that was reported (steps arriving after a summary); the unit tests cover it.
 
 ## See Also
 

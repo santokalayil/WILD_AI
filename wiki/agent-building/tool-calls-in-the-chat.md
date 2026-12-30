@@ -18,7 +18,7 @@ A call is sent whole, as `TOOL_CALL_START`, `TOOL_CALL_ARGS` and `TOOL_CALL_END`
 
 ## What the page shows
 
-Under the steps in the turn's block there is a list of the calls. A row is folded: the tool's icon, its name and, for a sub-agent's call, the run's label ("get_sales · sales-analyst #1"). Opened, it shows the arguments and the result as plain text in boxes that scroll. React writes them as text, so a tool's output cannot add markup. The block's folded line also counts them ("Worked on this · 5 steps · 4 tool calls"). A turn keeps its newest 30 calls.
+The turn's block draws each call where it arrived among the steps and the reasoning summaries, not in one list under all of them. Calls with no step between them share one list. A row is folded: the tool's icon, its name and, for a sub-agent's call, the run's label ("get_sales · sales-analyst #1"). Opened, it shows the arguments and the result as plain text in boxes that scroll. React writes them as text, so a tool's output cannot add markup. The block's folded line also counts them ("Worked on this · 5 steps · 4 tool calls"). A turn keeps its newest 30 calls.
 
 In the real run with two customers, the list held the two `task` calls (the questions to the sales analyst, with its answers as results) and two `get_sales` calls labelled `sales-analyst #1` and `#2`, each with the customer's figures. A second turn after a turn with tool calls worked without an error.
 
@@ -43,7 +43,7 @@ A result can arrive as text or as a list of parts. The page flattens it with the
 
 - **Tool-call events, not a custom event.** They are AG-UI's own, so another AG-UI page can show them, and they carry the run.
 - **Reported from the tools step, not from the model's pieces.** The step holds the whole call, so the arguments are final and no piece-by-piece assembly is needed. The two ways to learn of a call (the model's pieces and the step) give the same id.
-- **A separate list, not links on the step lines.** The step lines are kept by their text, and two calls can have the same line, so a click-through per line would be ambiguous.
+- **A place among the steps, not links on the step lines.** The step lines are kept by their text, and two calls can have the same line, so a click-through per line would be ambiguous. Each call instead records how many steps were kept when it arrived (`at`) and a number in arrival order (`order`), the same as a reasoning block, and is drawn after that many steps. Before this, all calls were drawn in one list under the whole timeline, so a call was pushed to the bottom, away from its steps. Calls and blocks share one counter, so two that arrived at the same place keep their order.
 - **A call that comes again is kept once.** A paused run that resumes runs its tools step again, so the question form's call is reported again with the same id. The page keeps one row, and a result that arrives later goes onto that row, wherever in the chat it is.
 - **Only the inline view has the list.** It lives inside the turn's block; the bottom box has no per-turn place for it.
 
