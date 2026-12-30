@@ -10,9 +10,9 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
-from support import FakeChat, collapse, demo_tool
+from support import SYSTEM_PROMPT, FakeChat, collapse, demo_tool, system_prompt
 from ask_agent.port import ANSWER_EVENT, CANCEL_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, cancelled, parse_action
-from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
+from ask_agent.san_agent import SanAgent, build_agent
 from ask_agent.widgets import WidgetConfig
 
 get_customer_details = demo_tool("get_customer_details")  # the customer tools live in the demo bundle
@@ -77,8 +77,6 @@ def test_the_same_thread_remembers_the_earlier_turn_and_another_thread_does_not(
 
 
 def test_the_system_prompt_has_our_rules_and_the_a2ui_instructions_when_the_guide_is_on():
-    from ask_agent.page_support import system_prompt
-
     text = system_prompt("all", WidgetConfig(a2ui_prompt="full"))
     assert "never use update=true" in text
     assert "<a2ui>" in text

@@ -11,9 +11,9 @@ from pydantic import ValidationError
 
 from ask_agent.context import SanContext
 from ask_agent.forms import form_problems
-from support import FakeChat, collapse
+from support import SYSTEM_PROMPT, FakeChat, collapse
 from ask_agent.port import A2uiEvent
-from ask_agent.san_agent import SYSTEM_PROMPT, build_agent
+from ask_agent.san_agent import build_agent
 from ask_agent.widgets import WidgetConfig
 
 # Two options would be buttons with an 'other' box by default. These tests want the strict dropdown.

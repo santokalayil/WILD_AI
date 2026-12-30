@@ -19,7 +19,7 @@ from ask_agent.end_turn import EndAfterWidgets
 from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import build_model
 from ask_agent.logger import get_logger
-from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
+from ask_agent.page_support import PageSupport, system_prompt
 from ask_agent.port import (
     ANSWER_EVENT,
     CANCEL_EVENT,
@@ -51,8 +51,6 @@ MAX_ATTEMPTS = 2  # the first try, and one retry after telling the model what wa
 class SanDeepAgentState(DeepAgentState): ...
 
 
-system_message = SystemMessage(content=SYSTEM_PROMPT)
-
 def build_agent(model: BaseChatModel, checkpointer=None, bundle: Bundle | None = None):
     """The notebook's `create_deep_agent(...)` call, with the tools and sub-agents of a bundle (the demo if none is
     given). One list feeds the graph and the status labels, so they can never disagree about which tools exist.
@@ -60,10 +58,10 @@ def build_agent(model: BaseChatModel, checkpointer=None, bundle: Bundle | None =
     bundle = bundle or load_bundle()
     return create_deep_agent(
         model=model,
-        system_prompt=system_message,
+        system_prompt=SystemMessage(content=system_prompt("all", None, bundle.prompt_parts)),
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
-        middleware=[PageSupport(), EndAfterWidgets()],
+        middleware=[PageSupport(bundle.prompt_parts), EndAfterWidgets()],
         tools=bundle.tools,
         subagents=bundle.subagents or None,
         context_schema=SanContext,

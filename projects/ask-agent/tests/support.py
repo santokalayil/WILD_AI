@@ -11,6 +11,7 @@ from langchain_core.outputs import ChatGenerationChunk
 
 from ask_agent.bundle.loader import Bundle, load_bundle
 from ask_agent.context import SanContext
+from ask_agent.page_support import system_prompt as shared_system_prompt
 from ask_agent.port import A2uiEvent, TextDelta, TextEvent
 
 WIDGETS = {"show_chart", "show_table", "show_stats"}
@@ -113,3 +114,11 @@ def demo_bundle() -> Bundle:
 def demo_tool(name: str):
     """One of the demo bundle's tools by name (the customer and sales tools live in the bundle now)."""
     return next(tool for tool in demo_bundle().tools if tool.name == name)
+
+
+def system_prompt(level: str, config=None) -> str:
+    """The system prompt for the demo bundle, as the agent builds it. Most prompt tests are about the demo."""
+    return shared_system_prompt(level, config, demo_bundle().prompt_parts)
+
+
+SYSTEM_PROMPT = system_prompt("all")

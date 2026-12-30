@@ -3,13 +3,13 @@
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.messages import SystemMessage
 
+from ask_agent.bundle.parts import PromptParts
 from ask_agent.guide import FULL, a2ui_guide
-from ask_agent.widgets import CHOICE_WIDGETS, WidgetConfig, effective, load_widget_config, tier
+from ask_agent.widgets import CHOICE_WIDGETS, EVERYTHING, WidgetConfig, effective, load_widget_config, tier
 
-# The prompt is cut into pieces. With everything allowed they join into the one text the agent always had.
-GENERAL = """You are SanAI, a helpful assistant.
-
-When a tool needs a value you don't have, first try to get it with another tool.
+# The prompt is cut into pieces: the bundle's persona and its own text, then these shared rules and the piece for each
+# feature that is on. Nothing here names a domain: examples that belong to a client go in that bundle's prompt.md.
+RULES = """When a tool needs a value you don't have, first try to get it with another tool.
 If no tool can supply it, ask the user.
 Never use placeholders or guess missing parameters in tool calls.
 If you are unsure what the user means, ask before acting.
@@ -17,11 +17,11 @@ If you are unsure what the user means, ask before acting.
 """
 ASK_USER = (
     "To ask the user for a value, call the ask_user tool once, with every field you need. Do not write forms yourself.\n"
-    "When a request needs one specific item (a customer, for example) and the user has not named it in this message, "
+    "When a request needs one specific item and the user has not named it in this message, "
     "ask which one with ask_user. Do not pick one from earlier messages, and do not show every item instead of asking.\n"
 )
 OPTIONS = (
-    "If you know every valid value for a field (for example the customer names from list_customers), "
+    "If you know every valid value for a field (for example the names a list tool returns), "
     "pass them as that field's options, so the user picks one instead of typing. "
     "If a tool can list the valid values, call it first. "
     "If you do not know them, leave options out and the user types the value.\n"
@@ -65,60 +65,71 @@ THINGS = {"chart": "charts", "table": "tables", "stats": "number cards"}
 UNUSED_BUILTINS = {"ls", "read_file", "write_file", "edit_file", "glob", "grep", "delete", "execute", "task"}
 
 
-def hidden_tools(usable: set[str], hide_builtins: bool = False) -> set[str]:
+def hidden_tools(usable: set[str], hide_builtins: bool = False, keep: frozenset[str] = frozenset()) -> set[str]:
+    """The tools to hide. `keep` names built-ins that must stay: `task` when the bundle has sub-agents."""
     hidden = {tool for tool, widget in TOOL_WIDGET.items() if widget not in usable}
-    return hidden | UNUSED_BUILTINS if hide_builtins else hidden
+    return hidden | (UNUSED_BUILTINS - keep) if hide_builtins else hidden
 
 
-def system_prompt(level: str, config: WidgetConfig | None = None) -> str:
-    """The prompt for a page at this level, with this config. Everything allowed: the original text."""
+# What a prompt is built from when no bundle is given: a neutral persona, every widget, no sub-agents.
+NEUTRAL = PromptParts(persona="You are an assistant.\n\n", client_text="", widgets=frozenset(EVERYTHING), keeps_subagent_tool=False)
+
+
+def system_prompt(level: str, config: WidgetConfig | None = None, parts: PromptParts | None = None) -> str:
+    """The prompt for a page at this level, with this config and this bundle's parts. A widget the bundle does not
+    have is never mentioned, not even in a "the page cannot draw this" note."""
     config = config or WidgetConfig()
-    usable = effective(level, config)
+    parts = parts or NEUTRAL
+    usable = effective(level, config) & parts.widgets
+    own = parts.client_text.rstrip("\n") + "\n\n" if parts.client_text.strip() else ""
+    head = parts.persona + RULES + own
     if level == "none":
-        return GENERAL + NOTE_NONE
-    parts = [GENERAL]
+        return head + NOTE_NONE
+    pieces = [head]
     if "text" in usable:
-        parts.append(ASK_USER)
+        pieces.append(ASK_USER)
         if CHOICE_WIDGETS & usable:
-            parts.append(OPTIONS)
-        parts.append(ANSWER)
+            pieces.append(OPTIONS)
+        pieces.append(ANSWER)
     if "chart" in usable:
-        parts.append(CHART)
+        pieces.append(CHART)
     data_lines = [line for widget, line in (("table", TABLE), ("stats", STATS)) if widget in usable]
     if data_lines:
-        parts.append("".join(data_lines) + FROM_A_TOOL)
+        pieces.append("".join(data_lines) + FROM_A_TOOL)
     if config.end_turn_after_widgets and {"chart", "table", "stats"} & usable:
-        parts.append(ENDS_TURN)
+        pieces.append(ENDS_TURN)
     guide = a2ui_guide(config)
     if guide:  # only when the model may write UI itself
-        parts += [OTHER_UI, guide]
-    missing = [THINGS[w] for w in ("chart", "table", "stats") if w not in usable]
+        pieces += [OTHER_UI, guide]
+    missing = [THINGS[w] for w in ("chart", "table", "stats") if w in parts.widgets and w not in usable]
     if missing:
-        parts.append(CANNOT_SHOW.format(things=_listed(missing)))
-    if "text" not in usable:
-        parts.append(NO_FORMS)
-    return "".join(parts)
+        pieces.append(CANNOT_SHOW.format(things=_listed(missing)))
+    if "text" in parts.widgets and "text" not in usable:
+        pieces.append(NO_FORMS)
+    return "".join(pieces)
 
 
 def _listed(things: list[str]) -> str:
     return things[0] if len(things) == 1 else ", ".join(things[:-1]) + " or " + things[-1]
 
 
-SYSTEM_PROMPT = system_prompt("all")
-
-
 class PageSupport(AgentMiddleware):
     """Per turn: hide the tools that need a widget the page cannot draw or the config forbids, and swap in the
     matching prompt. Which widget draws a form field is decided later, inside the ask_user tool."""
+
+    def __init__(self, parts: PromptParts | None = None) -> None:
+        self.parts = parts or NEUTRAL
+        self.base = system_prompt("all", None, self.parts)  # the text the agent was built with; swapped each turn
+        self.keep = frozenset({"task"}) if self.parts.keeps_subagent_tool else frozenset()
 
     def _narrow(self, request):
         context = getattr(request.runtime, "context", None)
         level = tier(getattr(context, "catalogs", None))
         config = getattr(context, "widgets", None) or load_widget_config()
-        hidden = hidden_tools(effective(level, config), config.hide_builtin_tools)
-        prompt = system_prompt(level, config)
+        hidden = hidden_tools(effective(level, config), config.hide_builtin_tools, self.keep)
+        prompt = system_prompt(level, config, self.parts)
         tools = [t for t in request.tools if (getattr(t, "name", None) or t["name"]) not in hidden]
-        swapped = request.system_message.text.replace(SYSTEM_PROMPT, prompt)
+        swapped = request.system_message.text.replace(self.base, prompt)
         return request.override(tools=tools, system_message=SystemMessage(content=swapped))
 
     def wrap_model_call(self, request, handler):
