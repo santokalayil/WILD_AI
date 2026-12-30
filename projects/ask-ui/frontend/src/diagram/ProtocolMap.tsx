@@ -54,6 +54,20 @@ export function ProtocolMap({initial = 'all'}: Props) {
         <p>
           <strong>In our stack.</strong> {current.useNote}
         </p>
+        {current.rides && (
+          <div>
+            <p>
+              <strong>How it travels.</strong>
+            </p>
+            <ul className="rides">
+              {current.rides.map((r) => (
+                <li key={r.on}>
+                  <strong>{r.on}:</strong> {r.how}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
