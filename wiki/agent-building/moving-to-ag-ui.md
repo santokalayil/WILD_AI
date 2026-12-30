@@ -26,7 +26,7 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | 1 | `POST /ag-ui` on ask-agent: a text turn as run started, text messages in pieces, run finished or run error | Done |
 | 2 | A2UI screens as `ACTIVITY_SNAPSHOT` with version 1.0, and status lines as steps | Done |
 | 3a | Pass `renderer_capabilities` on the AG-UI route, as one `context` entry | Done |
-| 3b | `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Next |
+| 3b | `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Done |
 | 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Not started |
 | 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
 
@@ -46,9 +46,18 @@ AG-UI has no field for what the page can draw, so the page lists it in the run i
 - **A bad entry is a 422, a missing one is not an error.** Text that is not JSON, JSON that is not an object, or an object that is not capabilities gets a 422 with the reason. Other `context` entries are ignored, and no entry means the page sent nothing, which allows every catalog, the same as on `POST /turn`.
 - **It works end to end.** Run against the real model, a chart request with a `context` entry that listed only the basic catalog drew no chart. The agent answered with a text bar chart and logged `catalogs=basic`, so the chart tool was hidden from it.
 
+## Step 3b: what was built and found
+A question for the user is the form as an `ACTIVITY_SNAPSHOT`, then a `RUN_FINISHED` whose `outcome` is `interrupt`, with the pause's id, the reason `input_required` and the JSON Schema of the answer. The answer is the next run's `resume` entry, with status `resolved` and the answer as `payload`. The route turns it into the same click message the page sends on `POST /turn`, so the agent has one way in and checks the answer the same way. The ask-agent tests passed, 309 of them, including a full pause-then-resume round trip through the real graph. Run against the real model, a request with no customer named ended run 1 with an interrupt whose schema asked for `customer_name`, and run 2 with the answer `Sajan` finished with the customer's details.
+- **The port got an interrupt event.** `SanAgent` now yields an `InterruptEvent` (the pause id and the schema) after the form. LangGraph keeps the answer model as a class, so the schema is made from it at that point. `POST /turn` leaves the event out, because its stream has no event for it and the click is the answer there.
+- **The interrupt reason is `input_required`.** AG-UI leaves the reason free text; this is A2A's word for a task that waits for the user. It is our choice.
+- **A resume wins over the history.** A client sends the whole message history again, so the newest user message in it is the question that started the paused run, not the answer. When a resume is present it is used, and a bad resume is a 422 even if the history has a user message.
+- **Not supported yet, on purpose.** A `cancelled` resume, more than one resume entry, and a check that `interruptId` is the pending one: the agent resumes whatever is pending. Each of the first two gets a 422.
+- **`ANSWER_EVENT` moved into the port.** The adapter needs the name to build the click message, and the port is the shared ground, so `ask_form` now imports it from there.
+
 ## What is not checked
-- The page side: nothing reads `/ag-ui` yet, and nothing sends the capabilities entry yet.
-- Whether `@ag-ui/client` 1.0.9 can read activity snapshots without CopilotKit, and how the interrupt and resume round trip behaves with our LangGraph forms. Steps 3 and 4 will show.
+- The page side: nothing reads `/ag-ui` yet, nothing sends the capabilities entry yet, and nothing sends a resume yet.
+- Whether `@ag-ui/client` 1.0.9 can read activity snapshots and interrupts without CopilotKit. Step 4 will show.
+- A cancelled resume, a resume for a form that is no longer pending, and what happens when the model asks two questions in one run.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
 ## See Also
