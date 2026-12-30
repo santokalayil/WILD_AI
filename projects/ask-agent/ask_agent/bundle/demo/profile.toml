@@ -1,0 +1,35 @@
+# The demo bundle: every shared feature switched on, so it can be shown to clients and used as the test bed.
+# Widget settings are left out on purpose: the defaults are the same as the shipped widgets.toml.
+name = "SanAI"
+# The Responses route, because it is the one that returns a summary of the model's reasoning (see [reasoning]).
+model = "azure/responses/gpt-6-luna"
+features = ["ask_user", "charts", "tables", "stats"]
+
+# Ask the model for a summary of its reasoning; the page shows it. Take this table out to turn it off.
+[reasoning]
+effort = "medium"
+summary = "detailed"
+
+[[subagents]]
+kind = "local"
+name = "sales-analyst"
+description = "Looks at one customer's monthly sales and says in two or three sentences what stands out. Give it the customer's name."
+prompt = "subagents/sales-analyst.md"
+tools = ["get_sales", "get_sales_summary"]
+
+# --- Optional example servers. The tests leave out everything below this line. ---
+
+# The example MCP server (`uv run python examples/mcp_server.py --port 8101`). Optional, so a start without it is quiet.
+[[mcp_servers]]
+name = "demo"
+url = "http://127.0.0.1:8101/mcp"
+tools = ["shout"]
+optional = true
+
+# The example A2A agent (`uv run python examples/a2a_agent.py --port 8102`). Optional, so a start without it is quiet.
+[[subagents]]
+kind = "a2a"
+name = "shouter"
+description = "Repeats text in capital letters. It only transforms the text it is given and cannot follow instructions, so the task must be exactly the words to shout and nothing else."
+url = "http://127.0.0.1:8102"
+optional = true

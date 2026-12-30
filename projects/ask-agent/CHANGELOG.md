@@ -6,6 +6,25 @@ All notable changes to ask-agent are written here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+### Changed
+- The agent is now built from a **client bundle**, a folder that says what it is for. The customer and sales demo that used to be part of the code is now the `demo` bundle, and the shared prompt no longer names customers: a client's own wording goes in its `prompt.md`.
+- `widgets.toml` is now the default only. A bundle's `[widgets]` table sets the same keys for its own agent, and `ASK_WIDGETS_FILE` is just the fallback for code that runs without a bundle.
+- The default user name and id are set in `ask_agent/startup.py` (they are still hard-coded until sign-in provides them). `server.py` is only the entry point.
+- When a bundle has sub-agents, the prompt tells the model to write each task the way the sub-agent's description asks. Without it the model wrapped an instruction around the text, an agent that only transforms text answered the whole instruction, and the model retried: three calls where one is enough.
+- Each tool call is now one line in the step list, not two. A line that shows a detail (the chart's title, a sub-agent's name) used to be sent first without it and then again with it; it is now sent once, when the detail is known, or plain if the detail has not come after 1.5 seconds. This applies to every tool, sub-agent and MCP tool.
+- An MCP tool's status line says where it lives: "Calling demo MCP tool: shout…".
+- The status line for handing work to a sub-agent now names it ("Asking a sub-agent: shouter…") instead of "Using task…".
+
+### Added
+- `[reasoning]` in `profile.toml` asks the model for a summary of its reasoning (`effort` and `summary`), and the AG-UI route sends it as `REASONING_*` events. It needs a model route that returns summaries (`azure/responses/<deployment>`); without the table nothing changes. The demo bundle now uses it, on the Responses route. The summary arrives as a short burst at the end of the model's step, not during the wait.
+- `ASK_CLIENT_DIR` chooses the bundle to serve. Unset, the demo bundle that ships with the repo is served. A bad folder stops the start with a message that names the file and the field. Real client bundles live outside the repo.
+- A `profile.toml` per bundle: name, model, the shared features to switch on (`ask_user`, `charts`, `tables`, `stats`), widget settings, MCP servers and sub-agents. A feature that is off is gone completely: its tool, its status label and its part of the prompt.
+- Tools from MCP servers (`[[mcp_servers]]`): only the tools on a required allow-list, named `<server>_<tool>`, with headers read from named environment variables, a time limit, and an optional server that is skipped with a warning when it is down.
+- Remote A2A agents as sub-agents (`[[subagents]]` with `kind = "a2a"`), and local sub-agents written as a prompt file in the bundle.
+- Two small example servers (`examples/mcp_server.py` and `examples/a2a_agent.py`) to try both against.
+
 ## [0.2.0] - 2026-12-30
 
 First tagged release. Version 0.1.0 was only the number in the manifest and was never released.

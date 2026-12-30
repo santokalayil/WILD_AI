@@ -1,7 +1,8 @@
 """Turn what the graph streams into the port's events, while the turn is still running.
 
 The graph (LangGraph "v2" stream parts) tells us three things we care about:
-- `messages`: the model's words as it writes them, and the names of the tools it starts to call;
+- `messages`: the model's words as it writes them, the names of the tools it starts to call, and, when the bundle
+  asked for it, a summary of its reasoning (`additional_kwargs["reasoning_content"]`, see `ask_agent.llm`);
 - `tasks`: a step started. When the model starts a step the user is waiting on it, so the page is told "Thinking…",
   or the line for the step after a tool (and a tool line from the step before does not stay on screen, stale).
   When the widgets end the turn there is no model step, so nothing is left hanging after them;
@@ -12,6 +13,8 @@ A model that writes A2UI as text (the A2UI guide is off by default) puts it betw
 That part is held back from the words: it is checked first, and sent after the turn only if it is fine.
 """
 
+import time
+from collections.abc import Callable
 from typing import Any
 
 from a2ui.core import A2uiError
@@ -19,7 +22,7 @@ from a2ui.parser import A2uiPart
 from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent import atoui
-from ask_agent.port import A2uiEvent, Event, StatusEvent, TextDelta
+from ask_agent.port import A2uiEvent, Event, ReasoningDelta, StatusEvent, TextDelta
 from ask_agent.progress import ToolLabel, detail_from_args
 from ask_agent.reply import as_dict
 
@@ -29,6 +32,10 @@ THINKING = "Thinking…"
 # wait (the model reading the tool's result). It is not "Writing the answer…" because the step may instead call
 # another tool (a chart after the data), and a line that is sometimes wrong is worse than a vaguer true one.
 AFTER_TOOLS = "Putting the answer together…"
+# How long a tool call's line waits for its detail (see `TurnStream._call_line`) before it is shown plain. The detail is
+# usually written within a fraction of a second of the tool's name, so this only matters for a call whose detail comes
+# late, such as a long argument written before it: the user should not stare at "Thinking…" while that is written.
+DETAIL_PATIENCE = 1.5  # seconds
 
 
 def status_for(tool_name: str, labels: dict[str, ToolLabel] | None = None, detail: str | None = None) -> str:
@@ -46,14 +53,26 @@ class TurnStream:
     `labels` are the tools' own status labels; `progress=False` drops what tools report about themselves.
     """
 
-    def __init__(self, show_text: bool = True, labels: dict[str, ToolLabel] | None = None, progress: bool = True) -> None:
+    def __init__(
+        self,
+        show_text: bool = True,
+        labels: dict[str, ToolLabel] | None = None,
+        progress: bool = True,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        patience: float = DETAIL_PATIENCE,
+    ) -> None:
         self.show_text = show_text
         self.labels = labels or {}
         self.progress = progress
+        self._clock = clock  # only to tell how long a call has waited for its detail; tests move it by hand
+        self._patience = patience
+        self._since: dict[tuple[str, int], float] = {}  # (message id, tool call index) -> when its name arrived
         self._names: dict[tuple[str, int], str] = {}  # (message id, tool call index) -> tool name
         self._args: dict[tuple[str, int], Any] = {}  # ... -> the arguments written so far (text, or a dict)
-        self._detail: dict[tuple[str, int], str | None] = {}  # ... -> the detail already shown
+        self._announced: set[tuple[str, int]] = set()  # calls whose line has been sent: each call gets one line
         self.said: dict[str, str] = {}  # message id -> the words shown for it
+        self._reasoned: set[str] = set()  # message ids whose reasoning has been sent, so a whole copy is not sent twice
         self._streams: dict[str, Any] = {}  # message id -> the A2UI reader for that message
         self._held: dict[str, list[dict]] = {}  # message id -> A2UI wire messages held back
         self._errors: dict[str, str] = {}  # message id -> why its A2UI text was not valid
@@ -77,13 +96,14 @@ class TurnStream:
             started = "input" in task  # a finished task carries its result instead
             if started and task.get("name") == "tools":
                 self._tools_ran = True
+                return self._announce_waiting()  # the model's step is over: no detail is coming for these calls
             if started and task.get("name") == "model":
                 return [StatusEvent(AFTER_TOOLS if self._tools_ran else THINKING)]
             return []
         return []
 
     def finish(self) -> list[Event]:
-        events = self._close(self._open)
+        events = self._announce_waiting() + self._close(self._open)
         for call_id in self._order:  # a call that never finished (a paused run) no longer holds the others back
             if self._done.get(call_id):
                 events.append(self._done[call_id])
@@ -109,26 +129,41 @@ class TurnStream:
             return []
         events: list[Event] = self._close(self._open) if mid != self._open else []
         self._open = self._last = mid
+        events += self._reasoning(mid, message, whole)
         calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
         for call in calls:
             events += self._call_line(mid, call)
+        events += self._announce_overdue()  # a chunk of any call is the moment to notice that another has waited too long
         if message.text:
             events += self._feed(mid, message.text)
         return events
 
+    def _reasoning(self, mid: str, message: AIMessage, whole: bool) -> list[Event]:
+        """The reasoning summary in this message or chunk, as its own event. It is never held back, never counted as
+        words, and never read as A2UI. A provider that sends something other than text here is ignored, not trusted."""
+        text = message.additional_kwargs.get("reasoning_content")
+        if not isinstance(text, str) or not text or (whole and mid in self._reasoned):
+            return []
+        self._reasoned.add(mid)
+        return [ReasoningDelta(mid, text)]
+
     def _call_line(self, mid: str, call: dict) -> list[Event]:
-        """The status line for one tool call: when it is first seen, and again when its detail is complete.
+        """The status line for one tool call. Each call gets one line, whatever kind of tool it is.
+
+        A tool whose label shows a detail (the chart's title, the sub-agent's name) is announced when that detail
+        is complete, not when its name first arrives: announcing the name and then the name with its detail would
+        be two lines for one call, and the page keeps each line as a step. If the detail never comes, the call is
+        announced plain when the model's step ends (`_announce_waiting`), or sooner if it has waited longer than
+        `DETAIL_PATIENCE` (`_announce_overdue`). A tool without a detail is announced as soon as its name is known.
 
         The arguments arrive in pieces, so they are collected per (message, call index): parallel calls in one
-        message must not mix. The detail is announced once, when it first becomes complete, because a line that
-        changed on every piece would flicker. With the Azure model through LiteLLM the name and all the
-        arguments come in the same burst at the end of the model's step, so in practice this adds the detail
-        to the line but does not fill the wait; a provider that streams arguments would show it earlier."""
+        message must not mix. With a provider that streams arguments, the line for a tool with a detail shows when
+        the detail is written, not when the name arrives; the model's own "Thinking…" covers the wait until then."""
         key = (mid, call.get("index") or 0)
-        first = bool(call.get("name")) and key not in self._names
-        if first:
+        if call.get("name") and key not in self._names:
             self._names[key] = call["name"]
             self._args[key] = ""
+            self._since[key] = self._clock()
             if call.get("id"):
                 self._order.append(call["id"])
         if key not in self._names:
@@ -138,12 +173,38 @@ class TurnStream:
             self._args[key] = args
         elif isinstance(args, str) and isinstance(self._args[key], str):
             self._args[key] += args
+        if key in self._announced:
+            return []
         label = self.labels.get(self._names[key])
-        detail = detail_from_args(self._args[key], label.detail) if label and label.detail else None
-        if not first and (detail is None or detail == self._detail.get(key)):
-            return []  # nothing new to say about this call
-        self._detail[key] = detail
+        if label and label.detail:
+            detail = detail_from_args(self._args[key], label.detail)
+            if detail is None:
+                return []  # wait: the detail is not complete yet
+            return self._announce(key, detail)
+        return self._announce(key, None)
+
+    def _announce(self, key: tuple[str, int], detail: str | None) -> list[Event]:
+        self._announced.add(key)
         return [StatusEvent(status_for(self._names[key], self.labels, detail))]
+
+    def _announce_overdue(self) -> list[Event]:
+        """Announce, plain, the calls that have waited for their detail longer than the patience allows. There is no
+        timer: this is checked when the next chunk arrives, and while a model writes long arguments chunks arrive
+        all the time. With a burst of everything at once there is no wait to fill."""
+        now = self._clock()
+        events: list[Event] = []
+        for key in self._names:
+            if key not in self._announced and now - self._since[key] >= self._patience:
+                events += self._announce(key, None)
+        return events
+
+    def _announce_waiting(self) -> list[Event]:
+        """Announce, plain, every call still waiting for a detail. The model's step is over, so none is coming."""
+        events: list[Event] = []
+        for key in self._names:
+            if key not in self._announced:
+                events += self._announce(key, None)
+        return events
 
     def _reader(self, mid: str) -> Any:
         if mid not in self._streams:

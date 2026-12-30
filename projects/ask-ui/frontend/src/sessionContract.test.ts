@@ -6,6 +6,7 @@ const handlers: SessionHandlers = {
   onText: () => {},
   onTextDelta: () => {},
   onStatus: () => {},
+  onReasoningDelta: () => {},
   onA2ui: () => {},
   onError: () => {},
   onBusy: () => {},

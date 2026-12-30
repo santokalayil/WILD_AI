@@ -131,3 +131,6 @@ def get_sales_summary(customer_name: str) -> str:
             {"label": "Average per month", "value": round(total / len(rows), 1)},
         ]
     )
+
+
+TOOLS = [agent_name, user_name, get_customer_details, get_sales, get_sales_summary, list_customers]

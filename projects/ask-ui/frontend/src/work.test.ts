@@ -1,0 +1,75 @@
+import {describe, expect, it} from 'vitest';
+import {finishWork, hasContent, newWork, settle, updateLastWork, workReasoning, workStatus, workSummary} from './work';
+import type {Item} from './transcript';
+
+describe("a turn's work block", () => {
+  it('starts running, at "Thinking…", with nothing finished', () => {
+    const work = newWork();
+    expect(work.running).toBe(true);
+    expect(work.steps).toEqual({done: [], current: 'Thinking…'});
+    expect(work.reasoning).toEqual({id: null, text: ''});
+  });
+
+  it('keeps every finished step, not only the last few, because the block stays in the chat', () => {
+    let work = newWork();
+    for (let n = 1; n <= 7; n++) work = workStatus(work, `Tool ${n}: x…`);
+    expect(work.steps.done).toHaveLength(6);
+    expect(work.steps.current).toBe('Tool 7: x…');
+  });
+
+  it('never keeps a model-step line ("Thinking…", "Putting the answer together…")', () => {
+    let work = workStatus(newWork(), 'Reading the sales figures: Sajan…');
+    work = workStatus(work, 'Putting the answer together…');
+    work = finishWork(work);
+    expect(work.steps.done).toEqual(['Reading the sales figures: Sajan…']);
+    expect(work.steps.current).toBeNull();
+  });
+
+  it('settles when the answer arrives: the current tool step is done, the pulsing stops, the run goes on', () => {
+    const work = settle(workStatus(newWork(), 'Drawing a chart: Sales…'));
+    expect(work.steps).toEqual({done: ['Drawing a chart: Sales…'], current: null});
+    expect(work.running).toBe(true);
+  });
+
+  it('finishes: not running, and the last tool step is kept', () => {
+    const work = finishWork(workStatus(newWork(), 'Drawing a chart: Sales…'));
+    expect(work.running).toBe(false);
+    expect(work.steps.done).toEqual(['Drawing a chart: Sales…']);
+  });
+
+  it('keeps the newest reasoning block', () => {
+    let work = workReasoning(newWork(), 'r1', 'before the tool');
+    work = workReasoning(work, 'r2', 'after the tool');
+    expect(work.reasoning).toEqual({id: 'r2', text: 'after the tool'});
+  });
+
+  it('has content only when a step was kept or reasoning arrived', () => {
+    expect(hasContent(finishWork(newWork()))).toBe(false);
+    expect(hasContent(finishWork(workStatus(newWork(), 'Reading the sales figures: Sajan…')))).toBe(true);
+    expect(hasContent(finishWork(workReasoning(newWork(), 'r1', 'notes')))).toBe(true);
+  });
+
+  it('says what it holds in one line', () => {
+    const one = finishWork(workStatus(newWork(), 'A: x…'));
+    expect(workSummary(one)).toBe('Worked on this · 1 step');
+    const two = finishWork(workReasoning(workStatus(workStatus(newWork(), 'A: x…'), 'B: y…'), 'r1', 'notes'));
+    expect(workSummary(two)).toBe('Worked on this · 2 steps · reasoning summary');
+    expect(workSummary(finishWork(workReasoning(newWork(), 'r1', 'notes')))).toBe('Worked on this · reasoning summary');
+  });
+});
+
+describe('updateLastWork', () => {
+  const block = (running: boolean): Item => ({kind: 'work', work: {...newWork(), running}});
+
+  it('changes only the newest work block, so an earlier turn keeps what it had', () => {
+    const items: Item[] = [block(false), {kind: 'user', text: 'again'}, block(true)];
+    const next = updateLastWork(items, (work) => workStatus(work, 'Drawing a chart: Sales…'));
+    expect((next[0] as any).work).toEqual((items[0] as any).work);
+    expect((next[2] as any).work.steps.current).toBe('Drawing a chart: Sales…');
+  });
+
+  it('returns the same list when there is no work block', () => {
+    const items: Item[] = [{kind: 'user', text: 'hi'}];
+    expect(updateLastWork(items, (work) => work)).toBe(items);
+  });
+});

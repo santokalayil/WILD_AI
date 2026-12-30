@@ -1,9 +1,10 @@
 """The agent only offers and describes what the page said it can draw."""
 
 from langchain_core.messages import AIMessage
-from support import WIDGETS, ask, call, paused_form, spy
+from support import SYSTEM_PROMPT, WIDGETS, ask, call, paused_form, spy, system_prompt
 
-from ask_agent.page_support import SYSTEM_PROMPT, system_prompt, tier
+from ask_agent.page_support import system_prompt as shared_prompt
+from ask_agent.page_support import tier
 from ask_agent.san_agent import build_agent
 from ask_agent.widgets import WidgetConfig
 
@@ -74,7 +75,7 @@ def test_the_prompt_says_to_ask_when_the_item_is_not_named():
         text = system_prompt(level)
         assert "has not named" in text  # ask which one; do not pick from earlier turns or show everything
         assert "earlier messages" in text and "instead of asking" in text
-    assert "has not named" not in system_prompt("none")  # no form tool there, so the rule is not given
+    assert "has not named" not in shared_prompt("none")  # no form tool there, so the shared rule is not given
 
 
 def test_the_prompt_says_to_look_up_the_valid_values_before_asking():
@@ -128,7 +129,8 @@ def test_the_config_can_hide_the_file_and_subagent_tools_to_shrink_the_prompt_st
     for catalogs in (None, ["basic", "ask"], ["basic"], []):
         model = spy(AIMessage(content="hi"))
         ask(build_agent(model), catalogs, widgets=hide)
-        assert not UNUSED_BUILTINS & set(model.offered[0])
+        assert not (UNUSED_BUILTINS - {"task"}) & set(model.offered[0])
+        assert "task" in model.offered[0]  # the demo bundle has a sub-agent, so the tool that calls it stays
         assert {"get_sales", "list_customers", "get_customer_details"} <= set(model.offered[0])
 
 
@@ -137,7 +139,7 @@ def test_every_tool_the_agent_really_has_is_still_offered_when_the_builtins_are_
     ask(build_agent(model), None, widgets=WidgetConfig(hide_builtin_tools=True))
     assert {
         "agent_name", "user_name", "get_customer_details", "get_sales",
-        "get_sales_summary", "list_customers", "ask_user",
+        "get_sales_summary", "list_customers", "ask_user", "task",  # task: the demo has a sub-agent
     } | WIDGETS == set(model.offered[0])
 
 

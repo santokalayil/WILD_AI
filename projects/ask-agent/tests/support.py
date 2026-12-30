@@ -1,6 +1,7 @@
 """Shared helpers: a scripted model that remembers what it was offered, and a way to run a turn."""
 
 import asyncio
+import functools
 import json
 import re
 
@@ -8,7 +9,9 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.outputs import ChatGenerationChunk
 
+from ask_agent.bundle.loader import Bundle, load_bundle
 from ask_agent.context import SanContext
+from ask_agent.page_support import system_prompt as shared_system_prompt
 from ask_agent.port import A2uiEvent, TextDelta, TextEvent
 
 WIDGETS = {"show_chart", "show_table", "show_stats"}
@@ -100,3 +103,22 @@ class PrefixSpy(Spy):
 
         self.schemas.append(json.dumps([convert_to_openai_tool(t) for t in tools], sort_keys=False))
         return super().bind_tools(tools, **kwargs)
+
+
+@functools.cache
+def demo_bundle() -> Bundle:
+    """The shipped demo bundle, loaded once. It is what `build_agent(model)` uses when no bundle is given."""
+    return load_bundle()
+
+
+def demo_tool(name: str):
+    """One of the demo bundle's tools by name (the customer and sales tools live in the bundle now)."""
+    return next(tool for tool in demo_bundle().tools if tool.name == name)
+
+
+def system_prompt(level: str, config=None) -> str:
+    """The system prompt for the demo bundle, as the agent builds it. Most prompt tests are about the demo."""
+    return shared_system_prompt(level, config, demo_bundle().prompt_parts)
+
+
+SYSTEM_PROMPT = system_prompt("all")

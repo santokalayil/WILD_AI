@@ -6,6 +6,12 @@ All notable changes to ask-ui are written here, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+### Added
+- What the agent did in a turn (its steps and the reasoning summary) now sits inside the chat, in a block just above that turn's answer or widget: open and live while it works, folded to one line after, and kept for the rest of the visit. `?progress=bottom` brings back the single box above the message box, and `?progress=off` shows nothing. A block keeps every tool step of its turn; the bottom box still keeps the last four.
+- The page shows the model's reasoning summary when the agent sends one (AG-UI `REASONING_*` events): a "Reasoning summary" box that is open while the agent works and closed after, until the next question. `?reasoning=off` hides it for one visit. The summary arrives as a short burst just before the answer, not during the wait.
+
 ## [0.2.0] - 2026-12-30
 
 First tagged release. Version 0.1.0 was only the number in the manifest and was never released.

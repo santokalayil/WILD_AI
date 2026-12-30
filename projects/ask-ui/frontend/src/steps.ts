@@ -37,13 +37,19 @@ function refines(current: string, next: string): boolean {
   return next.startsWith(`${current.replace(/…$/, '')}:`);
 }
 
-/** A line from the agent arrived: it ends the current step and starts the next one. */
+/** A line from the agent arrived: it ends the current step and starts the next one. At most MAX_DONE are kept. */
 export function startStep(steps: Steps, line: string): Steps {
+  return startStepKeeping(steps, line, MAX_DONE);
+}
+
+/** The same, keeping `limit` finished steps. The work block in the chat keeps all of them (Infinity). It is a
+ *  separate function, not a third parameter of `startStep`, because `reduce` passes the index as the third one. */
+export function startStepKeeping(steps: Steps, line: string, limit: number): Steps {
   const next = line.trim();
   if (!next || next === steps.current) return steps; // the page and the agent both say "Thinking…" at the start
   if (steps.current === null || refines(steps.current, next)) return {done: steps.done, current: next};
   if (PASSING.has(steps.current)) return {done: steps.done, current: next}; // a model-step line is dropped, not kept
-  return {done: [...steps.done, steps.current].slice(-MAX_DONE), current: next};
+  return {done: [...steps.done, steps.current].slice(-limit), current: next};
 }
 
 /** A finished step reads as a fact, so it loses the ellipsis that means "still going". */

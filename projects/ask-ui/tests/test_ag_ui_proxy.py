@@ -88,3 +88,20 @@ def test_the_proxy_comes_from_agent_url_and_defaults_to_where_ask_agent_normally
     assert isinstance(proxy, AgUiProxy) and proxy.base_url == "http://agent.example:9000"
     assert ag_ui_proxy_from_env({}).base_url == "http://localhost:9000"
     assert ag_ui_proxy_from_env({"AGENT_URL": "  "}).base_url == "http://localhost:9000"
+
+
+REASONING = (
+    b'data: {"type":"REASONING_START","messageId":"r1"}\n\n'
+    b'data: {"type":"REASONING_MESSAGE_START","messageId":"r1","role":"reasoning"}\n\n'
+    b'data: {"type":"REASONING_MESSAGE_CONTENT","messageId":"r1","delta":"Compare the months."}\n\n'
+    b'data: {"type":"REASONING_MESSAGE_END","messageId":"r1"}\n\n'
+    b'data: {"type":"REASONING_END","messageId":"r1"}\n\n'
+)
+
+
+def test_reasoning_events_pass_through_untouched_like_any_other_event():
+    def handler(request):
+        return httpx2.Response(200, content=EVENTS + REASONING, headers={"content-type": "text/event-stream"})
+
+    response = client_for(handler).post("/api/ag-ui", content=b"{}", headers={"content-type": "application/json"})
+    assert response.content == EVENTS + REASONING
