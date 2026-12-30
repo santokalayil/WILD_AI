@@ -78,6 +78,24 @@ A turn has gaps where the model is writing and nothing else changes on the page.
 - **Measured** (real model, headless Chrome, three diagrams in one request, details in the raw note): Thinking… at 34 ms, Reading the sales figures… at 2716 ms, Thinking… at 2959 ms, Drawing a chart… at 6489 ms, no status at 6774 ms with 3 widgets on the page. The old agent showed the stale line for about 3.7 s instead.
 - **Catch.** The agent server must be restarted together with the page, since only the new agent sends the second "Thinking…".
 
+> **Status: Outdated** (2026-12-30)
+> The page no longer shows one status line, and the second step no longer says "Thinking…". The page keeps finished steps in a list and the step after a tool has its own line; see "The step list near the message box" below. The agent-side `tasks` idea above still stands.
+
+## The step list near the message box
+**Why.** With one line replaced by the next, "Thinking…" was on screen for most of the wait and the real steps flashed by. One real turn timed event by event: Thinking… for about 2.0 s, the tool line for about 0.5 s, "Found 6 months of sales for Sajan" for 4 ms, then Thinking… again for about 3.1 s, 5962 ms in all. The lookup tool is fast and the two model steps are the wait, so the lines were true. The first two tool lines also arrive in the same millisecond, because the Azure model through LiteLLM sends a tool's name and its arguments in one burst.
+
+**What was built.**
+- **Page.** Finished steps stay on screen with a tick and only the current one pulses. At most 4 finished steps are kept. "label…" followed by "label: detail…" counts as one step (the colon is required, so two tools whose names start alike stay apart), and the same line said twice is ignored, since the page and the agent both say "Thinking…" at the start. The list clears when answer text or a widget arrives, or the turn ends. The rules are in `steps.ts`, with no React in them.
+- **Agent.** The model step that follows a tools step says "Putting the answer together…" instead of "Thinking…" again. It does not say "Writing the answer…", because that step can call another tool, and in the real run below a chart call followed it.
+
+**Measured** (real model, headless Chrome, a bar chart request, the list sampled about every 40 ms; details in the raw note): Thinking… at 69 ms; Reading the sales figures… at 3019 ms; Reading the sales figures: Sajan… at 3103 ms, replacing the line before it; the three steps and Putting the answer together… at 3356 ms; Drawing a chart… at 5230 ms; no list at 6099 ms with 1 widget on the page.
+
+**Catches.**
+- The agent must be restarted with the page. The first browser run, against the old agent, showed "Thinking" twice in the list.
+- Run the agent's tests from its project folder. One test reads `../ask-ui/frontend/src/catalog.ts` and fails with a file-not-found error from the repo root.
+
+**Not checked.** A long turn with more than four finished steps in a browser (the cap is tested alone), a screen reader on the live region, and the reduced-motion setting on the new list.
+
 ## Progress lines that are not hard-coded
 
 **What.** The status line above the message box now comes from three places, none of them a per-tool table in the stream code:

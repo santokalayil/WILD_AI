@@ -285,3 +285,7 @@
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
 - Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-30] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
