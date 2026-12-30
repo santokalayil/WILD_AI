@@ -10,7 +10,7 @@ from ask_agent.port import A2uiEvent, StatusEvent, TextDelta
 from ask_agent.san_agent import SanAgent, build_agent
 from ask_agent.progress import labels_of
 from ask_agent.san_agent import TOOLS
-from ask_agent.stream import THINKING, status_for
+from ask_agent.stream import AFTER_TOOLS, THINKING, TurnStream, status_for
 
 LABELS = labels_of(TOOLS)
 CUSTOMER_LINE = status_for("get_customer_details", LABELS, "Sajan")  # the line announcing the lookup for Sajan
@@ -79,11 +79,39 @@ def test_a_tool_is_announced_once_even_though_its_arguments_arrive_in_pieces():
     assert statuses(events).count(CUSTOMER_LINE) == 1
 
 
-def test_the_turn_says_it_is_thinking_each_time_the_model_starts_a_step():
+def test_the_turn_says_what_the_model_is_doing_each_time_it_starts_a_step():
     events = events_of(call("get_customer_details", customer_name="Sajan"), AIMessage(content="Found him."))
-    # thinking, then the tool it chose, then thinking again while it writes the answer (not a stale tool line)
-    assert statuses(events) == [THINKING, CUSTOMER_LINE, THINKING]
+    # thinking, then the tool it chose, then the step after the tool (not a stale tool line, and not the same
+    # "Thinking…" again: the page keeps finished steps in a list, and two of them would read as a repeat)
+    assert statuses(events) == [THINKING, CUSTOMER_LINE, AFTER_TOOLS]
     assert events[0] == StatusEvent(THINKING)  # the very first thing the page hears
+
+
+def model_step():
+    return {"type": "tasks", "ns": (), "data": {"name": "model", "input": {}}}
+
+
+def tools_step():
+    return {"type": "tasks", "ns": (), "data": {"name": "tools", "input": []}}
+
+
+def test_a_model_step_after_a_tools_step_has_its_own_line():
+    reader = TurnStream()
+    assert reader.feed(model_step()) == [StatusEvent(THINKING)]
+    assert reader.feed(tools_step()) == []  # the tools step has its own lines, from the tool calls
+    assert reader.feed(model_step()) == [StatusEvent(AFTER_TOOLS)]
+    assert reader.feed(model_step()) == [StatusEvent(AFTER_TOOLS)]  # and it stays that way for the rest of the turn
+
+
+def test_a_new_turn_starts_at_thinking_again():
+    reader = TurnStream()
+    reader.feed(tools_step())
+    assert TurnStream().feed(model_step()) == [StatusEvent(THINKING)]  # a retry or a resume has a reader of its own
+
+
+def test_a_finished_step_says_nothing():
+    finished = {"type": "tasks", "ns": (), "data": {"name": "model", "result": {}}}  # a finished task has a result, not an input
+    assert TurnStream().feed(finished) == []
 
 
 def test_no_thinking_line_is_left_hanging_after_the_widgets_end_the_turn():

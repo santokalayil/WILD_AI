@@ -7,6 +7,12 @@ describe('readConfig', () => {
     expect(readConfig('').staggerWidgets).toBe(true);
   });
 
+  it('has no transport setting: the page always talks AG-UI, and an old ?transport= link changes nothing', () => {
+    expect(DEFAULTS).toEqual({staggerWidgets: true});
+    expect(readConfig('?transport=sse')).toEqual({staggerWidgets: true});
+    expect(readConfig('?transport=ag-ui&stagger=off')).toEqual({staggerWidgets: false});
+  });
+
   it.each(['?stagger=off', '?stagger=0', '?stagger=false', '?x=1&stagger=OFF'])('turns the fade off with %s', (search) => {
     expect(readConfig(search).staggerWidgets).toBe(false);
   });

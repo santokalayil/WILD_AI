@@ -1,6 +1,6 @@
 # ask-ui
 
-A chat page where the agent can answer with forms (A2UI) as well as text. The Python side (`ask_ui/`) is a FastAPI server that streams the agent's text and A2UI messages over server-sent events. The React side (`frontend/`) draws the A2UI surfaces with the official `@a2ui/react` renderer and posts clicks back to the server. Right now the server runs a scripted demo agent, with no LLM, so the whole loop can be tried and tested offline. A real agent plugs in by inheriting `TurnRunner` in `ask_ui/port.py`.
+A chat page where the agent can answer with forms (A2UI) as well as text. The React side (`frontend/`) speaks AG-UI and draws the A2UI surfaces with the official `@a2ui/react` renderer. The Python side (`ask_ui/`) is a small FastAPI server that serves the built page and relays the page's AG-UI requests to an agent server (the `ask-agent` project) without changing them. The agent server needs to be running; to try the page without a model, start it with `ASK_AGENT_DEMO=1` (a scripted demo agent).
 
 Status: first working slice. There is no login yet, so do not expose it publicly.
 
@@ -24,15 +24,15 @@ uv run uvicorn ask_ui.server:app --reload      # API on :8000
 cd frontend && npm run dev                      # page on :5173, forwards /api to :8000
 ```
 
-## Using a separate agent server
+## The agent server
 
-Without settings, ask-ui answers with its built-in demo agent. To send turns to the `ask-agent` project instead, start it (`uv run uvicorn ask_agent.server:app --port 9000` there) and set `AGENT_URL`:
+The relay sends every run to the agent server at `AGENT_URL`, by default `http://localhost:9000`, where `ask-agent` runs when started as in its README. To use another address:
 
 ```
-AGENT_URL=http://localhost:9000 uv run uvicorn ask_ui.server:app
+AGENT_URL=http://localhost:9001 uv run uvicorn ask_ui.server:app
 ```
 
-If the agent server is down or fails, the page shows an error message in the chat.
+To try the page without a model, start the agent server in demo mode (`ASK_AGENT_DEMO=1 uv run --no-env-file uvicorn ask_agent.server:app --port 9000` in `ask-agent`) and then ask-ui as above. If the agent server is down or fails, the page shows an error message in the chat.
 
 ## Tests
 
@@ -43,13 +43,13 @@ cd frontend && npm test          # transport code (no browser)
 
 ## How a turn works
 
-1. The page posts `{session_id, text, renderer_capabilities}` to `POST /api/agent`. A click posts `{session_id, renderer_message, renderer_capabilities}` with the A2UI action. `renderer_capabilities` is what the page can draw, built by the page library's `getRendererCapabilities` (catalog ids only, no inline catalogs) and sent with every message, because the spec scopes it to one message. The server checks its shape (422 if wrong) and passes it on to the agent.
-2. The server streams events: `status` (what the agent is doing, shown as a line above the box), `text_delta` (`{id, text}`: pieces of one message, appended to the bubble with that id), `text` (a whole message), `a2ui` (a wire message for the renderer), `error`, then `done`. The relay passes them on as the agent sends them. A server that does not know `status` or `text_delta` (an older ask-ui against a newer agent) drops them, so restart both together.
+1. The page runs the agent with `@ag-ui/client`: a run input with the thread id (the session id), the message history, and one `context` entry saying what the page can draw (`A2UI renderer capabilities`, built by the page library's `getRendererCapabilities`: catalog ids only, no inline catalogs). It is sent with every run, because the spec scopes it to one message.
+2. `POST /api/ag-ui` on the relay passes the body to the agent server's `POST /ag-ui` and the answer back, whatever its status (the agent's own 422 for a run input it cannot use reaches the page). It answers 502 with a fixed sentence when the agent cannot be reached. Only the body and the `accept` header are forwarded, so cookies and credentials the browser sent never reach the agent.
+3. The answer is a stream of AG-UI events: text messages written in pieces, steps (the status line above the box), A2UI screens as `ACTIVITY_SNAPSHOT` events, and a question for the user as a run that finishes with an interrupt. The page applies each snapshot's new operations once (a snapshot repeats the whole surface), matches a click to the open question by the surface id the agent puts in the interrupt, and sends one resume only when every open question has an answer or a skip. A click with nothing open goes to the agent as the next user message.
 
 Page settings live in `frontend/src/config.ts`. `staggerWidgets` (on by default) fades widgets in and, when several arrive together (say three charts in one turn), shows them one after another about a quarter of a second apart. It is only for the eye: they are all there already. To turn it off without a rebuild for one visit, open the page with `?stagger=off` (`?stagger=on` turns it on); to change the default, edit `config.ts`. It is also off when the system asks for reduced motion.
-3. A click comes back as an `action` message, which the server hands to the agent as the next user message.
 
-The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Only `frontend/src/a2ui.ts` and `App.tsx` know about the renderer, so a different view layer can replace them later.
+The transport code has no React or A2UI imports: `frontend/src/session.ts` holds the two interfaces the view layer and the transport agree on (`SessionHandlers` and `Session`), and `frontend/src/agui.ts` (class `AguiSession`) is the transport. Only `frontend/src/a2ui.ts` and `App.tsx` know about the renderer, so a different view layer can replace them later.
 
 ## Charts, tables and stat cards
 

@@ -1,83 +1,83 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="761" height="666" viewBox="0 0 761 666">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="761" height="714" viewBox="0 0 761 714">
   <g transform="translate(0, 2)"/>
   <g transform="translate(357, 2)">
-    <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 58C216 61.31 213.31 64 210 64L6 64C2.69 64 0 61.31 0 58Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
+    <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 82C216 85.31 213.31 88 210 88L6 88C2.69 88 0 85.31 0 82Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
     <g transform="translate(8, 8)">
-      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="5.34" y="17.82">Browser: React page with </tspan><tspan x="47.85" y="41.82">A2UI renderer</tspan></text>
+      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="4.05" y="17.82">Browser: React page, AG-</tspan><tspan x="33.77" y="41.82">UI client and A2UI </tspan><tspan x="68.09" y="65.82">renderer</tspan></text>
     </g>
   </g>
-  <g transform="translate(357, 227)">
-    <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 58C216 61.31 213.31 64 210 64L6 64C2.69 64 0 61.31 0 58Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
+  <g transform="translate(357, 251)">
+    <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 82C216 85.31 213.31 88 210 88L6 88C2.69 88 0 85.31 0 82Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
     <g transform="translate(8, 8)">
-      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="16.97" y="17.82">ask-ui :8000 - FastAPI </tspan><tspan x="46.57" y="41.82">relay over SSE</tspan></text>
+      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="16.97" y="17.82">ask-ui :8000 - FastAPI </tspan><tspan x="27.07" y="41.82">relay, passes AG-UI </tspan><tspan x="70.86" y="65.82">through</tspan></text>
     </g>
   </g>
-  <g transform="translate(357, 452)">
+  <g transform="translate(357, 500)">
     <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 82C216 85.31 213.31 88 210 88L6 88C2.69 88 0 85.31 0 82Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
     <g transform="translate(8, 8)">
       <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="32.74" y="17.82">ask-agent :9000 - </tspan><tspan x="2.27" y="41.82">SanAgent on Deep Agents </tspan><tspan x="42.89" y="65.82">and LangGraph</tspan></text>
     </g>
   </g>
-  <g transform="translate(101, 600)">
+  <g transform="translate(101, 648)">
     <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 58C216 61.31 213.31 64 210 64L6 64C2.69 64 0 61.31 0 58Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
     <g transform="translate(8, 8)">
       <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="11.27" y="17.82">Tools: customer lookup, </tspan><tspan x="50.65" y="41.82">forms, charts</tspan></text>
     </g>
   </g>
-  <g transform="translate(357, 600)">
+  <g transform="translate(357, 648)">
     <path d="M0 6C0 2.69 2.69 0 6 0L210 0C213.31 0 216 2.69 216 6L216 58C216 61.31 213.31 64 210 64L6 64C2.69 64 0 61.31 0 58Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
     <g transform="translate(8, 8)">
       <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="17.23" y="17.82">Azure OpenAI through </tspan><tspan x="70.46" y="41.82">LiteLLM</tspan></text>
     </g>
   </g>
-  <g transform="translate(613, 600)">
+  <g transform="translate(613, 648)">
     <path d="M0 6C0 2.69 2.69 0 6 0L140 0C143.31 0 146 2.69 146 6L146 58C146 61.31 143.31 64 140 64L6 64C2.69 64 0 61.31 0 58Z" fill="#FFFFFF" stroke="#757575" stroke-width="4"/>
     <g transform="translate(8, 20)">
       <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" fill-opacity="0.8" letter-spacing="-0.18" xml:space="preserve"><tspan x="0.07" y="17.82">LangSmith traces</tspan></text>
     </g>
   </g>
-  <g transform="translate(394, 74)">
-    <g transform="translate(71, 0)">
+  <g transform="translate(395.5, 98)">
+    <g transform="translate(69.5, 0)">
       <path d="M0 0L0 53.33M0 94.33L0 129.66" fill="none" stroke="#757575" stroke-width="4"/>
       <path d="M2 53.33A2 2 0 0 1 -2 53.33A2 2 0 0 1 2 53.33Z" fill="#757575"/>
       <path d="M-2 94.33A2 2 0 0 1 2 94.33A2 2 0 0 1 -2 94.33Z" fill="#757575"/>
       <path d="M0 147.66L11.55 127.66L-11.55 127.66Z" fill="#757575"/>
     </g>
     <g transform="translate(0, 53.33)">
-      <rect width="142" height="41" rx="3" ry="3" fill="#FFFFFF"/>
+      <rect width="139" height="41" rx="3" ry="3" fill="#FFFFFF"/>
     </g>
     <g transform="translate(8.5, 61.83)">
-      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" xml:space="preserve"><tspan x="0.04" y="17.82">POST /api/agent</tspan></text>
+      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" xml:space="preserve"><tspan x="0.25" y="17.82">POST /api/ag-ui</tspan></text>
     </g>
   </g>
-  <g transform="translate(395, 299)">
-    <g transform="translate(70, 0)">
+  <g transform="translate(355, 347)">
+    <g transform="translate(110, 0)">
       <path d="M0 0L0 53.33M0 94.33L0 129.66" fill="none" stroke="#757575" stroke-width="4"/>
       <path d="M2 53.33A2 2 0 0 1 -2 53.33A2 2 0 0 1 2 53.33Z" fill="#757575"/>
       <path d="M-2 94.33A2 2 0 0 1 2 94.33A2 2 0 0 1 -2 94.33Z" fill="#757575"/>
       <path d="M0 147.66L11.55 127.66L-11.55 127.66Z" fill="#757575"/>
     </g>
     <g transform="translate(0, 53.33)">
-      <rect width="140" height="41" rx="3" ry="3" fill="#FFFFFF"/>
+      <rect width="220" height="41" rx="3" ry="3" fill="#FFFFFF"/>
     </g>
     <g transform="translate(8.5, 61.83)">
-      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" xml:space="preserve"><tspan x="0.04" y="17.82">POST /turn, SSE</tspan></text>
+      <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#000000" xml:space="preserve"><tspan x="0.31" y="17.82">POST /ag-ui, AG-UI events</tspan></text>
     </g>
   </g>
-  <g transform="translate(209, 548)">
+  <g transform="translate(209, 596)">
     <g>
       <path d="M256 0L256 6C256 9.31 253.31 12 250 12L8.33 12C3.73 12 0 15.73 0 20.33L0 28.66" fill="none" stroke="#757575" stroke-width="4"/>
       <path d="M0 46.66L11.55 26.66L-11.55 26.66Z" fill="#757575"/>
     </g>
   </g>
-  <g transform="translate(465, 548)">
+  <g transform="translate(465, 596)">
     <g>
       <path d="M0 0L0 28.66" fill="none" stroke="#757575" stroke-width="4"/>
       <path d="M0 46.66L11.55 26.66L-11.55 26.66Z" fill="#757575"/>
     </g>
   </g>
-  <g transform="translate(465, 548)">
+  <g transform="translate(465, 596)">
     <g>
       <path d="M0 0L0 1.5M0 4.5L0 6C0 6.81 0.16 7.59 0.46 8.3M3.7 11.54C4.41 11.84 5.19 12 6 12L9.97 12M17.92 12L25.87 12M33.82 12L41.77 12M49.72 12L57.67 12M65.62 12L73.57 12M81.51 12L89.46 12M97.41 12L105.36 12M113.31 12L121.26 12M129.21 12L137.16 12M145.1 12L153.05 12M161 12L168.95 12M176.9 12L184.85 12M192.8 12L200.75 12M208.7 12L212.67 12C213.8 12 214.88 12.22 215.86 12.63M220.37 17.14C220.78 18.12 221 19.2 221 20.33L221 22.41M221 26.58L221 28.66" fill="none" stroke="#757575" stroke-width="4"/>
       <path d="M221 46.66L232.55 26.66L209.45 26.66Z" fill="#757575"/>

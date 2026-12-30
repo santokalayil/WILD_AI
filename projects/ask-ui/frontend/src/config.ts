@@ -13,6 +13,9 @@ const OFF = new Set(['off', '0', 'false']);
 
 /** The settings for this visit: the defaults, changed by any parameter in the URL's query string. */
 export function readConfig(search: string, defaults: PageConfig = DEFAULTS): PageConfig {
-  const asked = new URLSearchParams(search).get('stagger')?.toLowerCase() ?? '';
-  return {staggerWidgets: ON.has(asked) ? true : OFF.has(asked) ? false : defaults.staggerWidgets};
+  const params = new URLSearchParams(search);
+  const asked = params.get('stagger')?.toLowerCase() ?? '';
+  return {
+    staggerWidgets: ON.has(asked) ? true : OFF.has(asked) ? false : defaults.staggerWidgets,
+  };
 }

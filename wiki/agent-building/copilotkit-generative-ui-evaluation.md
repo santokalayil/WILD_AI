@@ -2,7 +2,7 @@
 
 > Sources: CopilotKit documentation (standard catalog, runtime, adopt-from-A2UI, transports and custom AG-UI agent pages), collected 2026-12-28
 > Raw: [CopilotKit generative UI docs (excerpts)](../../raw/agent-building/copilotkit-generative-ui-docs.md)
-> Updated: 2026-12-28
+> Updated: 2026-12-30
 
 ## Overview
 CopilotKit ships the largest ready-made set of A2UI components we found: a standard catalog of 69 components that an agent already knows how to use, including a table, a chart and several choice inputs. We looked at taking it for ask-ui and decided to keep our own stack and build the few widgets we need ourselves. This article records what it offers, what it requires, and why that was the call, so the choice is not re-argued from scratch.
@@ -25,7 +25,7 @@ CopilotKit ships the largest ready-made set of A2UI components we found: a stand
 - The standard components render DOM, so React Native has no standard catalog yet.
 
 ## Decision
-We did not adopt it. Taking it would replace our server-sent-events route, the page's session code, the `ask_user` form flow and the form lock with CopilotKit's runtime path, and would add a Node process in front of the Python agent. Instead we build the widgets we need ourselves, keeping CopilotKit's prop names (`data`, `xKey`, `series`, `chartType` for the chart) so a later swap stays easy. See [Building Your Own A2UI Widgets](own-a2ui-widgets.md).
+We did not adopt it. Taking it would replace our server-sent-events route (since replaced by AG-UI without CopilotKit), the page's session code, the `ask_user` form flow and the form lock with CopilotKit's runtime path, and would add a Node process in front of the Python agent. Instead we build the widgets we need ourselves, keeping CopilotKit's prop names (`data`, `xKey`, `series`, `chartType` for the chart) so a later swap stays easy. See [Building Your Own A2UI Widgets](own-a2ui-widgets.md).
 
 ## See Also
 - [Building Your Own A2UI Widgets](own-a2ui-widgets.md)

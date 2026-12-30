@@ -43,7 +43,7 @@
         <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">Same job, side by side</tspan></text>
       </g>
       <g transform="translate(0, 33)">
-        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">What each way sends for the same moment of a turn.</tspan></text>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">What AG-UI sends and what our old stream sent. We now send AG-UI.</tspan></text>
       </g>
     </g>
     <g transform="translate(24, 90)">
@@ -59,7 +59,7 @@
       </g>
       <g transform="translate(403, 5.5)">
         <g>
-          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#0D9488" xml:space="preserve"><tspan x="0" y="11.87">WE SEND</tspan></text>
+          <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#0D9488" xml:space="preserve"><tspan x="0" y="11.87">OUR OLD STREAM SENT</tspan></text>
         </g>
       </g>
     </g>

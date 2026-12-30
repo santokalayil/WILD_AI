@@ -2,7 +2,10 @@
 
 > Sources: AG-UI project, events page and the ag-ui-langgraph README, 2026-12-29; LangChain documentation, CopilotKit page, 2026-12-29; this repo's [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md); our own build, 2026-12-29
 > Raw: [AG-UI and LangGraph: documentation excerpts](../../raw/agent-building/2026-12-29-ag-ui-langgraph-docs.md)
-> Updated: 2026-12-29
+> Updated: 2026-12-30
+
+> **Status: Outdated** (2026-12-30)
+> This is the comparison that came before the move. We moved to AG-UI and retired our own stream; see [Moving Our Agent to AG-UI](moving-to-ag-ui.md). We did not take the ready-made `ag-ui-langgraph` package this article describes: we kept our own translator and added AG-UI output to it.
 
 ## Overview
 
@@ -50,6 +53,9 @@ Our [CopilotKit evaluation](copilotkit-generative-ui-evaluation.md) found that C
 - Whether an AG-UI client works without CopilotKit.
 - How AG-UI carries A2UI messages to a page like ours.
 - Whether the `ag-ui-langgraph` route works with a Deep Agent that has our middleware, interrupts and checkpointer.
+
+> **Status: Outdated** (2026-12-30)
+> We tried it. Version 0.2.0 does not start on our graph as is, and after two small patches it covers less than our translator. See [Trying the Official ag-ui-langgraph on Our Agent](ag-ui-langgraph-spike.md).
 
 ## Reading of the comparison (mine, not from the sources)
 

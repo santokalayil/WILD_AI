@@ -230,3 +230,75 @@
 ## [2026-12-30] ingest | Where AG-UI, A2UI, A2A and MCP Sit
 - Disposition: Update; Disputed
 - Raw: raw/agent-building/2026-12-30-a2ui-over-ag-ui-without-copilotkit.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: New
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+
+## [2026-12-30] ingest | The ask-* Stack: Decisions and Reasons
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+- Updated: Streaming an Agent Turn
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update; Disputed
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+- Updated: The ask-* Stack: Decisions and Reasons
+- Updated: AG-UI Compared With Our Own Stream
+- Updated: Where AG-UI, A2UI, A2A and MCP Sit
+- Updated: A2UI: Showing UI from an Agent
+- Updated: CopilotKit Generative UI: What It Offers and Why We Built Our Own
+
+## [2026-12-30] ingest | Moving Our Agent to AG-UI: Versions and Step Log
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2026-12-30] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-30] ingest | Streaming an Agent Turn
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-30] ingest | Trying the Official ag-ui-langgraph on Our Agent
+- Disposition: New; Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-langgraph-spike.md
+- Updated: AG-UI Compared With Our Own Stream
+
+## [2026-12-30] ingest | Trying the Official ag-ui-langgraph on Our Agent (upstream follow-up)
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-langgraph-spike.md

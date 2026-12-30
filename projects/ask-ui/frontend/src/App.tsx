@@ -2,9 +2,12 @@ import {A2uiSurface} from '@a2ui/react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
 import {Markdown} from './Markdown';
+import {StatusSteps} from './StatusSteps';
 import {SurfaceFrame} from './SurfaceFrame';
 import {readConfig} from './config';
-import {AgentSession} from './session';
+import {AguiSession} from './agui';
+import type {Session, SessionHandlers} from './session';
+import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 
 function sessionId(): string {
@@ -20,7 +23,7 @@ function sessionId(): string {
 export default function App() {
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<string | null>(null); // what the agent is doing now
+  const [steps, setSteps] = useState<Steps>(NO_STEPS); // what the agent is doing now, and what it has finished
   const [draft, setDraft] = useState('');
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const [, redraw] = useState(0);
@@ -28,23 +31,27 @@ export default function App() {
 
   // Built once. The session and the processor point at each other, so they are made together.
   const [{session, processor}] = useState(() => {
-    const created = new AgentSession(sessionId(), {
+    const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
       onTextDelta: (id, text) => {
-        setStatus(null);
+        setSteps(NO_STEPS); // the answer is arriving, so the steps are no longer needed
         setItems((list) => appendDelta(list, id, text));
       },
-      onStatus: setStatus,
+      onStatus: (line) => setSteps((current) => startStep(current, line)),
+      onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),
       onBusy: (isBusy) => {
         setBusy(isBusy);
-        setStatus(isBusy ? 'Thinking…' : null); // at once, before the agent's own status lines arrive
+        setSteps(isBusy ? startStep(NO_STEPS, 'Thinking…') : NO_STEPS); // at once, before the agent's own lines arrive
       },
       onA2ui: async (message) => {
-        setStatus(null);
+        setSteps(NO_STEPS);
         await made.processMessagesAsync(message as Parameters<Processor['processMessagesAsync']>[0]);
       },
-    }, '/api/agent', undefined, () => capabilitiesOf(made));
+    };
+    // The page talks AG-UI to the relay, which passes the stream on to the agent server.
+    const capabilities = () => capabilitiesOf(made);
+    const created: Session = new AguiSession(sessionId(), handlers, '/api/ag-ui', undefined, capabilities);
     const made: Processor = createProcessor((action) => {
       // Lock the form the moment it is answered, before the server replies, so it cannot be sent twice.
       setAnswered((ids) => new Set(ids).add(action.surfaceId));
@@ -120,11 +127,7 @@ export default function App() {
         })}
         <div ref={bottom} />
       </div>
-      {status && (
-        <p className="status" role="status">
-          {status}
-        </p>
-      )}
+      <StatusSteps steps={steps} />
       <form className="composer" onSubmit={submit}>
         <input
           value={draft}

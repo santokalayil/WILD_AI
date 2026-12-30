@@ -1,0 +1,228 @@
+"""Our turn events, spoken as AG-UI.
+
+The move to AG-UI (see the wiki article on the protocol map and the step log). AG-UI is the link between
+the agent and the page. Our turn events leave as its standard events:
+
+- Step 1, text: a run starting and finishing, and each chat message written in pieces.
+- Step 2, screens and progress:
+  - An A2UI screen leaves as an ACTIVITY_SNAPSHOT of type "a2ui-surface" with its operations under
+    content.a2ui_operations, the convention used across the AG-UI ecosystem (the AG-UI repo's A2UI
+    middleware, assistant-ui, AG2). The operations are our own A2UI 1.0 messages; that middleware writes
+    v0.9 unless told otherwise, so we do not use it.
+  - A snapshot says "replace what you have for this id", so the operations of one screen build up in one
+    snapshot per message and each snapshot can be replayed on its own. The id includes the run id, so a
+    surface id the model reuses in a later run does not overwrite the earlier screen.
+  - A status line ("Drawing a chart") is a step: it starts when the line arrives and finishes when the next
+    line arrives or the run ends. Status lines are not part of the transcript, and neither are steps.
+
+- Step 3, questions for the user:
+  - What the page can draw arrives as one `context` entry (see CAPABILITIES_CONTEXT).
+  - A question is an A2UI form (a snapshot, as above) plus an interrupt: the run finishes with
+    `outcome: interrupt`, carrying the pause's id and the JSON Schema of the answer. This is how AG-UI
+    says "the run is paused until the user answers", the same as A2A's input-required.
+  - The answer is the next run's `resume`: one entry per open question, by interrupt id (resolved with the
+    answer as payload, or cancelled when the user skipped it). `resume_answers` turns the list into the
+    `answers` map that `Agent.run_turn` takes, and the port checks it covers exactly the open questions.
+"""
+
+import json
+from collections.abc import AsyncIterator
+from typing import Any, assert_never
+from uuid import uuid4
+
+from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
+
+from ag_ui.core import (
+    ActivitySnapshotEvent,
+    BaseEvent,
+    Interrupt,
+    RunAgentInput,
+    RunErrorEvent,
+    RunFinishedEvent,
+    RunFinishedInterruptOutcome,
+    RunStartedEvent,
+    StepFinishedEvent,
+    StepStartedEvent,
+    TextMessageContentEvent,
+    TextMessageEndEvent,
+    TextMessageStartEvent,
+)
+
+from ask_agent.logger import get_logger
+from ask_agent.port import (
+    A2uiEvent,
+    Agent,
+    InterruptEvent,
+    ResumeError,
+    StatusEvent,
+    TextDelta,
+    TextEvent,
+    cancelled,
+    surface_id,
+)
+
+log = get_logger(__name__)
+
+
+A2UI_ACTIVITY = "a2ui-surface"
+
+# AG-UI has no field for what a page can draw. Its `context` list is "more things the app tells the agent", so
+# the page puts one entry here: this description, and the A2UI capabilities as JSON text in the value
+# ({"1.0": {"supportedCatalogIds": [...]}}). Our own choice, not part of AG-UI or A2UI.
+CAPABILITIES_CONTEXT = "A2UI renderer capabilities"
+
+
+def renderer_capabilities(run_input: RunAgentInput) -> dict[str, Any] | None:
+    """What the page said it can draw, or None when it said nothing. Raises ValueError when it said something
+    that is not A2UI capabilities, so the caller can answer 422."""
+    for entry in run_input.context:
+        if entry.description != CAPABILITIES_CONTEXT:
+            continue
+        try:
+            value = json.loads(entry.value)
+            if not isinstance(value, dict):
+                raise ValueError("capabilities must be a JSON object")
+            A2uiRendererCapabilities.model_validate(value)
+        except ValueError as error:  # json errors and pydantic's validation errors are both ValueErrors
+            raise ValueError(f"The {CAPABILITIES_CONTEXT!r} entry is not valid: {error}") from error
+        return value
+    return None
+
+
+def resume_answers(run_input: RunAgentInput) -> dict[str, dict[str, Any]] | None:
+    """The user's answers to a paused run, by interrupt id, or None when this run is not a resume. Raises
+    ValueError when the resume cannot be used, so the caller can answer 422.
+
+    A `cancelled` entry (the user walked away from that question) becomes `cancelled()`; the agent tells the
+    model and the run carries on. A resume wins over the user messages in the history: a client sends the whole history again, and the last
+    user message in it is the question that started the paused run, not the answer. Whether the ids are the open
+    ones is the agent's to check (it holds the checkpoint); sending the same entry twice is safe, as the spec
+    asks, but two different answers for one id are refused."""
+    if not run_input.resume:
+        return None
+    answers: dict[str, dict[str, Any]] = {}
+    for entry in run_input.resume:
+        if entry.status == "cancelled":  # the user walked away; the spec says no payload, so any is ignored
+            answer = cancelled()
+        elif isinstance(entry.payload, dict):
+            answer = entry.payload
+        else:
+            raise ValueError("The resume payload must be a JSON object: the answer.")
+        if answers.get(entry.interrupt_id, answer) != answer:
+            raise ValueError(f"Two different answers were sent for interrupt {entry.interrupt_id!r}.")
+        answers[entry.interrupt_id] = answer
+    return answers
+
+
+def last_user_text(run_input: RunAgentInput) -> str | None:
+    """The text of the newest user message, or None when there is none."""
+    for message in reversed(run_input.messages):
+        if message.role != "user":
+            continue
+        content = message.content
+        if isinstance(content, str):
+            return content or None
+        # A user message can also be a list of parts; the text parts are the words.
+        text = "".join(getattr(part, "text", "") for part in content)
+        return text or None
+    return None
+
+
+async def run_events(
+    agent: Agent,
+    run_input: RunAgentInput,
+    text: str,
+    capabilities: dict[str, Any] | None = None,
+    answers: dict[str, dict[str, Any]] | None = None,
+) -> AsyncIterator[BaseEvent]:
+    """Run one turn of `agent` and yield it as AG-UI events.
+
+    The thread id is the session id, so the agent keeps one conversation per thread. `answers` are the
+    answers to a paused run, by interrupt id (see `resume_answers`); `text` is not used then.
+    """
+    thread_id, run_id = run_input.thread_id, run_input.run_id
+    yield RunStartedEvent(thread_id=thread_id, run_id=run_id)
+
+    open_id: str | None = None  # the message being written right now, if any
+    piece_id: str | None = None  # the TextDelta id that open message belongs to
+    step: str | None = None  # the status line shown as the current step, if any
+    screens: dict[str, list[dict]] = {}  # the operations so far, per surface id
+    pauses: list[InterruptEvent] = []  # the questions the run is waiting on
+
+    try:
+        async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities, answers=answers):
+            if isinstance(event, TextEvent):
+                if open_id:
+                    yield TextMessageEndEvent(message_id=open_id)
+                    open_id = piece_id = None
+                if event.text:
+                    message_id = str(uuid4())
+                    yield TextMessageStartEvent(message_id=message_id, role="assistant")
+                    yield TextMessageContentEvent(message_id=message_id, delta=event.text)
+                    yield TextMessageEndEvent(message_id=message_id)
+            elif isinstance(event, TextDelta):
+                if not event.text:
+                    continue
+                if open_id and piece_id != event.id:
+                    yield TextMessageEndEvent(message_id=open_id)
+                    open_id = piece_id = None
+                if not open_id:
+                    open_id, piece_id = str(uuid4()), event.id
+                    yield TextMessageStartEvent(message_id=open_id, role="assistant")
+                yield TextMessageContentEvent(message_id=open_id, delta=event.text)
+            elif isinstance(event, StatusEvent):
+                if not event.text:
+                    continue
+                if step:
+                    yield StepFinishedEvent(step_name=step)
+                step = event.text
+                yield StepStartedEvent(step_name=step)
+            elif isinstance(event, A2uiEvent):
+                surface = surface_id(event.message)
+                if surface is None:
+                    log.warning("an A2UI message with no surface id was dropped")
+                    continue
+                screens.setdefault(surface, []).append(event.message)
+                yield ActivitySnapshotEvent(
+                    message_id=f"a2ui-surface-{run_id}-{surface}",
+                    activity_type=A2UI_ACTIVITY,
+                    content={"a2ui_operations": list(screens[surface])},
+                    replace=True,
+                )
+            elif isinstance(event, InterruptEvent):
+                pauses.append(event)
+            else:
+                assert_never(event)  # a new event type must be handled above; the run ends with an error, not a silent gap
+    except Exception as error:
+        log.exception("ag-ui run failed (thread %s)", thread_id)
+        if open_id:
+            yield TextMessageEndEvent(message_id=open_id)
+        if step:
+            yield StepFinishedEvent(step_name=step)
+        if isinstance(error, ResumeError):  # our own sentence, written for the client; the questions stay open
+            yield RunErrorEvent(message=str(error), code="invalid_resume")
+        else:
+            yield RunErrorEvent(message="The agent failed this turn.")  # never the exception text
+        return
+
+    if open_id:
+        yield TextMessageEndEvent(message_id=open_id)
+    if step:
+        yield StepFinishedEvent(step_name=step)
+    if pauses:  # not an error and not an answer: the run waits for the resume
+        outcome = RunFinishedInterruptOutcome(
+            type="interrupt",
+            interrupts=[
+                Interrupt(
+                    id=p.id,
+                    reason=p.reason,
+                    response_schema=p.response_schema,
+                    # which form asks it: a page with several open forms needs it to match answers to questions
+                    metadata={"surfaceId": p.surface_id} if p.surface_id else None,
+                )
+                for p in pauses
+            ],
+        )
+        yield RunFinishedEvent(thread_id=thread_id, run_id=run_id, outcome=outcome)
+        return
+    yield RunFinishedEvent(thread_id=thread_id, run_id=run_id)

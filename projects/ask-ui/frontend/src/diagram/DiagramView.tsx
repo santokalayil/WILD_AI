@@ -24,7 +24,7 @@ export function DiagramView() {
         />
       </section>
       <section>
-        <h2>Our way vs AG-UI</h2>
+        <h2>Our old way vs AG-UI</h2>
         <AguiCompare />
       </section>
       <section>

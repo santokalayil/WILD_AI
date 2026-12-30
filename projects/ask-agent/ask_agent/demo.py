@@ -1,10 +1,14 @@
-"""A scripted agent with no LLM, so the whole loop can be tried and tested offline."""
+"""A scripted agent with no model, so the whole loop (page, relay, agent server) can be tried and tested offline.
+
+It is a second adapter of the `Agent` port: the same server and the same AG-UI route serve it as serve `SanAgent`.
+Start the server with `ASK_AGENT_DEMO=1` to use it.
+"""
 
 import itertools
 from collections.abc import AsyncIterator
 
-from ask_ui.port import Event, TextEvent, TurnRunner, parse_action
-from ask_ui.reply import split_reply
+from ask_agent.port import Agent, Event, TextEvent, parse_action
+from ask_agent.reply import split_reply
 
 _FORM = """Which customer should I look up?
 
@@ -19,15 +23,19 @@ root = Card(Column([title, field, submit]))
 </a2ui>"""
 
 
-class DemoTurnRunner(TurnRunner):
+class DemoAgent(Agent):
     def __init__(self) -> None:
         self._form_ids = itertools.count(1)
 
-    async def run_turn(
-        self, session_id: str, message: str, renderer_capabilities: dict | None = None
+    async def take_turn(
+        self,
+        session_id: str,
+        message: str,
+        renderer_capabilities: dict | None = None,
+        answers: dict | None = None,
     ) -> AsyncIterator[Event]:
         action = parse_action(message)
-        if action is not None:
+        if action is not None:  # the click on the form's button comes back as the user's message
             name = action.get("context", {}).get("customer_name", "")
             yield TextEvent(f"Got it: {name}. (Demo agent, so no real lookup happened.)")
             return

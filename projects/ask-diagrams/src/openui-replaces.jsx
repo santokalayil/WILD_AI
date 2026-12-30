@@ -33,7 +33,7 @@ return (
       <Frame name="Today" w="fill" flex="col" gap={10}>
         <Text size={18} weight={700} color="#7c3aed">Today: A2UI</Text>
         {changed('Page today', 'The page', 'Draws with @a2ui/react')}
-        {same('ask-ui today', 'ask-ui', 'Unchanged: relays our own stream')}
+        {same('ask-ui today', 'ask-ui', 'Unchanged: relays AG-UI')}
         {changed('Layer today', 'A2UI layer in the agent', 'Our slim catalog, the A2UI Python SDK, and A2UI text from the model')}
         {same('Agent today', 'The agent', 'Unchanged: SanAgent, Deep Agents, LangGraph and the tools')}
         {same('Model today', 'The model', 'Unchanged: any model through LiteLLM')}
@@ -41,7 +41,7 @@ return (
       <Frame name="With OpenUI" w="fill" flex="col" gap={10}>
         <Text size={18} weight={700} color="#db2777">With OpenUI</Text>
         {changed('Page with', 'The page', 'Draws with @openuidev/react-lang')}
-        {same('ask-ui with', 'ask-ui', 'Unchanged: relays our own stream')}
+        {same('ask-ui with', 'ask-ui', 'Unchanged: relays AG-UI')}
         {changed('Layer with', 'OpenUI layer in the agent', 'A component library, a generated prompt, and OpenUI Lang text from the model')}
         {same('Agent with', 'The agent', 'Unchanged: SanAgent, Deep Agents, LangGraph and the tools')}
         {same('Model with', 'The model', 'Unchanged: any model through LiteLLM')}

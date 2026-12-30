@@ -1,4 +1,4 @@
-// Our way today: the path of a turn, and where our own translator sits.
+// Our old way: the path of a turn until 2026-12-30, and where our own translator sat.
 const box = (name, color, tint, title, body, strong) => (
   <Frame name={name} w="fill" flex="col" gap={4} p={14} bg={strong ? tint : '#ffffff'} rounded={14} stroke={color} strokeWidth={strong ? 3 : 2}>
     <Text size={16} weight={700} color="#0f172a" w="fill">{title}</Text>
@@ -14,10 +14,10 @@ const arrow = (label) => (
 const events = ['status', 'text_delta', 'text', 'a2ui', 'error', 'done']
 
 return (
-  <Frame name="Our way" w={680} flex="col" gap={8} p={24} bg="#f8fafc" rounded={20}>
+  <Frame name="Our old way" w={680} flex="col" gap={8} p={24} bg="#f8fafc" rounded={20}>
     <Frame name="Header" flex="col" gap={4} w="fill">
-      <Text size={24} weight={700} color="#0f172a">Our way, today</Text>
-      <Text size={14} color="#475569" w="fill">The path of one turn. The purple box is our own translator: the code we wrote and keep.</Text>
+      <Text size={24} weight={700} color="#0f172a">Our old way</Text>
+      <Text size={14} color="#475569" w="fill">The path of one turn until 2026-12-30. The purple box is our own translator of six events.</Text>
     </Frame>
     {box('Page', '#2563eb', '#eff6ff', 'The page', 'React, with the A2UI renderer that draws widgets.')}
     {arrow('POST /turn')}
@@ -35,7 +35,7 @@ return (
           </Frame>
         ))}
       </Frame>
-      <Text size={12} color="#64748b" w="fill">Built and running today.</Text>
+      <Text size={12} color="#64748b" w="fill">Retired on 2026-12-30. The page and the agent now speak AG-UI.</Text>
     </Frame>
   </Frame>
 )

@@ -14,7 +14,6 @@ from pydantic import ValidationError
 
 from ask_agent.ask_chart import show_chart
 from ask_agent.ask_widgets import show_stats, show_table
-from ask_agent.ask_form import ANSWER_EVENT
 from ask_agent.ask_user import ask_user
 from ask_agent.capabilities import catalog_names, supported_catalog_ids
 from ask_agent.context import SanContext
@@ -23,7 +22,19 @@ from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
-from ask_agent.port import A2uiEvent, Agent, Event, StatusEvent, TextEvent, parse_action
+from ask_agent.port import (
+    ANSWER_EVENT,
+    CANCEL_EVENT,
+    A2uiEvent,
+    Agent,
+    Event,
+    InterruptEvent,
+    StatusEvent,
+    TextEvent,
+    cancelled,
+    parse_action,
+    surface_id,
+)
 from ask_agent.progress import ToolLabel, labels_of
 from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
@@ -120,28 +131,46 @@ class SanAgent(Agent):
         modes = ["messages", "updates", "tasks"]
         return modes + ["custom"] if self.widgets.tool_progress else modes  # "custom" is what tools report about themselves
 
+    async def open_questions(self, session_id: str) -> set[str]:
+        """The ids of the ask_user questions this session's run is paused on."""
+        state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
+        return {pause.id for pause in state.interrupts}
+
     async def _waiting(self, session_id: str) -> bool:
         """True while this session's run is paused on an ask_user form."""
-        state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
-        return bool(state.interrupts)
+        return bool(await self.open_questions(session_id))
 
-    async def run_turn(
-        self, session_id: str, message: str, renderer_capabilities: dict | None = None
+    async def take_turn(
+        self,
+        session_id: str,
+        message: str,
+        renderer_capabilities: dict | None = None,
+        answers: dict[str, dict] | None = None,
     ) -> AsyncIterator[Event]:
         ids = supported_catalog_ids(renderer_capabilities)
         catalogs = None if ids is None else catalog_names(ids)
-        log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), describe_request(message))
+        what = f"answers to {len(answers)} question(s)" if answers is not None else describe_request(message)
+        log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), what)
         graph_input: dict | Command = {"messages": [{"role": "user", "content": message}]}
-        if await self._waiting(session_id):
+        if answers is not None:
+            # Answers by interrupt id. `Agent.run_turn` has already checked that they are exactly the open questions.
+            graph_input = Command(resume=answers)  # LangGraph takes a map of interrupt id to answer
+        elif pending := await self.open_questions(session_id):
             action = parse_action(message)
-            if action is None or action.get("name") != ANSWER_EVENT:
-                # Only the form's own button answers it. A new run now would break the paused one.
+            if action is not None and action.get("name") == CANCEL_EVENT:
+                # The Skip button. The click names no question, so it skips every open one (usually there is one).
+                graph_input = Command(resume={pause_id: cancelled() for pause_id in pending})
+            elif action is None or action.get("name") != ANSWER_EVENT:
+                # Only the form's own buttons answer it, and a click for something else is not an answer. A new run
+                # now would break the paused one. (Typed text does not get here through `run_turn`: the port
+                # skips the open questions first. It can only arrive when `take_turn` is called directly.)
                 yield self._said(session_id, "Please answer the form above first.")
                 return
-            if not action.get("context"):  # LangGraph ignores an empty resume and would draw the form again
+            elif not action.get("context"):  # LangGraph ignores an empty resume and would draw the form again
                 yield self._said(session_id, FILL_IN)
                 return
-            graph_input = Command(resume=action["context"])
+            else:
+                graph_input = Command(resume=action["context"])
 
         started = time.monotonic()
         first = True
@@ -174,8 +203,14 @@ class SanAgent(Agent):
             log.info("turn usage session=%s %s", session_id, describe_usage(state.values["messages"]))
             if state.interrupts:  # the run paused on ask_user: the form was built in code
                 for pause in state.interrupts:
-                    for form in pause.value["a2ui"]:
+                    forms = pause.value["a2ui"]
+                    for form in forms:
                         yield self._sent(session_id, A2uiEvent(form))
+                    # AG-UI wants the pause itself too, with the shape of the answer. The tool put the plain
+                    # answer's schema in the value on purpose: LangGraph's own response schema also allows a
+                    # decline, and a decline is a status in AG-UI, not part of the answer.
+                    surface = surface_id(forms[0]) if forms else None
+                    yield InterruptEvent(id=pause.id, response_schema=pause.value.get("answer_schema"), surface_id=surface)
                 return
             forms = [A2uiEvent(m) for m in reader.held()]
             problems = [reader.problem()] if reader.problem() else form_problems(forms)

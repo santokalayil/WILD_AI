@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from ask_agent.ask_form import ANSWER_EVENT, Field, build_form
 from ask_agent.catalog import ASK_CATALOG, ASK_CATALOG_ID
 from ask_agent.forms import form_problems
-from ask_agent.port import A2uiEvent
+from ask_agent.port import CANCEL_EVENT, A2uiEvent
 from ask_agent.reply import CATALOG
 
 NAME = Field(name="customer_name", label="Customer name", placeholder="Enter the customer's name")
@@ -127,3 +127,33 @@ def test_a_form_with_a_select_passes_our_own_form_check():
 def test_options_that_cannot_be_chosen_from_are_refused(options):
     with pytest.raises(ValidationError):
         Field(name="x", label="X", options=options)
+
+
+# --- a Skip button, so the user can walk away from the question --------------------------------
+
+def test_a_form_can_have_a_skip_button_that_sends_the_cancel_event_with_nothing():
+    _, by_id, _ = parts(build_form("t", [NAME], cancel_label="Skip"))
+    assert by_id["cancel_label"]["text"] == "Skip"
+    cancel = by_id["cancel"]
+    assert cancel["component"] == "Button" and cancel["child"] == "cancel_label"
+    assert cancel["action"] == {"event": {"name": CANCEL_EVENT}}
+    assert "@checks" not in cancel  # it must work with the fields empty
+    assert by_id["root_child"]["children"][-1] == "cancel"
+
+
+def test_no_skip_button_unless_asked_for():
+    _, by_id, _ = parts(build_form("t", [NAME]))
+    assert "cancel" not in by_id and "cancel_label" not in by_id
+
+
+def test_the_skip_button_fits_every_kind_of_form_and_the_sdk_accepts_it():
+    other = Field(name="customer_name", label="Customer", options=["Sajan", "kunjumon"])
+    for message in (
+        build_form("t", [NAME], cancel_label="Skip"),
+        build_form("t", [PICK], {"customer_name": "dropdown"}, cancel_label="Skip"),
+        build_form("t", [PICK], {"customer_name": "buttons"}, cancel_label="Skip"),
+        build_form("t", [other], {"customer_name": "chips"}, other=True, cancel_label="Skip"),
+    ):
+        _, by_id, _ = parts(message)
+        assert "cancel" in by_id and form_problems([A2uiEvent(message)]) == []
+        RendererState([CATALOG, ASK_CATALOG]).apply([message])

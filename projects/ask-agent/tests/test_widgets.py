@@ -123,3 +123,11 @@ def test_a_style_hint_that_cannot_work_is_ignored_and_the_automatic_rule_decides
     limited = WidgetConfig(allow=["text", "dropdown"])
     assert choose_widget(FEW, 1, effective("all", limited), limited, hint="chips") == "dropdown"  # config forbids chips
     assert choose_widget(None, 1, everything, config, hint="chips") == "text"  # nothing to choose from
+
+
+def test_the_skip_button_is_on_by_default_and_the_config_can_turn_it_off(tmp_path):
+    assert WidgetConfig().allow_cancel is True
+    assert load_widget_config(DEFAULT_FILE).allow_cancel is True
+    file = tmp_path / "w.toml"
+    file.write_text("allow_cancel = false\n")
+    assert load_widget_config(file).allow_cancel is False

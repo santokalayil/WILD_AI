@@ -40,7 +40,8 @@ describe('ProtocolMap', () => {
 
   it('says plainly whether we use the chosen protocol', () => {
     expect(html({initial: 'a2ui'})).toContain('class="use yes"');
-    expect(html({initial: 'agui'})).toContain('class="use no"');
+    expect(html({initial: 'agui'})).toContain('class="use yes"');
+    expect(html({initial: 'a2a'})).toContain('class="use no"');
     expect(html({initial: 'mcp'})).toContain('class="use no"');
   });
 

@@ -16,24 +16,24 @@ export const FIRST_ROW_Y = 126;
 export const VIEWS = [
   {
     id: 'ours',
-    label: 'Our way',
+    label: 'Our old way',
     src: '/diagrams/agui-ours.svg',
-    note: 'Built and running today.',
-    alt: 'Our way, today: the page calls ask-ui, which calls ask-agent. Our own translator, stream.py, turns what LangGraph streams into six events. Shown first so it can be compared with the AG-UI way.',
+    note: 'Used until 2026-12-30, then retired. Kept to show what AG-UI replaced.',
+    alt: 'Our old way: the page called ask-ui, which called ask-agent. Our own translator, stream.py, turned what LangGraph streams into six events of our own. Since 2026-12-30 the same agent sends AG-UI events instead. Shown first so it can be compared with the AG-UI way.',
   },
   {
     id: 'agui',
     label: 'AG-UI way',
     src: '/diagrams/agui-agui.svg',
-    note: 'From the documentation. We have not run AG-UI.',
-    alt: 'The AG-UI way with LangGraph: the page uses an AG-UI client, a ready-made FastAPI route from the ag-ui-langgraph package translates the LangGraph stream, and a standard set of events comes back to the page.',
+    note: 'From the documentation. We use AG-UI, but not this package: we kept our own translator and added AG-UI output to it.',
+    alt: 'The ready-made AG-UI way with LangGraph: the page uses an AG-UI client, a FastAPI route from the ag-ui-langgraph package translates the LangGraph stream, and a standard set of events comes back to the page. We did not take this route.',
   },
   {
     id: 'compare',
     label: 'Side by side',
     src: '/diagrams/agui-compare.svg',
     note: 'Choose a row to see what it means.',
-    alt: 'Eight moments of a turn with what AG-UI sends and what we send for each, marked as the same idea, a different way, or something AG-UI adds.',
+    alt: 'Eight moments of a turn with what AG-UI sends and what our old stream sent for each, marked as the same idea, a different way, or something AG-UI adds.',
   },
 ] as const;
 
@@ -52,17 +52,17 @@ export const ROWS: readonly {job: string; verdict: Verdict; why: string}[] = [
   {
     job: 'Run ends or fails',
     verdict: 'same',
-    why: 'Both say when a run is over and when it failed. AG-UI also has a start event; we have none, because the page already knows it just sent the message.',
+    why: 'Both say when a run is over and when it failed. AG-UI also has a start event; our old stream had none, because the page already knew it had just sent the message. We now send it too.',
   },
   {
     job: 'Words as they are written',
     verdict: 'same',
-    why: 'Both send the words in pieces as the model writes them. AG-UI marks the start and the end of each message; we give every piece the id of its message instead.',
+    why: 'Both send the words in pieces as the model writes them. AG-UI marks the start and the end of each message; our old stream gave every piece the id of its message instead. We now send the AG-UI form.',
   },
   {
     job: 'A tool is running',
     verdict: 'different',
-    why: 'AG-UI sends the tool call itself, with its name and arguments, and the page decides how to show it. We build the status line on the server, so the page stays simple and the label lives with the tool.',
+    why: 'AG-UI can send the tool call itself, with its name and arguments, and let the page decide how to show it. We build the status line on the server, so the page stays simple and the label lives with the tool. It now goes out as an AG-UI step.',
   },
   {
     job: 'A model step starts',
@@ -77,7 +77,7 @@ export const ROWS: readonly {job: string; verdict: Verdict; why: string}[] = [
   {
     job: 'Asking the user',
     verdict: 'different',
-    why: 'AG-UI has a standard interrupt, including approve with edits. We pause the run with a LangGraph interrupt, send a form drawn by A2UI, and resume when its button is clicked.',
+    why: 'AG-UI has a standard interrupt, including approve with edits. We pause the run with a LangGraph interrupt, send a form drawn by A2UI, and now send the interrupt itself too. The answer comes back as the next run resume.',
   },
   {
     job: 'Agent state on the page',

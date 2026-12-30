@@ -1,57 +1,35 @@
-"""The agent server: one endpoint that streams a turn as server-sent events."""
+"""The agent server: POST /ag-ui runs a turn and streams it as AG-UI events."""
 
 from collections.abc import AsyncIterator
-from typing import Any
 
-from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
-from fastapi import FastAPI
-from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, Field, field_validator
+from ag_ui.core import RunAgentInput
+from ag_ui.encoder import EventEncoder
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
-from ask_agent.logger import get_logger
-from ask_agent.port import Agent, Event, StatusEvent, TextDelta, TextEvent
-
-log = get_logger(__name__)
-
-
-class Turn(BaseModel):
-    """`message` is the user's text, or the JSON text of an A2UI action message."""
-
-    session_id: str = Field(min_length=1)
-    message: str = Field(min_length=1)
-    renderer_capabilities: dict[str, Any] | None = None  # what the client can draw this turn
-
-    @field_validator("renderer_capabilities")
-    @classmethod
-    def _is_a_capabilities_object(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
-        if value is not None:
-            A2uiRendererCapabilities.model_validate(value)  # raises, so the client gets a 422
-        return value
-
-
-def _sse(event: Event) -> ServerSentEvent:
-    if isinstance(event, TextEvent):
-        return ServerSentEvent(event="text", data={"text": event.text})
-    if isinstance(event, TextDelta):
-        return ServerSentEvent(event="text_delta", data={"id": event.id, "text": event.text})
-    if isinstance(event, StatusEvent):
-        return ServerSentEvent(event="status", data={"text": event.text})
-    return ServerSentEvent(event="a2ui", data=event.message)
+from ask_agent.ag_ui import last_user_text, renderer_capabilities, resume_answers, run_events
+from ask_agent.port import Agent
 
 
 def create_app(agent: Agent) -> FastAPI:
     app = FastAPI(title="ask-agent")
 
-    @app.post("/turn", response_class=EventSourceResponse)
-    async def turn(body: Turn) -> AsyncIterator[ServerSentEvent]:
+    @app.post("/ag-ui")
+    async def ag_ui(body: RunAgentInput, request: Request) -> StreamingResponse:
         try:
-            async for event in agent.run_turn(
-                body.session_id, body.message, renderer_capabilities=body.renderer_capabilities
-            ):
-                yield _sse(event)
-        except Exception:
-            log.exception("turn failed (session %s)", body.session_id)
-            yield ServerSentEvent(event="error", data={"message": "The agent failed this turn."})
-        yield ServerSentEvent(event="done", data={})
+            capabilities = renderer_capabilities(body)
+            answers = resume_answers(body)  # the answers to a paused run, if this run is one
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        text = "" if answers is not None else last_user_text(body)
+        if text is None:
+            raise HTTPException(status_code=422, detail="The run input has no user message and no resume.")
+        encoder = EventEncoder(accept=request.headers.get("accept"))
+
+        async def stream() -> AsyncIterator[str]:
+            async for event in run_events(agent, body, text, capabilities, answers):
+                yield encoder.encode(event)
+
+        return StreamingResponse(stream(), media_type=encoder.get_content_type())
 
     return app
