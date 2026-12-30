@@ -9,7 +9,7 @@ import {readConfig} from './config';
 import {AguiSession} from './agui';
 import type {Session, SessionHandlers} from './session';
 import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
-import {NO_RUNS, addRun, labelOf, type Runs} from './speakers';
+import {NO_RUNS, addRun, labelOf, taskOf, type Runs} from './speakers';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 import {WorkBlock} from './WorkBlock';
@@ -45,7 +45,7 @@ export default function App() {
     const bottom = progress === 'bottom';
     const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
-      onSubagent: (run, name) => setRuns((known) => addRun(known, run, name, turn)),
+      onSubagent: (run, name, task) => setRuns((known) => addRun(known, run, name, turn, task)),
       onTextDelta: (id, text, run) => {
         if (bottom) setSteps(NO_STEPS); // the answer is arriving, so the box at the bottom is no longer needed
         setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text, run)); // the block in the chat stops pulsing
@@ -148,7 +148,7 @@ export default function App() {
           }
           if (item.kind === 'work') return <WorkBlock work={item.work} runs={runs} key={`w-${index}`} />;
           if (item.kind === 'agent') {
-            return <AgentBubble text={item.text} speaker={labelOf(runs, item.run)} key={index} />;
+            return <AgentBubble text={item.text} speaker={labelOf(runs, item.run)} task={taskOf(runs, item.run)} key={index} />;
           }
           return (
             <p className={`bubble ${item.kind}`} key={index}>

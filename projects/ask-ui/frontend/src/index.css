@@ -76,6 +76,8 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 
 /* Who says what: a sub-agent's message and its reasoning carry the agent's name and icon. */
 .who { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 600; color: #57606a; }
+.who .task { font-weight: 400; max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .task::before { content: '· '; }
 .bubble.sub { border-left: 3px solid #8250df; }
 .bubble.sub .who { margin-bottom: 4px; color: #8250df; }
 .bubble.sub .who + * { margin-top: 0; }

@@ -50,7 +50,7 @@ function recorder() {
   const log: string[] = [];
   const handlers: SessionHandlers = {
     onText: (text) => log.push(`text:${text}`),
-    onSubagent: (run, name) => log.push(`subagent:${run}:${name}`),
+    onSubagent: (run, name, task) => log.push(`subagent:${run}:${name}${task ? `:${task}` : ''}`),
     onTextDelta: (id, text, run) => log.push(`delta:${id}:${text}${run ? `@${run}` : ''}`),
     onStatus: (text, info) => log.push(`status:${text}${info?.kind ? `#${info.kind}` : ''}${info?.run ? `@${info.run}` : ''}`),
     onReasoningDelta: (id, text, run) => log.push(`reasoning:${id}:${text}${run ? `@${run}` : ''}`),
@@ -69,7 +69,7 @@ function sessionFor(server: ReturnType<typeof scripted>, capabilities?: () => un
   return {session: new AguiSession('s1', handlers, '/api/ag-ui', server.fetchFn, capabilities), log};
 }
 
-const subagent = (runId: string, name: string): Wire => ({type: 'SUBAGENT_STARTED', subagentRunId: runId, name});
+const subagent = (runId: string, name: string, metadata?: unknown): Wire => ({type: 'SUBAGENT_STARTED', subagentRunId: runId, name, ...(metadata === undefined ? {} : {metadata})});
 const wordsOf = (runId: string | undefined, messageId: string, delta: string): Wire[] => {
   const who = runId ? {subagentRunId: runId} : {};
   return [
@@ -97,6 +97,24 @@ describe('who says what', () => {
     expect(log).toContain('subagent:r2:sales-analyst');
     expect(log).toContain('delta:x:One.@r1');
     expect(log).toContain('delta:y:Two.@r2');
+  });
+
+  it('hands over what a run was asked, when the start event says', async () => {
+    const server = scripted([started, subagent('r1', 'sales-analyst', {task: 'Sajan'}), subagent('r2', 'sales-analyst', {task: 'kunjumon'}), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('subagent:r1:sales-analyst:Sajan');
+    expect(log).toContain('subagent:r2:sales-analyst:kunjumon');
+  });
+
+  it('ignores a task that is not text, and metadata with no task', async () => {
+    // (The AG-UI client itself refuses metadata that is not an object, so that never reaches the page.)
+    const server = scripted([started, subagent('r1', 'a', {task: 42}), subagent('r2', 'b', {}), subagent('r3', 'c'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('subagent:r1:a');
+    expect(log).toContain('subagent:r2:b');
+    expect(log).toContain('subagent:r3:c');
   });
 
   it('hands over the run with the reasoning of a sub-agent', async () => {

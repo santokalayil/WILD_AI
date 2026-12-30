@@ -80,4 +80,19 @@ describe('WorkBlock: icons and who thought what', () => {
   it('calls a run it was never told about "Agent"', () => {
     expect(html(finishWork(workReasoning(newWork(), 'x', 'notes', 'ghost')))).toMatch(/Agent[^<]*·[^<]*Reasoning summary/);
   });
+
+  it('shows what each run was asked next to its name in the reasoning', () => {
+    let work = workReasoning(newWork(), 'a', 'first notes', 'r1');
+    work = workReasoning(work, 'b', 'second notes', 'r2');
+    let runs = addRun(NO_RUNS, 'r1', 'sales-analyst', 1, 'Sajan');
+    runs = addRun(runs, 'r2', 'sales-analyst', 1, 'kunjumon');
+    const out = html(finishWork(work), runs);
+    expect(out).toMatch(/sales-analyst #1[\s\S]*Sajan/);
+    expect(out).toMatch(/sales-analyst #2[\s\S]*kunjumon/);
+  });
+
+  it('writes the question as plain text', () => {
+    const out = html(finishWork(workReasoning(newWork(), 'a', 'notes', 'r1')), addRun(NO_RUNS, 'r1', 'x', 1, '<b>bad</b>'));
+    expect(out).not.toContain('<b>');
+  });
 });

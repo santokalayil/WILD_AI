@@ -1,7 +1,7 @@
 import {Icon} from './Icon';
 import {iconFor} from './icons';
 import {finishedLabel} from './steps';
-import {labelOf, type Runs} from './speakers';
+import {labelOf, taskOf, type Runs} from './speakers';
 import {hasContent, workSummary, type Work} from './work';
 
 // What the agent did in one run, inside the chat just above its answer. Open and live while the agent works; folded to
@@ -32,7 +32,8 @@ export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
       {work.thoughts.map((thought) => (
         <div className="work-reasoning" key={thought.id}>
           <span className="who">
-            <Icon name="reasoning" /> {labelOf(runs, thought.run) ?? 'Agent'} · Reasoning summary
+            <Icon name="reasoning" /> {labelOf(runs, thought.run) ?? 'Agent'}
+            {taskOf(runs, thought.run) && <span className="task" title={taskOf(runs, thought.run)}>{taskOf(runs, thought.run)}</span>} · Reasoning summary
           </span>
           <p>{thought.text}</p>
         </div>

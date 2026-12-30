@@ -4,8 +4,9 @@
 export interface SessionHandlers {
   onText(text: string): void;
   /** A sub-agent run has started. Everything it says or does after this carries its `run` id; the main agent's carries none.
-   *  The name is the agent's, so two runs of one agent have the same name and different ids. */
-  onSubagent(run: string, name: string): void;
+   *  The name is the agent's, so two runs of one agent have the same name and different ids. `task` is what the run was
+   *  asked, when the agent said (it tells two runs of one agent apart). */
+  onSubagent(run: string, name: string, task?: string): void;
   /** A piece of a message that is still being written; pieces with the same id belong to one message. `run` is the
    *  sub-agent run that wrote it, none for the main agent. */
   onTextDelta(id: string, text: string, run?: string): void;

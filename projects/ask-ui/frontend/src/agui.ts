@@ -156,7 +156,10 @@ export class AguiSession implements Session {
   private subscriber(): AgentSubscriber {
     return {
       onSubagentStartedEvent: ({event}) => {
-        this.handlers.onSubagent(event.subagentRunId, event.name);
+        // What the run was asked is in the event's metadata under "task": our convention, since AG-UI's own
+        // `description` is what the sub-agent is for, the same for every run of it.
+        const task = (event.metadata as {task?: unknown} | null | undefined)?.task;
+        this.handlers.onSubagent(event.subagentRunId, event.name, typeof task === 'string' ? task : undefined);
       },
       onTextMessageContentEvent: ({event}) => {
         if (this.held) this.held.push([event.messageId, event.delta, event.subagentRunId]);
