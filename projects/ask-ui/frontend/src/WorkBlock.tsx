@@ -3,15 +3,16 @@ import {Icon} from './Icon';
 import {iconFor} from './icons';
 import {finishedLabel} from './steps';
 import {labelOf, taskOf, type Runs} from './speakers';
-import {hasContent, workSummary, type Thought, type Work} from './work';
+import {hasContent, workSummary, type Call, type Thought, type Work} from './work';
 
 // What the agent did in one run, inside the chat just above its answer. Open and live while the agent works; folded to
 // one line when the run is over, with everything still inside and one click away. The words that come from the model
 // (the reasoning summary) go in as plain text: React escapes them. It says "summary" because that is what it is.
 //
-// WHY the reasoning sits among the steps and not under them: a block is drawn where it began (`thought.at` is how many
-// steps were kept by then). When all the blocks were drawn under all the steps, one that arrived after two steps was
-// pushed down by every step that came later, and the order on screen was not the order things happened.
+// WHY the reasoning and the tool calls sit among the steps and not under them: each is drawn where it began (`at` is how
+// many steps were kept by then). When they were all drawn under all the steps, one that arrived after two steps was
+// pushed down by every step that came later, and the order on screen was not the order things happened. `order` breaks
+// a tie between a call and a block that arrived at the same place; calls with nothing between them share one list.
 export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
   if (!work.running && !hasContent(work)) return null;
   const {done, current} = work.steps;
@@ -35,45 +36,70 @@ export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
     );
     from = to;
   };
-  for (const thought of work.thoughts) {
-    stepsUpTo(Math.min(thought.at, lines.length));
-    timeline.push(<ThoughtView thought={thought} runs={runs} running={work.running} key={`thought-${thought.id}`} />);
+  let group: Call[] = [];
+  const callsSoFar = () => {
+    if (group.length === 0) return;
+    timeline.push(<CallList calls={group} runs={runs} key={`calls-${group[0].id}`} />);
+    group = [];
+  };
+  const extras = [
+    ...work.thoughts.map((thought) => ({at: thought.at, order: thought.order, thought})),
+    ...work.calls.map((call) => ({at: call.at, order: call.order, call})),
+  ].sort((a, b) => a.at - b.at || a.order - b.order);
+  for (const extra of extras) {
+    const to = Math.min(extra.at, lines.length);
+    if (to > from) {
+      callsSoFar(); // a step comes between, so the calls before it are a list of their own
+      stepsUpTo(to);
+    }
+    if ('call' in extra) {
+      group.push(extra.call);
+    } else {
+      callsSoFar();
+      timeline.push(<ThoughtView thought={extra.thought} runs={runs} running={work.running} key={`thought-${extra.thought.id}`} />);
+    }
   }
+  callsSoFar();
   stepsUpTo(lines.length);
 
   return (
     <details className="work" open={work.running}>
       <summary>{work.running ? 'Working…' : workSummary(work)}</summary>
       {timeline}
-      {work.calls.length > 0 && (
-        <ul className="calls">
-          {work.calls.map((call) => {
-            const who = labelOf(runs, call.run);
-            return (
-              <li key={call.id}>
-                <details className="call">
-                  <summary>
-                    <Icon name={iconFor(call.name === 'task' ? 'subagent' : 'tool')} />
-                    <span className="call-name">{call.name}</span>
-                    {who && <span className="call-who">{who}</span>}
-                  </summary>
-                  <div className="call-args">
-                    <span className="call-label">Arguments</span>
-                    <pre>{call.args}</pre>
-                  </div>
-                  {call.result !== undefined && (
-                    <div className="call-result">
-                      <span className="call-label">Result</span>
-                      <pre>{call.result}</pre>
-                    </div>
-                  )}
-                </details>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </details>
+  );
+}
+
+// Tool calls that arrived with no step between them: one folded row each. The arguments and the result are the agent's
+// own words and data, shown as plain text.
+function CallList({calls, runs}: {calls: Call[]; runs: Runs}) {
+  return (
+    <ul className="calls">
+      {calls.map((call) => {
+        const who = labelOf(runs, call.run);
+        return (
+          <li key={call.id}>
+            <details className="call">
+              <summary>
+                <Icon name={iconFor(call.name === 'task' ? 'subagent' : 'tool')} />
+                <span className="call-name">{call.name}</span>
+                {who && <span className="call-who">{who}</span>}
+              </summary>
+              <div className="call-args">
+                <span className="call-label">Arguments</span>
+                <pre>{call.args}</pre>
+              </div>
+              {call.result !== undefined && (
+                <div className="call-result">
+                  <span className="call-label">Result</span>
+                  <pre>{call.result}</pre>
+                </div>
+              )}
+            </details>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
