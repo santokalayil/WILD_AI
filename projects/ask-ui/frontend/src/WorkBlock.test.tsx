@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 
 import {WorkBlock} from './WorkBlock';
 import {NO_RUNS, addRun, type Runs} from './speakers';
-import {finishWork, newWork, workReasoning, workStatus} from './work';
+import {finishWork, newWork, workCall, workReasoning, workStatus} from './work';
 
 const html = (work: ReturnType<typeof newWork>, runs: Runs = NO_RUNS) => renderToStaticMarkup(<WorkBlock work={work} runs={runs} />);
 const done = (...lines: string[]) => finishWork(lines.reduce((work, line) => workStatus(work, line), newWork())); // not `reduce(workStatus, …)`: reduce passes the index as a third argument
@@ -94,5 +94,52 @@ describe('WorkBlock: icons and who thought what', () => {
   it('writes the question as plain text', () => {
     const out = html(finishWork(workReasoning(newWork(), 'a', 'notes', 'r1')), addRun(NO_RUNS, 'r1', 'x', 1, '<b>bad</b>'));
     expect(out).not.toContain('<b>');
+  });
+
+  it('lists each tool call with its name, arguments and result as plain text', () => {
+    const work = finishWork(workCall(newWork(), {id: 'c1', name: 'get_sales', args: '{"customer_name": "Sajan"}', result: 'Sajan: 120, 90'}));
+    const out = html(work);
+    expect(out).toContain('get_sales');
+    expect(out).toContain('customer_name');
+    expect(out).toContain('Sajan: 120, 90');
+    expect(out).toMatch(/class="calls"/);
+  });
+
+  it('shows no list when there are no calls', () => {
+    expect(html(finishWork(workStatus(newWork(), 'Reading…')))).not.toContain('class="calls"');
+  });
+
+  it('shows no result part for a call that has none yet', () => {
+    const out = html(workCall(newWork(), {id: 'c1', name: 'get_sales', args: '{}'}));
+    expect(out).toContain('get_sales');
+    expect(out).not.toContain('class="call-result"');
+  });
+
+  it('writes the arguments and the result as text, so a tool cannot inject markup', () => {
+    const out = html(finishWork(workCall(newWork(), {id: 'c1', name: '<i>x</i>', args: '<img src=x onerror=alert(1)>', result: '<script>alert(1)</script>'})));
+    expect(out).not.toContain('<img');
+    expect(out).not.toContain('<script');
+    expect(out).not.toContain('<i>x');
+  });
+
+  it('says which run made a call, with the number when the name is shared', () => {
+    let work = workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}', run: 'r1'});
+    work = workCall(work, {id: 'b', name: 'get_sales', args: '{}', run: 'r2'});
+    let runs = addRun(NO_RUNS, 'r1', 'sales-analyst', 1);
+    runs = addRun(runs, 'r2', 'sales-analyst', 1);
+    const out = html(finishWork(work), runs);
+    expect(out).toContain('sales-analyst #1');
+    expect(out).toContain('sales-analyst #2');
+  });
+
+  it('gives a call of the main agent no run label', () => {
+    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})))).not.toContain('class="call-who"');
+  });
+
+  it('uses the sub-agent icon for the task tool and the tool icon for the rest', () => {
+    const task = html(finishWork(workCall(newWork(), {id: 'a', name: 'task', args: '{}'})));
+    const other = html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})));
+    expect(task).toContain('data-icon="subagent"');
+    expect(other).toContain('data-icon="tool"');
   });
 });

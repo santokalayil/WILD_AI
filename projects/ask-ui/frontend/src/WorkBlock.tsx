@@ -29,6 +29,34 @@ export function WorkBlock({work, runs}: {work: Work; runs: Runs}) {
           )}
         </ul>
       </div>
+      {work.calls.length > 0 && (
+        <ul className="calls">
+          {work.calls.map((call) => {
+            const who = labelOf(runs, call.run);
+            return (
+              <li key={call.id}>
+                <details className="call">
+                  <summary>
+                    <Icon name={iconFor(call.name === 'task' ? 'subagent' : 'tool')} />
+                    <span className="call-name">{call.name}</span>
+                    {who && <span className="call-who">{who}</span>}
+                  </summary>
+                  <div className="call-args">
+                    <span className="call-label">Arguments</span>
+                    <pre>{call.args}</pre>
+                  </div>
+                  {call.result !== undefined && (
+                    <div className="call-result">
+                      <span className="call-label">Result</span>
+                      <pre>{call.result}</pre>
+                    </div>
+                  )}
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {work.thoughts.map((thought) => (
         <div className="work-reasoning" key={thought.id}>
           <span className="who">

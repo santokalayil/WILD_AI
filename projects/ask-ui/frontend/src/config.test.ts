@@ -8,16 +8,25 @@ describe('readConfig', () => {
   });
 
   it('has no transport setting: the page always talks AG-UI, and an old ?transport= link changes nothing', () => {
-    expect(DEFAULTS).toEqual({staggerWidgets: true, showReasoning: true, progress: 'inline'});
-    expect(readConfig('?transport=sse')).toEqual({staggerWidgets: true, showReasoning: true, progress: 'inline'});
-    expect(readConfig('?transport=ag-ui&stagger=off')).toEqual({staggerWidgets: false, showReasoning: true, progress: 'inline'});
+    expect(DEFAULTS).toEqual({staggerWidgets: true, showReasoning: true, showToolCalls: true, progress: 'inline'});
+    expect(readConfig('?transport=sse')).toEqual({staggerWidgets: true, showReasoning: true, showToolCalls: true, progress: 'inline'});
+    expect(readConfig('?transport=ag-ui&stagger=off')).toEqual({staggerWidgets: false, showReasoning: true, showToolCalls: true, progress: 'inline'});
   });
 
   it('shows the reasoning summary by default and hides it with ?reasoning=off', () => {
     expect(readConfig('').showReasoning).toBe(true);
     expect(readConfig('?reasoning=off').showReasoning).toBe(false);
-    expect(readConfig('?reasoning=0&stagger=on')).toEqual({staggerWidgets: true, showReasoning: false, progress: 'inline'});
+    expect(readConfig('?reasoning=0&stagger=on')).toEqual({staggerWidgets: true, showReasoning: false, showToolCalls: true, progress: 'inline'});
     expect(readConfig('?reasoning=maybe').showReasoning).toBe(true); // an unknown value keeps the default
+  });
+
+  it('shows the list of tool calls by default and hides it with ?calls=off', () => {
+    expect(DEFAULTS.showToolCalls).toBe(true);
+    expect(readConfig('').showToolCalls).toBe(true);
+    expect(readConfig('?calls=off').showToolCalls).toBe(false);
+    expect(readConfig('?calls=0').showToolCalls).toBe(false);
+    expect(readConfig('?calls=on', {...DEFAULTS, showToolCalls: false}).showToolCalls).toBe(true);
+    expect(readConfig('?calls=maybe').showToolCalls).toBe(true); // an unknown value keeps the default
   });
 
   it.each(['?stagger=off', '?stagger=0', '?stagger=false', '?x=1&stagger=OFF'])('turns the fade off with %s', (search) => {

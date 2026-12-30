@@ -1,11 +1,17 @@
 // Settings for the page. Change a default here, or override one for a single visit with a URL parameter,
-// with no rebuild: http://localhost:8000/?stagger=off, ?reasoning=off or ?progress=bottom
+// with no rebuild: http://localhost:8000/?stagger=off, ?reasoning=off, ?calls=off or ?progress=bottom
 
 export interface PageConfig {
   /** Fade widgets in, and when several arrive together show them one after another (see `nextReveal`). */
   staggerWidgets: boolean;
   /** Show the model's reasoning summary when the agent sends one. (A bundle that does not ask for it sends none.) */
   showReasoning: boolean;
+  /**
+   * Show each turn's tool calls (the tool, its arguments and what it gave back) as a list inside the turn's block. They
+   * can hold customer data, so the agent has its own switches too (`tool_calls`, `tool_results` in widgets.toml); this
+   * one only hides them on the page. It needs `progress: 'inline'`.
+   */
+  showToolCalls: boolean;
   /**
    * Where what the agent is doing (the steps, and the reasoning summary) is shown. `inline`: in a block inside each
    * turn, above its answer, kept after the turn. `bottom`: one box above the message box, reset on each question.
@@ -17,7 +23,7 @@ export interface PageConfig {
 export type Progress = 'inline' | 'bottom' | 'off';
 const PROGRESS: ReadonlySet<string> = new Set<Progress>(['inline', 'bottom', 'off']);
 
-export const DEFAULTS: PageConfig = {staggerWidgets: true, showReasoning: true, progress: 'inline'};
+export const DEFAULTS: PageConfig = {staggerWidgets: true, showReasoning: true, showToolCalls: true, progress: 'inline'};
 
 const ON = new Set(['on', '1', 'true']);
 const OFF = new Set(['off', '0', 'false']);
@@ -33,6 +39,7 @@ export function readConfig(search: string, defaults: PageConfig = DEFAULTS): Pag
   return {
     staggerWidgets: choose('stagger', defaults.staggerWidgets),
     showReasoning: choose('reasoning', defaults.showReasoning),
+    showToolCalls: choose('calls', defaults.showToolCalls),
     progress: PROGRESS.has(place) ? (place as Progress) : defaults.progress,
   };
 }

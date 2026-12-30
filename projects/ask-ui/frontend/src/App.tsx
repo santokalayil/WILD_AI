@@ -13,7 +13,7 @@ import {NO_RUNS, addRun, labelOf, taskOf, type Runs} from './speakers';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
 import {WorkBlock} from './WorkBlock';
-import {finishWork, newWork, settle, updateLastWork, updateWork, workReasoning, workStatus} from './work';
+import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus} from './work';
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -26,7 +26,7 @@ function sessionId(): string {
 }
 
 export default function App() {
-  const [{progress, showReasoning}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning= for one visit
+  const [{progress, showReasoning, showToolCalls}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning=, ?calls= for one visit
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [kinds, setKinds] = useState<Record<string, string>>({}); // what kind of step each line of the bottom box is, for its icon
@@ -61,6 +61,14 @@ export default function App() {
         if (!showReasoning) return;
         if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text, run)));
         else if (bottom) setReasoning((current) => addReasoning(current, id, text));
+      },
+      onToolCall: (id, name, args, run) => {
+        if (!inline || !showToolCalls) return; // the list lives in the turn's block, so only the inline view has it
+        // A paused run that resumes reports its question's call again; the block that has it keeps the one row.
+        setItems((list) => (hasCall(list, id) ? list : updateWork(list, (work) => workCall(work, {id, name, args, run}))));
+      },
+      onToolResult: (id, content) => {
+        if (inline && showToolCalls) setItems((list) => setCallResult(list, id, content));
       },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
       onError: (text) => setItems((list) => [...list, {kind: 'error', text}]),

@@ -76,6 +76,13 @@ h1 { font-size: 18px; margin: 0 0 12px; }
 
 /* Who says what: a sub-agent's message and its reasoning carry the agent's name and icon. */
 .who { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 600; color: #57606a; }
+.calls { list-style: none; margin: 6px 0 0; padding: 0; font-size: 0.85em; }
+.calls .call summary { display: flex; align-items: center; gap: 0.4em; cursor: pointer; color: #57606a; }
+.calls .call-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.calls .call-who { color: #8250df; }
+.calls .call-who::before { content: '· '; }
+.calls .call-label { display: block; margin: 4px 0 2px; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.04em; color: #8c959f; }
+.calls pre { margin: 0; padding: 6px 8px; max-height: 12em; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #f6f8fa; border-radius: 6px; }
 .who .task { font-weight: 400; max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who .task::before { content: '· '; }
 .bubble.sub { border-left: 3px solid #8250df; }

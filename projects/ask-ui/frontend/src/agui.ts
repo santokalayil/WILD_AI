@@ -8,7 +8,7 @@
 //    and the answer goes back as the next run's `resume`, one entry per open question. The spec wants one resume
 //    to cover every open question, so with several forms the page waits until each is answered or skipped.
 
-import {HttpAgent, type AgentSubscriber} from '@ag-ui/client';
+import {HttpAgent, contentToText, type AgentSubscriber} from '@ag-ui/client';
 import type {Session, SessionHandlers} from './session';
 
 /** The activity type of an A2UI screen. Part of the convention used across the AG-UI ecosystem. */
@@ -49,6 +49,8 @@ export class AguiSession implements Session {
   private open: OpenQuestion[] = [];
   private readonly collected = new Map<string, ResumeEntry>();
   private reported = false;
+  /** The tool calls being written: their pieces arrive between a start and an end, mixed when calls run in parallel. */
+  private readonly calls = new Map<string, {name: string; run?: string; args: string}>();
   /**
    * While the skip that typing causes is running, what the agent says in reply waits here. The reply to a skip ("the
    * selection was canceled") is not for the user: they typed something else and want the answer to that. It is let
@@ -169,6 +171,22 @@ export class AguiSession implements Session {
         if (this.held) return; // a skip's steps are not worth a line
         const kind = (event.metadata as {kind?: unknown} | undefined)?.kind;
         this.handlers.onStatus(event.stepName, {kind: typeof kind === 'string' ? kind : undefined, run: event.subagentRunId});
+      },
+      onToolCallStartEvent: ({event}) => {
+        this.calls.set(event.toolCallId, {name: event.toolCallName, run: event.subagentRunId, args: ''});
+      },
+      onToolCallArgsEvent: ({event}) => {
+        const call = this.calls.get(event.toolCallId);
+        if (call) call.args += event.delta;
+      },
+      onToolCallEndEvent: ({event}) => {
+        const call = this.calls.get(event.toolCallId);
+        this.calls.delete(event.toolCallId);
+        if (call && !this.held) this.handlers.onToolCall(event.toolCallId, call.name, call.args, call.run);
+      },
+      onToolCallResultEvent: ({event}) => {
+        // AG-UI allows a result to be text or a list of parts; the page shows text, and the library's own helper flattens it.
+        if (!this.held) this.handlers.onToolResult(event.toolCallId, contentToText(event.content));
       },
       onReasoningMessageContentEvent: ({event}) => {
         if (!this.held) this.handlers.onReasoningDelta(event.messageId, event.delta, event.subagentRunId);

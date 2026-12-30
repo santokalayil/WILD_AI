@@ -54,6 +54,8 @@ function recorder() {
     onTextDelta: (id, text, run) => log.push(`delta:${id}:${text}${run ? `@${run}` : ''}`),
     onStatus: (text, info) => log.push(`status:${text}${info?.kind ? `#${info.kind}` : ''}${info?.run ? `@${info.run}` : ''}`),
     onReasoningDelta: (id, text, run) => log.push(`reasoning:${id}:${text}${run ? `@${run}` : ''}`),
+    onToolCall: (id, name, args, run) => log.push(`call:${id}:${name}:${args}${run ? `@${run}` : ''}`),
+    onToolResult: (id, content) => log.push(`result:${id}:${content}`),
     onA2ui: (message) => {
       log.push(`a2ui:${JSON.stringify(message)}`);
     },
@@ -524,5 +526,87 @@ describe("the model's reasoning summary", () => {
     const {session, log} = sessionFor(server);
     await session.sendText('go');
     expect(log.some((line) => line.startsWith('status:') || line.startsWith('text:') || line.startsWith('delta:'))).toBe(false);
+  });
+});
+
+// --- tool calls: the page is told what each call used and what it gave back --------------------------------------
+
+const toolCall = (id: string, name: string, args: string[], runId?: string): Wire[] => {
+  const who = runId ? {subagentRunId: runId} : {};
+  return [
+    {type: 'TOOL_CALL_START', toolCallId: id, toolCallName: name, ...who},
+    ...args.map((delta) => ({type: 'TOOL_CALL_ARGS', toolCallId: id, delta, ...who})),
+    {type: 'TOOL_CALL_END', toolCallId: id, ...who},
+  ];
+};
+const toolResult = (id: string, content: string, runId?: string): Wire => ({
+  type: 'TOOL_CALL_RESULT',
+  messageId: `res-${id}`,
+  toolCallId: id,
+  content,
+  role: 'tool',
+  ...(runId ? {subagentRunId: runId} : {}),
+});
+
+describe('tool calls', () => {
+  it('hands over a call whole, with its arguments put together from the pieces', async () => {
+    const server = scripted([started, ...toolCall('c1', 'get_sales', ['{"customer', '_name": "Sajan"}']), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log.filter((line) => line.startsWith('call:'))).toEqual(['call:c1:get_sales:{"customer_name": "Sajan"}']);
+  });
+
+  it('hands over what the tool gave back, with the id of its call', async () => {
+    const server = scripted([started, ...toolCall('c1', 'get_sales', ['{}']), toolResult('c1', 'Sajan: 120, 90'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('result:c1:Sajan: 120, 90');
+  });
+
+  it('shows a result that arrives as a list of text parts as one text', async () => {
+    const parts = [{type: 'text', text: 'Sajan: '}, {type: 'text', text: '120'}];
+    const server = scripted([started, ...toolCall('c1', 'get_sales', ['{}']), {...toolResult('c1', ''), content: parts}, finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('result:c1:Sajan: 120');
+  });
+
+  it('says which run made a call, once the run was announced', async () => {
+    const server = scripted([started, subagent('r1', 'sales-analyst'), ...toolCall('c1', 'get_sales', ['{}'], 'r1'), toolResult('c1', 'ok', 'r1'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('call:c1:get_sales:{}@r1');
+  });
+
+  it('a call of the main agent has no run', async () => {
+    const server = scripted([started, ...toolCall('c1', 'get_sales', ['{}']), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('call:c1:get_sales:{}');
+  });
+
+  it('keeps parallel calls apart by their ids, even when their pieces arrive mixed', async () => {
+    const server = scripted([
+      started,
+      {type: 'TOOL_CALL_START', toolCallId: 'a', toolCallName: 'get_sales'},
+      {type: 'TOOL_CALL_START', toolCallId: 'b', toolCallName: 'get_sales'},
+      {type: 'TOOL_CALL_ARGS', toolCallId: 'a', delta: '{"n":1}'},
+      {type: 'TOOL_CALL_ARGS', toolCallId: 'b', delta: '{"n":2}'},
+      {type: 'TOOL_CALL_END', toolCallId: 'a'},
+      {type: 'TOOL_CALL_END', toolCallId: 'b'},
+      finished(),
+    ]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('call:a:get_sales:{"n":1}');
+    expect(log).toContain('call:b:get_sales:{"n":2}');
+  });
+
+  it('does not show the calls of the skip that typing causes', async () => {
+    const server = scripted([started, ...message('m0', 'Which one?'), paused(question('i1', 'f1'))], [started, ...toolCall('c9', 'noise', ['{}']), toolResult('c9', 'x'), finished()], [started, finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('details');
+    await session.sendText('something else');
+    expect(log.filter((line) => line.startsWith('call:') || line.startsWith('result:'))).toEqual([]);
   });
 });

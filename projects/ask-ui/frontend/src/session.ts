@@ -16,6 +16,11 @@ export interface SessionHandlers {
   /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript.
    *  `run` is the sub-agent run that thought it, none for the main agent. */
   onReasoningDelta(id: string, text: string, run?: string): void;
+  /** A tool was called: its name, its arguments as text (JSON, possibly cut) and the sub-agent run that made the call,
+   *  none for the main agent. Not part of the transcript. */
+  onToolCall(id: string, name: string, args: string, run?: string): void;
+  /** What the tool of the call with this id gave back, as text (possibly cut). */
+  onToolResult(id: string, content: string): void;
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;

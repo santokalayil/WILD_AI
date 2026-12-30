@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {finishWork, hasContent, newWork, settle, updateLastWork, updateWork, workReasoning, workStatus, workSummary} from './work';
+import {MAX_CALLS, finishWork, hasCall, hasContent, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus, workSummary} from './work';
 import type {Item} from './transcript';
 
 describe("a turn's work block", () => {
@@ -162,5 +162,65 @@ describe('what kind of step a line is, and who thought what', () => {
 
   it('still says there is reasoning to show, as before', () => {
     expect(hasContent(finishWork(workReasoning(newWork(), 'r1', 'notes', 'r1')))).toBe(true);
+  });
+});
+
+describe('the tool calls of a turn', () => {
+  const sales = {id: 'c1', name: 'get_sales', args: '{"customer_name": "Sajan"}'};
+
+  it('starts with none, and a call is added in the order it was made', () => {
+    expect(newWork().calls).toEqual([]);
+    const work = workCall(workCall(newWork(), sales), {id: 'c2', name: 'task', args: '{}', run: 'r1'});
+    expect(work.calls.map((call) => call.id)).toEqual(['c1', 'c2']);
+    expect(work.calls[1].run).toBe('r1');
+  });
+
+  it('counts as something to show, even when there are no steps or reasoning', () => {
+    expect(hasContent(finishWork(newWork()))).toBe(false);
+    expect(hasContent(finishWork(workCall(newWork(), sales)))).toBe(true);
+  });
+
+  it('is named in the one-line summary of a finished block', () => {
+    const work = finishWork(workCall(workCall(newWork(), sales), {...sales, id: 'c2'}));
+    expect(workSummary(work)).toContain('2 tool calls');
+    expect(workSummary(finishWork(workCall(newWork(), sales)))).toContain('1 tool call');
+  });
+
+  it('keeps the newest calls when a turn makes very many', () => {
+    let work = newWork();
+    for (let n = 1; n <= MAX_CALLS + 5; n++) work = workCall(work, {id: `c${n}`, name: 't', args: '{}'});
+    expect(work.calls).toHaveLength(MAX_CALLS);
+    expect(work.calls[0].id).toBe('c6');
+  });
+
+  it('ignores a call it already has, which is how a resumed run repeats the question form', () => {
+    const work = workCall(workCall(newWork(), sales), sales);
+    expect(work.calls).toHaveLength(1);
+  });
+
+  it('puts what a tool gave back on its call, found by id in any block of the chat', () => {
+    const first: Item = {kind: 'work', work: finishWork(workCall(newWork(), sales))};
+    const second: Item = {kind: 'work', work: workCall(newWork(), {id: 'c2', name: 'task', args: '{}'})};
+    const items = setCallResult([first, {kind: 'agent', text: 'hi'}, second], 'c1', 'Sajan: 120');
+    expect((items[0] as Extract<Item, {kind: 'work'}>).work.calls[0].result).toBe('Sajan: 120');
+    expect((items[2] as Extract<Item, {kind: 'work'}>).work.calls[0].result).toBeUndefined();
+  });
+
+  it('leaves the chat as it is when a result names a call it never saw', () => {
+    const items: Item[] = [{kind: 'work', work: workCall(newWork(), sales)}];
+    expect(setCallResult(items, 'nope', 'x')).toBe(items);
+  });
+
+  it('knows whether any block of the chat already has a call', () => {
+    const items: Item[] = [{kind: 'user', text: 'q'}, {kind: 'work', work: workCall(newWork(), sales)}];
+    expect(hasCall(items, 'c1')).toBe(true);
+    expect(hasCall(items, 'c2')).toBe(false);
+  });
+
+  it('makes a new block below words that came after the last block, as steps do', () => {
+    const items: Item[] = [{kind: 'work', work: newWork()}, {kind: 'agent', text: 'words'}];
+    const next = updateWork(items, (work) => workCall(work, sales));
+    expect(next).toHaveLength(3);
+    expect((next[2] as Extract<Item, {kind: 'work'}>).work.calls).toHaveLength(1);
   });
 });
