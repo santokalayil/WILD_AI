@@ -6,14 +6,13 @@ from fastapi.testclient import TestClient
 from ask_ui.ag_ui_proxy import AgUiProxy
 from ask_ui.app import create_app
 from ask_ui.config import ag_ui_proxy_from_env
-from ask_ui.demo import DemoTurnRunner
 
 EVENTS = b'data: {"type":"RUN_STARTED","threadId":"t","runId":"r"}\n\ndata: {"type":"RUN_FINISHED","threadId":"t","runId":"r"}\n\n'
 
 
 def client_for(handler):
     proxy = AgUiProxy("http://agent.test/", transport=httpx2.MockTransport(handler))
-    return TestClient(create_app(DemoTurnRunner(), ag_ui=proxy))
+    return TestClient(create_app(proxy))
 
 
 def test_the_body_goes_to_the_agents_ag_ui_route_unchanged_and_the_events_come_back():
@@ -84,12 +83,8 @@ def test_an_agent_that_cannot_be_reached_is_a_502_with_a_fixed_sentence():
     assert "secret" not in response.text
 
 
-def test_without_a_proxy_there_is_no_such_route():
-    app = create_app(DemoTurnRunner())  # the demo agent does not speak AG-UI
-    assert TestClient(app).post("/api/ag-ui", content=b"{}").status_code == 404
-
-
-def test_the_proxy_comes_from_agent_url_and_is_absent_without_it():
-    assert ag_ui_proxy_from_env({}) is None
-    proxy = ag_ui_proxy_from_env({"AGENT_URL": "http://localhost:9000/"})
-    assert isinstance(proxy, AgUiProxy) and proxy.base_url == "http://localhost:9000"
+def test_the_proxy_comes_from_agent_url_and_defaults_to_where_ask_agent_normally_runs():
+    proxy = ag_ui_proxy_from_env({"AGENT_URL": "http://agent.example:9000/"})
+    assert isinstance(proxy, AgUiProxy) and proxy.base_url == "http://agent.example:9000"
+    assert ag_ui_proxy_from_env({}).base_url == "http://localhost:9000"
+    assert ag_ui_proxy_from_env({"AGENT_URL": "  "}).base_url == "http://localhost:9000"
