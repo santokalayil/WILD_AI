@@ -78,8 +78,9 @@ class Agent(ABC):
         or None when it sent nothing.
 
         `answers` is the other way to answer questions the agent asked (see `InterruptEvent`): the answer to
-        each open question, by its interrupt id. When it is given, `message` is not used. It must cover every
-        open question and nothing else, or the turn raises `ResumeError` and the questions stay open.
+        each open question, by its interrupt id (`cancelled()` for one the user walked away from). When it is
+        given, `message` is not used. It must cover every open question and nothing else, or the turn raises
+        `ResumeError` and the questions stay open.
         """
 
 
@@ -92,6 +93,11 @@ def parse_action(message: str) -> dict[str, Any] | None:
     if isinstance(data, dict) and isinstance(data.get("action"), dict):
         return data["action"]
     return None
+
+
+def cancelled() -> dict[str, Any]:
+    """The answer to a question the user walked away from. It goes in `answers` like any other answer."""
+    return {"cancelled": True}
 
 
 def action_message(name: str, context: dict[str, Any]) -> str:

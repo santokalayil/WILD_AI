@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
 from support import FakeChat, collapse
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, parse_action
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, cancelled, parse_action
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
 from ask_agent.widgets import WidgetConfig
@@ -743,3 +743,61 @@ def test_over_ag_ui_two_open_questions_come_back_as_two_interrupts_and_one_resum
     both = run("r3", [{"interruptId": i["id"], "status": "resolved", "payload": {"customer_name": n}}
                       for i, n in zip(interrupts, "ab")])
     assert both[-1]["type"] == "RUN_FINISHED" and "Both done." in "".join(e.get("delta", "") for e in both)
+
+
+# --- a question the user walked away from: the agent is told, and carries on -------------------------
+
+def tool_results(agent, session="s1"):
+    state = agent.graph.get_state({"configurable": {"thread_id": session}}).values["messages"]
+    return sorted((json.loads(m.content) for m in state if m.type == "tool"), key=lambda r: str(r))
+
+
+def test_a_cancelled_question_tells_the_model_and_the_run_carries_on():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Understood, no customer then."))
+    pause = raw_turn(agent, "customer details")[-1]
+    assert answered(agent, {pause.id: cancelled()}) == [TextEvent("Understood, no customer then.")]
+    (result,) = tool_results(agent)
+    assert result["cancelled"] is True and "not to answer" in result["note"]
+    assert pending_ids(agent) == set()
+
+
+def test_one_answered_and_one_cancelled_in_the_same_resume():
+    agent = scripted_agent(two_asks(), AIMessage(content="Done."))
+    a, b = [e for e in raw_turn(agent, "two customers") if isinstance(e, InterruptEvent)]
+    assert answered(agent, {a.id: {"customer_name": "sajan"}, b.id: cancelled()}) == [TextEvent("Done.")]
+    results = tool_results(agent)
+    assert {"customer_name": "sajan"} in results and any(r.get("cancelled") for r in results)
+
+
+def test_all_open_questions_cancelled():
+    agent = scripted_agent(two_asks(), AIMessage(content="Fine."))
+    a, b = [e for e in raw_turn(agent, "two customers") if isinstance(e, InterruptEvent)]
+    assert answered(agent, {a.id: cancelled(), b.id: cancelled()}) == [TextEvent("Fine.")]
+    assert all(r.get("cancelled") for r in tool_results(agent)) and pending_ids(agent) == set()
+
+
+def test_something_that_is_neither_an_answer_nor_a_cancel_is_still_refused():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="done"))
+    pause = raw_turn(agent, "customer details")[-1]
+    (refusal,) = answered(agent, {pause.id: {"cancelled": False}})
+    assert "fill in" in refusal.text and pending_ids(agent) == {pause.id}
+    (refusal,) = answered(agent, {pause.id: {"cancelled": True, "customer_name": "x"}})
+    assert "fill in" in refusal.text  # a cancel carries nothing else
+
+
+def test_the_schema_shown_to_the_client_is_the_plain_answer_not_the_cancel_alternative():
+    agent = scripted_agent(ASK_CALL)
+    schema = raw_turn(agent, "customer details")[-1].response_schema
+    assert "anyOf" not in schema and "oneOf" not in schema
+    assert schema["required"] == ["customer_name"]  # a cancel is a status, not part of the answer
+
+
+def test_over_ag_ui_a_cancelled_resume_ends_the_pause_and_the_model_carries_on():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Understood, no customer then."), AIMessage(content="Hi again."))
+    run = ag_ui_client(agent)
+    (pause,) = run("r1")[-1]["outcome"]["interrupts"]
+    after = run("r2", [{"interruptId": pause["id"], "status": "cancelled"}])
+    assert after[-1]["type"] == "RUN_FINISHED" and "outcome" not in after[-1]
+    assert "no customer then" in "".join(e.get("delta", "") for e in after)
+    assert pending_ids(agent, "rt2") == set()
+    assert run("r3", text="hello again")[-1]["type"] == "RUN_FINISHED"  # the thread is free for a new question

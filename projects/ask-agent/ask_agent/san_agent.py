@@ -194,10 +194,10 @@ class SanAgent(Agent):
                 for pause in state.interrupts:
                     for form in pause.value["a2ui"]:
                         yield self._sent(session_id, A2uiEvent(form))
-                    # AG-UI wants the pause itself too, with the shape of the answer. LangGraph keeps the
-                    # answer model as given (a class), so turn it into JSON Schema here.
-                    schema = getattr(pause.response_schema, "model_json_schema", None)
-                    yield InterruptEvent(id=pause.id, response_schema=schema() if schema else pause.response_schema)
+                    # AG-UI wants the pause itself too, with the shape of the answer. The tool put the plain
+                    # answer's schema in the value on purpose: LangGraph's own response schema also allows a
+                    # decline, and a decline is a status in AG-UI, not part of the answer.
+                    yield InterruptEvent(id=pause.id, response_schema=pause.value.get("answer_schema"))
                 return
             forms = [A2uiEvent(m) for m in reader.held()]
             problems = [reader.problem()] if reader.problem() else form_problems(forms)

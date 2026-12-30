@@ -51,7 +51,7 @@ from ag_ui.core import (
 )
 
 from ask_agent.logger import get_logger
-from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent, cancelled
 
 log = get_logger(__name__)
 
@@ -85,7 +85,8 @@ def resume_answers(run_input: RunAgentInput) -> dict[str, dict[str, Any]] | None
     """The user's answers to a paused run, by interrupt id, or None when this run is not a resume. Raises
     ValueError when the resume cannot be used, so the caller can answer 422.
 
-    A resume wins over the user messages in the history: a client sends the whole history again, and the last
+    A `cancelled` entry (the user walked away from that question) becomes `cancelled()`; the agent tells the
+    model and the run carries on. A resume wins over the user messages in the history: a client sends the whole history again, and the last
     user message in it is the question that started the paused run, not the answer. Whether the ids are the open
     ones is the agent's to check (it holds the checkpoint); sending the same entry twice is safe, as the spec
     asks, but two different answers for one id are refused."""
@@ -93,13 +94,15 @@ def resume_answers(run_input: RunAgentInput) -> dict[str, dict[str, Any]] | None
         return None
     answers: dict[str, dict[str, Any]] = {}
     for entry in run_input.resume:
-        if entry.status != "resolved":
-            raise ValueError("Only a resolved resume is supported; a cancelled one is not yet.")
-        if not isinstance(entry.payload, dict):
+        if entry.status == "cancelled":  # the user walked away; the spec says no payload, so any is ignored
+            answer = cancelled()
+        elif isinstance(entry.payload, dict):
+            answer = entry.payload
+        else:
             raise ValueError("The resume payload must be a JSON object: the answer.")
-        if answers.get(entry.interrupt_id, entry.payload) != entry.payload:
+        if answers.get(entry.interrupt_id, answer) != answer:
             raise ValueError(f"Two different answers were sent for interrupt {entry.interrupt_id!r}.")
-        answers[entry.interrupt_id] = entry.payload
+        answers[entry.interrupt_id] = answer
     return answers
 
 

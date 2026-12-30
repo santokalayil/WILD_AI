@@ -78,10 +78,13 @@ def test_calling_the_tool_pauses_the_run_with_a_form_for_the_page():
 def test_the_pause_describes_the_expected_answer():
     agent, _ = setup(ASK)
     (pause,) = start(agent)["__interrupt__"]
-    schema = pause.response_schema
+    schema = pause.value["answer_schema"]  # what the client is shown: the answer, without the decline
     assert schema["required"] == ["customer_name"]
     assert schema["properties"]["customer_name"]["minLength"] == 1
     assert schema["additionalProperties"] is False
+    # what LangGraph checks a resume against: that answer, or a decline
+    kinds = [option.get("title") or option.get("$ref") for option in pause.response_schema["anyOf"]]
+    assert len(kinds) == 2 and any("Declined" in str(kind) for kind in kinds)
 
 
 def test_the_answer_goes_back_to_the_model_as_the_tool_result():
@@ -148,7 +151,7 @@ def test_a_dropdown_form_reaches_the_page_as_a_select():
 def test_the_pause_lists_the_options_as_the_only_allowed_answers():
     agent, _ = setup(ASK_PICK)
     (pause,) = start(agent, STRICT_DROPDOWN)["__interrupt__"]
-    assert pause.response_schema["properties"]["customer_name"]["enum"] == ["Sajan", "kunjumon"]
+    assert pause.value["answer_schema"]["properties"]["customer_name"]["enum"] == ["Sajan", "kunjumon"]
 
 
 def test_a_chosen_option_goes_back_to_the_model():

@@ -7,7 +7,7 @@ import json
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent, cancelled
 
 
 class Scripted(Agent):
@@ -329,7 +329,6 @@ def test_a_resume_that_cannot_be_used_is_a_422():
     history = [{"id": "m1", "role": "user", "content": "customer details"}]
     agent = Scripted()
     for body in (
-        resume_input(status="cancelled", messages=history),  # not supported yet
         resume_input(messages=history),  # resolved with no payload
         resume_input(["not", "an", "object"], messages=history),
     ):
@@ -349,3 +348,18 @@ def test_an_id_the_agent_does_not_know_ends_the_run_with_its_own_message_not_the
 
 def test_the_old_rule_for_a_run_with_no_user_message_still_holds():
     assert post(Scripted(), run_input(messages=[])).status_code == 422
+
+
+def test_a_cancelled_entry_reaches_the_agent_as_a_cancel_whatever_it_carries():
+    agent = Scripted([TextEvent("ok")])
+    body = resume_input(status="cancelled")
+    body["resume"].append({"interruptId": "int-2", "status": "cancelled", "payload": {"ignored": True}})
+    body["resume"].append({"interruptId": "int-3", "status": "resolved", "payload": {"customer_name": "a"}})
+    assert post(agent, body).status_code == 200
+    assert agent.answers == [{"int-1": cancelled(), "int-2": cancelled(), "int-3": {"customer_name": "a"}}]
+
+
+def test_the_same_id_cancelled_and_resolved_is_refused():
+    body = resume_input({"customer_name": "a"})
+    body["resume"].append({"interruptId": "int-1", "status": "cancelled"})
+    assert post(Scripted(), body).status_code == 422

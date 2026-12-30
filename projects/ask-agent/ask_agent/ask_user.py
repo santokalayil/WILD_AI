@@ -7,12 +7,12 @@ schema made from the same fields, so an empty or unknown answer is rejected befo
 """
 
 import json
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Union
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from langgraph.types import interrupt
-from pydantic import BeforeValidator, ConfigDict, StringConstraints, create_model
+from pydantic import BaseModel, BeforeValidator, ConfigDict, RootModel, StringConstraints, create_model
 from pydantic import Field as PydanticField
 
 from ask_agent.ask_form import Field as FormField
@@ -46,6 +46,23 @@ def answer_model(fields: list[FormField], kinds: dict[str, str] | None = None, o
     )
 
 
+class Declined(BaseModel):
+    """The user walked away from the question. It is a status, not part of the answer, so the schema the client
+    sees (the plain answer) does not mention it; it is only accepted here, next to an answer."""
+
+    model_config = ConfigDict(extra="forbid")
+    cancelled: Literal[True]
+
+
+def answer_or_declined(model):
+    """Either the answer or a decline, checked by LangGraph when the run resumes. Anything else is refused
+    the same way a blank answer is: nothing is saved and the question stays open."""
+    return RootModel[Union[model, Declined]]
+
+
+DECLINED_NOTE = "The user chose not to answer. Do not ask again unless they bring it up."
+
+
 @labeled("Preparing a question", detail="title")
 @tool
 def ask_user(
@@ -66,8 +83,14 @@ def ask_user(
         for f in fields
     }
     other = other_enabled(kinds[fields[0].name], len(fields), config)
+    model = answer_model(fields, kinds, other)
     answer = interrupt(
-        {"a2ui": [build_form(title, fields, kinds, other)]},
-        response_schema=answer_model(fields, kinds, other),
-    )
+        {
+            "a2ui": [build_form(title, fields, kinds, other)],
+            "answer_schema": model.model_json_schema(),  # what the client is shown: the answer, without the decline
+        },
+        response_schema=answer_or_declined(model),
+    ).root
+    if isinstance(answer, Declined):
+        return json.dumps({"cancelled": True, "note": DECLINED_NOTE})
     return json.dumps(answer.model_dump())
