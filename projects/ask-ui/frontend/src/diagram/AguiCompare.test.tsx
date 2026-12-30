@@ -7,10 +7,10 @@ import {ROWS, VIEWS} from './compare';
 const html = (props = {}) => renderToStaticMarkup(<AguiCompare {...props} />);
 
 describe('AguiCompare', () => {
-  it('offers the three views as buttons and starts on our way', () => {
+  it('offers the three views as buttons and starts on our old way', () => {
     const out = html();
     VIEWS.forEach((v) => expect(out).toContain(`>${v.label}</button>`));
-    expect(out).toMatch(/aria-pressed="true"[^>]*>Our way</);
+    expect(out).toMatch(/aria-pressed="true"[^>]*>Our old way</);
     expect(out).toContain('src="/diagrams/agui-ours.svg"');
     expect(out).not.toContain('agui-compare.svg');
   });
@@ -19,7 +19,8 @@ describe('AguiCompare', () => {
     const agui = html({initialView: 'agui'});
     expect(agui).toContain('src="/diagrams/agui-agui.svg"');
     expect(agui).toMatch(/alt="[^"]{60,}"/);
-    expect(agui).toContain('We have not run AG-UI');
+    expect(agui).toContain('not this package'); // we use AG-UI, but with our own translator, not the ready-made one
+    expect(agui).not.toContain('We have not run AG-UI');
   });
 
   it('on the side-by-side view, puts one button over each row and marks the chosen one', () => {

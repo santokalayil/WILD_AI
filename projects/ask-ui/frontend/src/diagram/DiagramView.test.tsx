@@ -29,7 +29,7 @@ describe('DiagramView', () => {
 
   it('has an interactive comparison with AG-UI after the step-by-step picture', () => {
     const out = html();
-    expect(out).toContain('>Our way vs AG-UI</h2>');
+    expect(out).toContain('>Our old way vs AG-UI</h2>');
     expect(out.indexOf('/diagrams/turn.svg')).toBeLessThan(out.indexOf('/diagrams/agui-ours.svg'));
   });
 

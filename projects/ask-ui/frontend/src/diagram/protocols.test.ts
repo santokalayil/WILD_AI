@@ -16,13 +16,28 @@ describe('the protocols that the picture explains', () => {
     });
   });
 
-  it('says for each protocol whether we use it, and is honest that only A2UI is used today', () => {
+  it('says for each protocol whether we use it: AG-UI and A2UI are used today, A2A and MCP are not', () => {
     expect(Object.fromEntries(PROTOCOLS.filter((p) => p.id !== 'all').map((p) => [p.id, p.used]))).toEqual({
-      agui: false,
+      agui: true,
       a2ui: true,
       a2a: false,
       mcp: false,
     });
+  });
+});
+
+describe('what we do with AG-UI', () => {
+  const agui = PROTOCOLS.find((p) => p.id === 'agui')!;
+
+  it('says we use it, with the official client and no CopilotKit', () => {
+    expect(agui.useNote).toContain('@ag-ui/client');
+    expect(agui.useNote).toMatch(/no CopilotKit/);
+    expect(agui.useNote).not.toMatch(/own stream/);
+  });
+
+  it('says A2UI travels inside it, and the overview no longer says only A2UI is used', () => {
+    expect(PROTOCOLS.find((p) => p.id === 'a2ui')!.useNote).toContain('ACTIVITY_SNAPSHOT');
+    expect(PROTOCOLS.find((p) => p.id === 'all')!.useNote).not.toMatch(/Only A2UI/);
   });
 });
 

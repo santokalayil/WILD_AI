@@ -37,10 +37,10 @@
     <rect width="680" height="604" rx="20" ry="20" fill="#F8FAFC"/>
     <g transform="translate(24, 24)">
       <g>
-        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">Our way, today</tspan></text>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">Our old way</tspan></text>
       </g>
       <g transform="translate(0, 33)">
-        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">The path of one turn. The purple box is our own translator: the code we wrote and keep.</tspan></text>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#475569" xml:space="preserve"><tspan x="0" y="13.59">The path of one turn until 2026-12-30. The purple box is our own translator of six events.</tspan></text>
       </g>
     </g>
     <g transform="translate(24, 82)">
@@ -156,7 +156,7 @@
         </g>
       </g>
       <g transform="translate(0, 57)">
-        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">Built and running today.</tspan></text>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">Retired on 2026-12-30. The page and the agent now speak AG-UI.</tspan></text>
       </g>
     </g>
   </g>

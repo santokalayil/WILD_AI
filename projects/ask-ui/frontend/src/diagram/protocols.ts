@@ -35,7 +35,7 @@ export const PROTOCOLS: readonly Protocol[] = [
     band: '',
     connects: 'Four protocols, four different jobs. They are not a chain: A2UI does not sit under AG-UI. It is the thing that gets written, and it rides inside the others.',
     carries: 'Pick a protocol to light up where it sits on the picture.',
-    useNote: 'Only A2UI is used in our stack today. The rest are drawn so you can see where they would go.',
+    useNote: 'AG-UI and A2UI are used in our stack today. A2A and MCP are drawn so you can see where they would go.',
     used: null,
   },
   {
@@ -45,8 +45,8 @@ export const PROTOCOLS: readonly Protocol[] = [
     band: 'Agent and the user app',
     connects: 'The agent and the app the user looks at.',
     carries: 'A live stream of events: words as they are written, tool calls, state, and the questions the agent asks the user.',
-    useNote: 'Not used. Our page and agent talk over our own stream of six events, which does the same job in a smaller way.',
-    used: false,
+    useNote: 'Used. The page reads it with @ag-ui/client, with no CopilotKit, and ask-agent sends it. The relay in ask-ui passes it through unchanged.',
+    used: true,
   },
   {
     id: 'a2ui',
@@ -55,7 +55,7 @@ export const PROTOCOLS: readonly Protocol[] = [
     band: 'The UI the agent writes',
     connects: 'What the agent wants the user to see.',
     carries: 'A description of a screen as plain data: forms, charts and tables. It travels inside AG-UI, A2A, MCP or any other transport.',
-    useNote: 'Used. The agent writes it and the page draws it. Ours travels on our own stream.',
+    useNote: 'Used. The agent writes it and the page draws it. It travels inside AG-UI as ACTIVITY_SNAPSHOT events.',
     used: true,
     // From the A2UI agent integration guide and the A2UI over MCP guide (see the wiki article on the protocol map).
     rides: [

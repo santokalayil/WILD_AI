@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="535" viewBox="0 0 680 535">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="550" viewBox="0 0 680 550">
   <defs>
     <clipPath id="clip0">
       <path d="M14 0L618 0A14 14 0 0 1 632 14L632 57A14 14 0 0 1 618 71L14 71A14 14 0 0 1 0 57L0 14A14 14 0 0 1 14 0Z"/>
@@ -49,7 +49,7 @@
   </defs>
   <g transform="translate(8, 8)"/>
   <g>
-    <rect width="680" height="535" rx="20" ry="20" fill="#F8FAFC"/>
+    <rect width="680" height="550" rx="20" ry="20" fill="#F8FAFC"/>
     <g transform="translate(24, 24)">
       <g>
         <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#0F172A" xml:space="preserve"><tspan x="0" y="23.23">The AG-UI way, with LangGraph</tspan></text>
@@ -195,7 +195,7 @@
         </g>
       </g>
       <g transform="translate(0, 80)">
-        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">From the documentation. We have not run AG-UI, and have not checked an AG-UI client without CopilotKit.</tspan></text>
+        <text font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" fill="#64748B" xml:space="preserve"><tspan x="0" y="11.87">From the documentation. We use AG-UI, but not this package: we kept our own translator and added AG-UI </tspan><tspan x="0" y="26.87">output to it (ask_agent/ag_ui.py). Our page uses the official client without CopilotKit.</tspan></text>
       </g>
     </g>
   </g>
