@@ -1,0 +1,12 @@
+# The demo bundle: every shared feature switched on, so it can be shown to clients and used as the test bed.
+# Widget settings are left out on purpose: the defaults are the same as the shipped widgets.toml.
+name = "SanAI"
+model = "azure/gpt-6-luna"
+features = ["ask_user", "charts", "tables", "stats"]
+
+[[subagents]]
+kind = "local"
+name = "sales-analyst"
+description = "Looks at one customer's monthly sales and says in two or three sentences what stands out. Give it the customer's name."
+prompt = "subagents/sales-analyst.md"
+tools = ["get_sales", "get_sales_summary"]

@@ -9,10 +9,10 @@ from support import call, spy
 from ask_agent.port import A2uiEvent, StatusEvent, TextDelta
 from ask_agent.san_agent import SanAgent, build_agent
 from ask_agent.progress import labels_of
-from ask_agent.san_agent import TOOLS
+from support import demo_bundle
 from ask_agent.stream import AFTER_TOOLS, THINKING, TurnStream, status_for
 
-LABELS = labels_of(TOOLS)
+LABELS = labels_of(demo_bundle().tools)
 CUSTOMER_LINE = status_for("get_customer_details", LABELS, "Sajan")  # the line announcing the lookup for Sajan
 
 FORM = """Which customer?

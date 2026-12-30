@@ -6,14 +6,15 @@ import asyncio
 
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.tools import tool
-from support import call, spy
+from support import call, demo_bundle, spy
 
 from ask_agent.port import StatusEvent
 from ask_agent.progress import ToolLabel, detail_from_args, labeled, labels_of, report_progress
-from ask_agent.san_agent import TOOLS, SanAgent, build_agent
+from ask_agent.san_agent import SanAgent, build_agent
 from ask_agent.stream import AFTER_TOOLS, THINKING, TurnStream, status_for
 from ask_agent.widgets import WidgetConfig, load_widget_config
 
+TOOLS = demo_bundle().tools  # the demo bundle's tools: shared features plus its own
 LABELS = labels_of(TOOLS)
 
 
@@ -48,8 +49,6 @@ def test_the_label_text_is_the_line_and_a_detail_is_added_after_a_colon():
 
 
 def test_every_tool_of_the_agent_has_a_label():
-    from ask_agent.san_agent import TOOLS
-
     assert {t.name for t in TOOLS} == set(LABELS)
 
 
@@ -149,8 +148,9 @@ def test_reporting_outside_a_graph_does_nothing_and_does_not_fail():
 
 
 def test_a_tool_called_directly_still_works_when_nobody_listens_for_its_progress():
-    from ask_agent.tools import get_sales
+    from support import demo_tool
 
+    get_sales = demo_tool("get_sales")
     assert "Jan" in get_sales.invoke({"customer_name": "Sajan"})
 
 

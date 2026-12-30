@@ -7,7 +7,9 @@ from pydantic import ValidationError
 from ask_agent.ask_chart import ChartArgs, SeriesSpec, build_chart, show_chart
 from ask_agent.catalog import ASK_CATALOG, ASK_CATALOG_ID
 from ask_agent.reply import CATALOG
-from ask_agent.tools import get_sales
+from support import demo_tool
+
+get_sales = demo_tool("get_sales")  # the sales tools live in the demo bundle
 
 ROWS = [{"month": "Jan", "sales": 120}, {"month": "Feb", "sales": 90.5}]
 

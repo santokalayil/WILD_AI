@@ -10,11 +10,12 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
-from support import FakeChat, collapse
+from support import FakeChat, collapse, demo_tool
 from ask_agent.port import ANSWER_EVENT, CANCEL_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, cancelled, parse_action
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
-from ask_agent.tools import get_customer_details
 from ask_agent.widgets import WidgetConfig
+
+get_customer_details = demo_tool("get_customer_details")  # the customer tools live in the demo bundle
 
 
 class ScriptedModel(FakeChat):

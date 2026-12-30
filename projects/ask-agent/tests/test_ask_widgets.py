@@ -16,7 +16,10 @@ from ask_agent.ask_widgets import (
 )
 from ask_agent.catalog import ASK_CATALOG, ASK_CATALOG_ID
 from ask_agent.reply import CATALOG
-from ask_agent.tools import get_sales_summary, list_customers
+from support import demo_tool
+
+get_sales_summary = demo_tool("get_sales_summary")  # the sales tools live in the demo bundle
+list_customers = demo_tool("list_customers")
 
 ROWS = [
     {"name": "Sajan", "role": "Sales executive", "age": 41},

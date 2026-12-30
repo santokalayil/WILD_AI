@@ -2,8 +2,6 @@ from pydantic import BaseModel
 from langchain_litellm import ChatLiteLLM
 
 
-DEPLOYMENT = "gpt-6-luna"
-
 class SanChatLiteLLM(ChatLiteLLM):
     """ChatLiteLLM keeps LiteLLM's own usage object in each reply. LangChain's
     tracer cannot convert it cleanly and prints serializer warnings on every call.

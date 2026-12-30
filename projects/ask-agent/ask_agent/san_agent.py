@@ -12,14 +12,12 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from ask_agent.ask_chart import show_chart
-from ask_agent.ask_widgets import show_stats, show_table
-from ask_agent.ask_user import ask_user
+from ask_agent.bundle.loader import Bundle, load_bundle
 from ask_agent.capabilities import catalog_names, supported_catalog_ids
 from ask_agent.context import SanContext
 from ask_agent.end_turn import EndAfterWidgets
 from ask_agent.forms import FormRejected, form_problems, retry_message
-from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
+from ask_agent.llm import build_model
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
 from ask_agent.port import (
@@ -35,10 +33,9 @@ from ask_agent.port import (
     parse_action,
     surface_id,
 )
-from ask_agent.progress import ToolLabel, labels_of
+from ask_agent.progress import ToolLabel
 from ask_agent.stream import TurnStream
-from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
-from ask_agent.widgets import WidgetConfig, load_widget_config
+from ask_agent.widgets import WidgetConfig
 from ask_agent.turnlog import describe_a2ui, describe_catalogs, describe_event_text, describe_request, describe_usage
 
 log = get_logger(__name__)
@@ -56,37 +53,27 @@ class SanDeepAgentState(DeepAgentState): ...
 
 system_message = SystemMessage(content=SYSTEM_PROMPT)
 
-# One list, so the graph and the status labels (`labels_of(TOOLS)`) can never disagree about which tools exist.
-TOOLS = [
-    agent_name,
-    user_name,
-    get_customer_details,
-    get_sales,
-    get_sales_summary,
-    list_customers,
-    ask_user,
-    show_chart,
-    show_table,
-    show_stats,
-]
-
-
-def build_agent(model: BaseChatModel, checkpointer=None):
-    """The notebook's `create_deep_agent(...)` call. Tests pass a scripted model."""
+def build_agent(model: BaseChatModel, checkpointer=None, bundle: Bundle | None = None):
+    """The notebook's `create_deep_agent(...)` call, with the tools and sub-agents of a bundle (the demo if none is
+    given). One list feeds the graph and the status labels, so they can never disagree about which tools exist.
+    Tests pass a scripted model."""
+    bundle = bundle or load_bundle()
     return create_deep_agent(
         model=model,
         system_prompt=system_message,
         state_schema=SanDeepAgentState,
         checkpointer=checkpointer or InMemorySaver(),
         middleware=[PageSupport(), EndAfterWidgets()],
-        tools=TOOLS,
+        tools=bundle.tools,
+        subagents=bundle.subagents or None,
         context_schema=SanContext,
     )
 
 
-def build_default_agent():
-    """The real agent: the Azure model through LiteLLM, as in the notebook."""
-    return build_agent(SanChatLiteLLM(model=f"azure/{DEPLOYMENT}"))
+def build_default_agent(bundle: Bundle | None = None):
+    """The real agent: the bundle's model through LiteLLM (Azure, for the demo)."""
+    bundle = bundle or load_bundle()
+    return build_agent(build_model(bundle.model), bundle=bundle)
 
 
 class SanAgent(Agent):
@@ -99,10 +86,12 @@ class SanAgent(Agent):
         user_id: str = "demo-user",
         widgets: WidgetConfig | None = None,
         labels: dict[str, ToolLabel] | None = None,
+        bundle: Bundle | None = None,
     ) -> None:
         self.graph = graph
-        self.labels = labels if labels is not None else labels_of(TOOLS)  # each tool's own status label
-        self.widgets = widgets or load_widget_config()  # which widgets may be used; read once at start
+        bundle = bundle or load_bundle()
+        self.labels = labels if labels is not None else bundle.labels  # each tool's own status label
+        self.widgets = widgets or bundle.widgets  # which widgets may be used; read once at start
         self.user_name = user_name
         self.user_id = user_id  # for traces only. It must be an id, never the name.
 
