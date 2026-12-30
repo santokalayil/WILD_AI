@@ -155,12 +155,8 @@ def test_load_bundle_works_inside_a_running_loop(tmp_path):
     assert asyncio.run(inside()).name == "Acme Bot"
 
 
-def test_mcp_servers_and_a2a_agents_are_not_built_yet(tmp_path):
-    # replaced by the real thing in the MCP and A2A tasks
-    mcp = 'features = []\n[[mcp_servers]]\nname = "m"\nurl = "http://x"\ntools = ["t"]\n'
-    with pytest.raises(BundleError) as error:
-        load_bundle(make(tmp_path / "a", mcp))
-    assert "not built yet" in str(error.value) and "mcp_servers" in str(error.value)
+def test_a2a_agents_are_not_built_yet(tmp_path):
+    # replaced by the real thing in the A2A task
     a2a = 'features = []\n[[subagents]]\nkind = "a2a"\nname = "r"\ndescription = "d"\nurl = "http://x"\n'
     with pytest.raises(BundleError) as error:
         load_bundle(make(tmp_path / "b", a2a))

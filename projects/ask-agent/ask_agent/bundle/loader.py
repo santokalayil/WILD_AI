@@ -5,8 +5,6 @@ One folder, read once at start: `profile.toml` (what is switched on), `prompt.md
 `BundleError` that names the file, so a bad bundle stops the start with a message the owner can act on.
 """
 
-import asyncio
-import concurrent.futures
 import importlib.util
 import os
 import sys
@@ -16,6 +14,7 @@ from typing import Any
 
 from langchain_core.tools import BaseTool
 
+from ask_agent.bundle.mcp_tools import load_mcp_tools
 from ask_agent.bundle.parts import PromptParts
 from ask_agent.bundle.profile import (
     A2aSubAgentSpec,
@@ -25,6 +24,7 @@ from ask_agent.bundle.profile import (
     LocalSubAgentSpec,
     read_profile,
 )
+from ask_agent.bundle.runsync import run_sync
 from ask_agent.features import features_named
 from ask_agent.llm import build_model
 from ask_agent.progress import ToolLabel, labels_of
@@ -116,8 +116,12 @@ async def aload_bundle(folder: Path | str | None = None) -> Bundle:
     folder = bundle_folder(folder)
     profile = read_profile(folder)
     tools, widgets = _all_tools(folder, profile)
-    if profile.mcp_servers:
-        raise BundleError(f"{folder / 'profile.toml'}: mcp_servers is not built yet")
+    taken = {tool.name for tool in tools}
+    for tool in await load_mcp_tools(profile.mcp_servers):
+        if tool.name in taken:
+            raise BundleError(f"{folder / 'profile.toml'}: the MCP tool {tool.name!r} has the same name as another tool")
+        taken.add(tool.name)
+        tools.append(tool)
     subagents: list[dict[str, Any]] = []
     for spec in profile.subagents:
         if isinstance(spec, LocalSubAgentSpec):
@@ -146,9 +150,4 @@ async def aload_bundle(folder: Path | str | None = None) -> Bundle:
 def load_bundle(folder: Path | str | None = None) -> Bundle:
     """`aload_bundle` for code that is not async. It also works inside a running loop (uvicorn imports the app
     there), by running the load on a worker thread with its own loop."""
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(aload_bundle(folder))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(asyncio.run, aload_bundle(folder)).result()
+    return run_sync(aload_bundle(folder))
