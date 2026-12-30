@@ -79,12 +79,14 @@ class TurnStream:
         self._order: list[str] = []  # tool call ids, in the order the model made them
         self._done: dict[str, Event | None] = {}  # finished tool call id -> the widget it built, if any
         self._tools_ran = False  # a tools step has started in this turn, so the next model step is the one after it
-        self._open: str | None = None  # the message being written
-        self._last: str | None = None  # the last model message of the turn: its A2UI is the turn's A2UI
+        self._last: str | None = None  # the last message the main agent wrote: its A2UI is the turn's A2UI
 
     def feed(self, part: dict) -> list[Event]:
         if part["type"] == "messages":
-            return self._words(*part["data"])
+            # `ns` says where the part came from: empty for the main agent, something for a sub-agent working inside
+            # a tool call. A sub-agent's words are its own work (the main agent gets them back as a tool result and
+            # writes the answer itself), so only the main agent's words and forms are read as the answer.
+            return self._words(*part["data"], inner=bool(part.get("ns")))
         if part["type"] == "updates":
             return self._widgets(part["data"])
         if part["type"] == "custom":  # what a tool reported about itself (see progress.report_progress)
@@ -103,7 +105,9 @@ class TurnStream:
         return []
 
     def finish(self) -> list[Event]:
-        events = self._announce_waiting() + self._close(self._open)
+        events = self._announce_waiting()
+        for mid in list(self._streams):  # every message's reader is closed here, none sooner, see `_words`
+            events += self._close(mid)
         for call_id in self._order:  # a call that never finished (a paused run) no longer holds the others back
             if self._done.get(call_id):
                 events.append(self._done[call_id])
@@ -120,21 +124,25 @@ class TurnStream:
 
     # -- the model's words ------------------------------------------------------------
 
-    def _words(self, message: Any, _metadata: dict) -> list[Event]:
+    def _words(self, message: Any, _metadata: dict, inner: bool = False) -> list[Event]:
         if not isinstance(message, AIMessage):  # LangGraph also hands over finished tool messages here
             return []
         mid = message.id
         whole = not isinstance(message, AIMessageChunk)  # a model that does not stream sends one whole message
         if whole and mid in self._streams:
             return []
-        events: list[Event] = self._close(self._open) if mid != self._open else []
-        self._open = self._last = mid
+        # WHY a message's reader is not closed when another message starts: pieces of different messages can arrive
+        # mixed (two sub-agents writing at once), and a closed reader refuses the next piece of its message, which
+        # used to end the whole run. Each message keeps its reader until the turn is over (`finish`).
+        events: list[Event] = []
+        if not inner:
+            self._last = mid
         events += self._reasoning(mid, message, whole)
         calls = message.tool_call_chunks if not whole else [{**c, "index": i} for i, c in enumerate(message.tool_calls)]
         for call in calls:
             events += self._call_line(mid, call)
         events += self._announce_overdue()  # a chunk of any call is the moment to notice that another has waited too long
-        if message.text:
+        if message.text and not inner:  # what a sub-agent says is not the answer; its tool calls and reasoning still show
             events += self._feed(mid, message.text)
         return events
 
