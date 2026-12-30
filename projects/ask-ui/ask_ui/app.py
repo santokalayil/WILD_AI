@@ -8,10 +8,11 @@ from typing import Any
 
 from a2ui.core.schema.v1_0 import A2uiRendererActionMessage, A2uiRendererCapabilities, RendererToAgentMessage
 from a2ui.rpc import RendererToAgentMessageProcessor
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
+from ask_ui.ag_ui_proxy import AgUiProxy
 from ask_ui.port import A2uiEvent, Event, StatusEvent, TextDelta, TextEvent, TurnRunner
 from ask_ui.reply import CATALOG, as_dict
 
@@ -84,7 +85,7 @@ async def _turn(runner: TurnRunner, req: AgentRequest) -> AsyncIterator[Event]:
             yield event
 
 
-def create_app(runner: TurnRunner, frontend_dir: Path | None = None) -> FastAPI:
+def create_app(runner: TurnRunner, frontend_dir: Path | None = None, ag_ui: AgUiProxy | None = None) -> FastAPI:
     app = FastAPI(title="ask-ui")
 
     @app.post("/api/agent", response_class=EventSourceResponse)
@@ -96,6 +97,12 @@ def create_app(runner: TurnRunner, frontend_dir: Path | None = None) -> FastAPI:
             log.exception("turn failed for session %s", req.session_id)
             yield ServerSentEvent(event="error", data={"message": "The agent failed this turn."})
         yield ServerSentEvent(event="done", data={})
+
+    if ag_ui is not None:  # only when there is an agent server that speaks AG-UI; the demo agent does not
+
+        @app.post("/api/ag-ui")
+        async def ag_ui_route(request: Request):
+            return await ag_ui.forward(await request.body(), request.headers.get("accept"))
 
     # Last, so the API routes win: the built React app and its index.html fallback.
     if frontend_dir is not None and Path(frontend_dir).is_dir():

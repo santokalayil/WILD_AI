@@ -51,6 +51,10 @@ Page settings live in `frontend/src/config.ts`. `staggerWidgets` (on by default)
 
 The transport code (`frontend/src/session.ts`) has no React or A2UI imports. Only `frontend/src/a2ui.ts` and `App.tsx` know about the renderer, so a different view layer can replace them later.
 
+### The AG-UI route (the move to AG-UI)
+
+When `AGENT_URL` is set there is also `POST /api/ag-ui`: a plain pass-through to the agent server's `POST /ag-ui`. The page and the agent both speak AG-UI, so the relay translates nothing and keeps nothing. It sends the body on and the answer back, whatever its status (the agent's own 422 for a run input it cannot use reaches the page), and answers 502 with a fixed sentence when the agent cannot be reached. Only the body and the `accept` header are forwarded, so cookies and credentials the browser sent never reach the agent. Without `AGENT_URL` (the demo agent) the route does not exist, because the demo agent does not speak AG-UI. `POST /api/agent` is unchanged until the page has switched.
+
 ## Charts, tables and stat cards
 
 `src/catalog.ts` makes a second catalog next to the basic one. It holds only our own components, `Chart`, `Table`, `Stat` and `Select`, and repeats none of the basic ones, so the agent's prompt does not carry them twice. A surface names the basic catalog as its default and each of our components carries `@catalogId`. The agent keeps the same catalog as a file, `ask-agent/ask_agent/ask_catalog.json`; `./commands.sh catalog` rewrites it from the page's own export, and a test (`src/catalog.test.ts`) fails when the two differ. `Chart` is a bar, line or pie drawn with `recharts`; its numbers are also written out in a table under it. The basic A2UI catalog has no chart. CopilotKit's standard catalog has one, but it comes with CopilotKit's own provider and runtime, so we did not take it. The `Chart` props (`data`, `xKey`, `series`, `chartType`) follow CopilotKit's, to make a later swap easier.
