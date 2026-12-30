@@ -5,7 +5,7 @@ import {Markdown} from './Markdown';
 import {SurfaceFrame} from './SurfaceFrame';
 import {readConfig} from './config';
 import {AguiSession} from './agui';
-import {AgentSession, type SessionHandlers} from './session';
+import {AgentSession, type Session, type SessionHandlers} from './session';
 import {appendDelta, nextReveal, type Item} from './transcript';
 
 function sessionId(): string {
@@ -48,7 +48,7 @@ export default function App() {
     };
     // Our own stream or AG-UI, by the page setting (?transport=ag-ui). Both fill the same handlers.
     const capabilities = () => capabilitiesOf(made);
-    const created: Pick<AgentSession, 'sendText' | 'sendAction'> =
+    const created: Session =
       readConfig(window.location.search).transport === 'ag-ui'
         ? new AguiSession(sessionId(), handlers, '/api/ag-ui', undefined, capabilities)
         : new AgentSession(sessionId(), handlers, '/api/agent', undefined, capabilities);

@@ -10,7 +10,7 @@
 //    to cover every open question, so with several forms the page waits until each is answered or skipped.
 
 import {HttpAgent, type AgentSubscriber} from '@ag-ui/client';
-import type {SessionHandlers} from './session';
+import type {Session, SessionHandlers} from './session';
 
 /** The activity type of an A2UI screen. Part of the convention used across the AG-UI ecosystem. */
 export const A2UI_ACTIVITY = 'a2ui-surface';
@@ -39,7 +39,7 @@ interface Action {
   context?: Record<string, unknown>;
 }
 
-export class AguiSession {
+export class AguiSession implements Session {
   readonly sessionId: string;
   private readonly handlers: SessionHandlers;
   private readonly agent: HttpAgent;

@@ -12,6 +12,15 @@ export interface SessionHandlers {
   onBusy(busy: boolean): void;
 }
 
+/**
+ * What the page needs from a transport: send what the user typed, send what the user clicked. Both transports
+ * (our own stream here, AG-UI in agui.ts) implement it, so the view layer holds a `Session` and not a class.
+ */
+export interface Session {
+  sendText(text: string): Promise<void>;
+  sendAction(action: unknown): Promise<void>;
+}
+
 export interface SseEvent {
   event: string;
   data: unknown;
@@ -49,7 +58,7 @@ export async function* parseSse(body: ReadableStream<Uint8Array>): AsyncGenerato
   }
 }
 
-export class AgentSession {
+export class AgentSession implements Session {
   readonly sessionId: string;
   private readonly handlers: SessionHandlers;
   private readonly endpoint: string;
