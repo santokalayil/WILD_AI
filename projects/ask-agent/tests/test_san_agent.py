@@ -827,3 +827,12 @@ def test_the_skip_click_cancels_every_open_question():
 def test_a_skip_click_with_nothing_waiting_is_just_a_user_message():
     agent = scripted_agent(AIMessage(content="Hello."))
     assert turn(agent, skip_click()) == [TextEvent("Hello.")]
+
+
+def test_each_interrupt_names_the_surface_of_its_form():
+    agent = scripted_agent(two_asks(), AIMessage(content="done"))
+    events = raw_turn(agent, "two customers")
+    forms = [e.message["createSurface"]["surfaceId"] for e in events if isinstance(e, A2uiEvent)]
+    pauses = [e for e in events if isinstance(e, InterruptEvent)]
+    assert len(forms) == 2 and len(pauses) == 2
+    assert sorted(p.surface_id for p in pauses) == sorted(forms)  # so a page can tell which form is which

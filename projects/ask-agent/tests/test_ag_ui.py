@@ -268,6 +268,14 @@ def test_a_paused_run_shows_the_form_and_finishes_with_an_interrupt():
     }
 
 
+def test_the_interrupt_carries_the_surface_id_of_its_form_in_its_metadata():
+    agent = Scripted([A2uiEvent(FORM), InterruptEvent(id="int-1", surface_id="ask-1")])
+    (interrupt,) = events(post(agent, run_input("hi")))[-1]["outcome"]["interrupts"]
+    assert interrupt["metadata"] == {"surfaceId": "ask-1"}
+    plain = events(post(Scripted([InterruptEvent(id="i")]), run_input("hi")))[-1]["outcome"]["interrupts"][0]
+    assert "metadata" not in plain  # nothing to say, nothing sent
+
+
 def test_open_steps_and_messages_are_closed_before_the_interrupt():
     agent = Scripted([TextDelta("a", "One moment."), StatusEvent("Asking"), A2uiEvent(FORM), InterruptEvent(id="i")])
     got = types(post(agent, run_input("hi")))

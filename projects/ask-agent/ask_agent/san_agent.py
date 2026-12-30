@@ -34,6 +34,7 @@ from ask_agent.port import (
     TextEvent,
     cancelled,
     parse_action,
+    surface_id,
 )
 from ask_agent.progress import ToolLabel, labels_of
 from ask_agent.stream import TurnStream
@@ -208,12 +209,14 @@ class SanAgent(Agent):
             log.info("turn usage session=%s %s", session_id, describe_usage(state.values["messages"]))
             if state.interrupts:  # the run paused on ask_user: the form was built in code
                 for pause in state.interrupts:
-                    for form in pause.value["a2ui"]:
+                    forms = pause.value["a2ui"]
+                    for form in forms:
                         yield self._sent(session_id, A2uiEvent(form))
                     # AG-UI wants the pause itself too, with the shape of the answer. The tool put the plain
                     # answer's schema in the value on purpose: LangGraph's own response schema also allows a
                     # decline, and a decline is a status in AG-UI, not part of the answer.
-                    yield InterruptEvent(id=pause.id, response_schema=pause.value.get("answer_schema"))
+                    surface = surface_id(forms[0]) if forms else None
+                    yield InterruptEvent(id=pause.id, response_schema=pause.value.get("answer_schema"), surface_id=surface)
                 return
             forms = [A2uiEvent(m) for m in reader.held()]
             problems = [reader.problem()] if reader.problem() else form_problems(forms)

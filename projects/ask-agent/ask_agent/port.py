@@ -47,6 +47,7 @@ class InterruptEvent:
     id: str
     response_schema: dict[str, Any] | None = None
     reason: str = "input_required"  # the word A2A uses for a task that waits for the user
+    surface_id: str | None = None  # the surface of the form that asks it, so a page can tell the forms apart
 
 
 Event = TextEvent | TextDelta | StatusEvent | A2uiEvent | InterruptEvent
@@ -107,3 +108,11 @@ def action_message(name: str, context: dict[str, Any]) -> str:
     """The JSON text of an A2UI `action` message, as the page sends it for a click. This is how an answer that
     came another way (an AG-UI `resume`) is handed to `run_turn`, so the agent has one way in."""
     return json.dumps({"version": "1.0", "action": {"name": name, "context": context}})
+
+
+def surface_id(message: dict) -> str | None:
+    """The surface an A2UI message is about (createSurface, updateComponents, ...), or None."""
+    for key, body in message.items():
+        if key != "version" and isinstance(body, dict) and isinstance(body.get("surfaceId"), str):
+            return body["surfaceId"]
+    return None

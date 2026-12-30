@@ -51,7 +51,17 @@ from ag_ui.core import (
 )
 
 from ask_agent.logger import get_logger
-from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent, cancelled
+from ask_agent.port import (
+    A2uiEvent,
+    Agent,
+    InterruptEvent,
+    ResumeError,
+    StatusEvent,
+    TextDelta,
+    TextEvent,
+    cancelled,
+    surface_id,
+)
 
 log = get_logger(__name__)
 
@@ -104,14 +114,6 @@ def resume_answers(run_input: RunAgentInput) -> dict[str, dict[str, Any]] | None
             raise ValueError(f"Two different answers were sent for interrupt {entry.interrupt_id!r}.")
         answers[entry.interrupt_id] = answer
     return answers
-
-
-def surface_id(message: dict) -> str | None:
-    """The surface an A2UI message is about (createSurface, updateComponents, ...), or None."""
-    for key, body in message.items():
-        if key != "version" and isinstance(body, dict) and isinstance(body.get("surfaceId"), str):
-            return body["surfaceId"]
-    return None
 
 
 def last_user_text(run_input: RunAgentInput) -> str | None:
@@ -210,7 +212,16 @@ async def run_events(
     if pauses:  # not an error and not an answer: the run waits for the resume
         outcome = RunFinishedInterruptOutcome(
             type="interrupt",
-            interrupts=[Interrupt(id=p.id, reason=p.reason, response_schema=p.response_schema) for p in pauses],
+            interrupts=[
+                Interrupt(
+                    id=p.id,
+                    reason=p.reason,
+                    response_schema=p.response_schema,
+                    # which form asks it: a page with several open forms needs it to match answers to questions
+                    metadata={"surfaceId": p.surface_id} if p.surface_id else None,
+                )
+                for p in pauses
+            ],
         )
         yield RunFinishedEvent(thread_id=thread_id, run_id=run_id, outcome=outcome)
         return
