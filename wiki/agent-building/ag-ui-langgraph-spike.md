@@ -41,6 +41,12 @@ That is most of what our translator does today. So the saving from going native 
 
 This is a recommendation; the choice is the owner's. Keep our translator for now: it already does the work the package leaves out, and the gaps above are real. Revisit if a later version passes a custom context to the graph, sends A2UI as activity events and honours a cancelled resume. The cheap parts worth borrowing now are the ideas, not the package: the `outcome.interrupts` shape (we already send interrupts in the standard way) and the habit of checking the interrupt id.
 
+## Upstream: asking for A2UI 1.0
+
+The AG-UI repo is MIT-licensed and open to contributions. Before filing a new issue we searched it and found that the request already exists: #3664, "a2ui-toolkit: A2UI v1.0 output (or a version option)", opened 2026-12-15. It is open with no assignee and no maintainer reply. One commenter prefers a version option over switching the default, because hosts on v0.9 would break. Another asked on 2026-12-27 to build an opt-in for the TypeScript toolkit. The Python toolkit is not mentioned there.
+
+On 2026-12-30 we added a comment instead of a duplicate issue: it backs the version option, says the Python toolkit 0.0.6 also writes v0.9, asks whether Python follows TypeScript or needs its own issue, and offers to test. To check back on: replies, an assignee, and a branch or pull request. Other A2UI 1.0 work is already merged in the repo (demos, and an ADK path that follows the catalog version), so the direction is clear; the Python toolkit is the open question.
+
 ## What was not checked
 
 - Checkpointer behaviour across several runs on one thread, and several interrupts open at once.

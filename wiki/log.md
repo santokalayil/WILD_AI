@@ -298,3 +298,7 @@
 - Disposition: New; Update
 - Raw: raw/agent-building/2026-12-30-ag-ui-langgraph-spike.md
 - Updated: AG-UI Compared With Our Own Stream
+
+## [2026-12-30] ingest | Trying the Official ag-ui-langgraph on Our Agent (upstream follow-up)
+- Disposition: Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-langgraph-spike.md
