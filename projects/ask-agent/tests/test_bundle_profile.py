@@ -76,3 +76,17 @@ def test_a_bad_widgets_key_is_refused(tmp_path):
     with pytest.raises(BundleError) as error:
         read_profile(bundle(tmp_path, BASE + "[widgets]\nallow_cancle = true\n"))
     assert "allow_cancle" in str(error.value)
+
+
+def test_the_readme_example_is_a_valid_profile():
+    import re
+    import tomllib
+    from pathlib import Path
+
+    from ask_agent.bundle.profile import BundleProfile
+
+    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    section = readme.split("## Client bundles", 1)[1]
+    example = re.search(r"```toml\n(.*?)```", section, re.S).group(1)
+    profile = BundleProfile.model_validate(tomllib.loads(example))  # the docs must not drift from the reader
+    assert [s.name for s in profile.mcp_servers] == ["orders"] and [s.name for s in profile.subagents] == ["refunds"]

@@ -61,6 +61,34 @@ my-client/
 - `[[subagents]]` with `kind = "a2a"`: a remote [A2A](https://a2a-protocol.org) agent used as a sub-agent. `name`, `description` (what the main agent reads to decide when to hand work over), `url` (the agent's base address; its card is read at start), `headers_env`, `optional` and `timeout_seconds` as for MCP servers. The main agent hands over one task through Deep Agents' `task` tool and gets one answer back; the status line reads "Asking a sub-agent: <name>…". A timeout, a failed task, an empty reply or a server that went away comes back as a short sentence for the model, not an exception. An agent that asks for more input is returned as its question; carrying on that conversation is not built. `kind = "agent-protocol"` is reserved and stops the start with "not built yet". Try it with `uv run python examples/a2a_agent.py --port 8102`: the demo profile points there.
 - `[[mcp_servers]]`: tools from an MCP server over Streamable HTTP. `name`, `url`, and `tools`, a required allow-list (there is no "all tools"): each one is used as `<name>_<tool>` and shows the status line "Using <name>: <tool>…". `headers_env` maps a header to the *name* of the environment variable that holds its value (the value never goes in the file or the logs; a missing variable stops the start and is named). `optional = true` skips a server that is down, or lacks an allowed tool, with a warning; otherwise the start stops. `timeout_seconds` (default 30) limits the start-up check and each call; a call over the limit gives the model an error text, not an exception. Each call opens its own short connection. Try it with `uv run python examples/mcp_server.py --port 8101`: the demo profile points there. It uses the `mcp` client directly, because `langchain-mcp-adapters` does not import against `mcp` 2.x.
 
+A whole `profile.toml` (the addresses and variable names are made up; no real value ever goes in the file):
+
+```toml
+name = "Acme Assistant"
+model = "azure/gpt-6-luna"
+features = ["ask_user", "charts"]
+
+[widgets]
+allow = ["text", "buttons", "chart"]
+
+[[mcp_servers]]
+name = "orders"
+url = "https://orders.example.com/mcp"
+tools = ["lookup_order"]
+headers_env = { Authorization = "ORDERS_MCP_AUTH" }
+timeout_seconds = 20
+
+[[subagents]]
+kind = "a2a"
+name = "refunds"
+description = "Decides and records refunds. Give it the order number and the reason."
+url = "https://refunds.example.com"
+headers_env = { Authorization = "REFUNDS_AUTH" }
+optional = true
+```
+
+To see all of it work without any client: start the two example servers (`uv run python examples/mcp_server.py --port 8101` and `uv run python examples/a2a_agent.py --port 8102`), then start the agent without `ASK_CLIENT_DIR`. The demo bundle uses `demo_shout` from the first and hands tasks to `shouter` on the second. With them off, the demo logs a warning for each and starts without them.
+
 The prompt is put together in this order: the persona, the shared rules, the client's `prompt.md`, then the piece for each feature that is on. Nothing in the shared rules names a domain, so a client's examples go in its `prompt.md`. Secrets never go in a bundle: when a header is needed, the profile names the environment variable that holds it.
 
 ## What a run does
