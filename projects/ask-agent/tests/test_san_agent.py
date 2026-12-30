@@ -11,7 +11,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 from ask_agent.context import SanContext
 from ask_agent.forms import FormRejected
 from support import FakeChat, collapse
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, TextEvent, action_message, parse_action
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, ResumeError, TextEvent, action_message, parse_action
 from ask_agent.san_agent import SYSTEM_PROMPT, SanAgent, build_agent
 from ask_agent.tools import get_customer_details
 from ask_agent.widgets import WidgetConfig
@@ -632,3 +632,114 @@ def test_the_whole_round_trip_over_ag_ui_pause_then_resume():
     assert second[-1]["type"] == "RUN_FINISHED" and "outcome" not in second[-1]
     assert "Thanks, sajan." in "".join(e["delta"] for e in second if e["type"] == "TEXT_MESSAGE_CONTENT")
     assert tool_message(agent, "rt") == {"customer_name": "sajan"}
+
+
+# --- answers by interrupt id (the AG-UI resume): checked against what is really pending ---------------
+
+def answered(agent, answers, session="s1"):
+    async def go():
+        return [e async for e in agent.run_turn(session, "", answers=answers)]
+
+    return collapse(asyncio.run(go()))
+
+
+def pending_ids(agent, session="s1"):
+    return {i.id for i in agent.graph.get_state({"configurable": {"thread_id": session}}).interrupts}
+
+
+def two_asks():
+    def ask(call_id, label):
+        return {"name": "ask_user", "id": call_id,
+                "args": {"title": label, "fields": [{"name": "customer_name", "label": label}]}}
+
+    return AIMessage(content="", tool_calls=[ask("ask1", "First customer"), ask("ask2", "Second customer")])
+
+
+def test_an_answer_by_the_interrupt_id_resumes_the_run():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="Thanks, sajan."))
+    pause = raw_turn(agent, "customer details")[-1]
+    assert answered(agent, {pause.id: {"customer_name": "sajan"}}) == [TextEvent("Thanks, sajan.")]
+    assert tool_message(agent) == {"customer_name": "sajan"}
+
+
+def test_an_answer_for_an_id_that_is_not_pending_is_refused_and_the_question_stays_open():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="done"))
+    pause = raw_turn(agent, "customer details")[-1]
+    with pytest.raises(ResumeError):
+        answered(agent, {"not-the-id": {"customer_name": "sajan"}})
+    assert pending_ids(agent) == {pause.id}  # nothing ran, nothing was lost
+    assert answered(agent, {pause.id: {"customer_name": "sajan"}}) == [TextEvent("done")]
+
+
+def test_an_answer_with_nothing_waiting_is_refused():
+    agent = scripted_agent(AIMessage(content="Hello."))
+    turn(agent, "hi")
+    with pytest.raises(ResumeError):
+        answered(agent, {"x": {"customer_name": "sajan"}})
+
+
+def test_two_questions_at_once_are_both_answered_in_one_resume():
+    agent = scripted_agent(two_asks(), AIMessage(content="Both done."))
+    pauses = [e for e in raw_turn(agent, "two customers") if isinstance(e, InterruptEvent)]
+    assert len(pauses) == 2 and len({p.id for p in pauses}) == 2
+    out = answered(agent, {pauses[0].id: {"customer_name": "a"}, pauses[1].id: {"customer_name": "b"}})
+    assert out == [TextEvent("Both done.")]
+    state = agent.graph.get_state({"configurable": {"thread_id": "s1"}}).values["messages"]
+    assert sorted(json.loads(m.content)["customer_name"] for m in state if m.type == "tool") == ["a", "b"]
+
+
+def test_answering_only_one_of_two_open_questions_is_refused():
+    agent = scripted_agent(two_asks(), AIMessage(content="done"))
+    pauses = [e for e in raw_turn(agent, "two customers") if isinstance(e, InterruptEvent)]
+    with pytest.raises(ResumeError):  # omission is not abandonment: the spec says the list must cover every open one
+        answered(agent, {pauses[0].id: {"customer_name": "a"}})
+    assert pending_ids(agent) == {p.id for p in pauses}
+
+
+def test_a_blank_answer_by_id_is_refused_in_words_and_the_question_stays_open():
+    agent = scripted_agent(ASK_CALL, AIMessage(content="done"))
+    pause = raw_turn(agent, "customer details")[-1]
+    (refusal,) = answered(agent, {pause.id: {"customer_name": "  "}})
+    assert isinstance(refusal, TextEvent) and "fill in" in refusal.text
+    assert pending_ids(agent) == {pause.id}
+    (refusal,) = answered(agent, {pause.id: {}})
+    assert "fill in" in refusal.text
+
+
+def ag_ui_client(agent):
+    from fastapi.testclient import TestClient
+
+    from ask_agent.app import create_app
+
+    client = TestClient(create_app(agent))
+
+    def run(run_id, resume=None, text="customer details"):
+        body = {"threadId": "rt2", "runId": run_id, "state": {}, "tools": [], "context": [], "forwardedProps": {},
+                "messages": [{"id": "m1", "role": "user", "content": text}]}
+        if resume:
+            body["resume"] = resume
+        out = client.post("/ag-ui", json=body).text.replace("\r\n", "\n")
+        return [json.loads(line[6:]) for line in out.split("\n") if line.startswith("data: ")]
+
+    return run
+
+
+def test_over_ag_ui_a_wrong_id_ends_the_run_with_an_error_and_the_right_id_still_works_after():
+    run = ag_ui_client(scripted_agent(ASK_CALL, AIMessage(content="Thanks, sajan.")))
+    (pause,) = run("r1")[-1]["outcome"]["interrupts"]
+    wrong = run("r2", [{"interruptId": "nope", "status": "resolved", "payload": {"customer_name": "sajan"}}])
+    assert [e["type"] for e in wrong][-1] == "RUN_ERROR" and wrong[-1]["code"] == "invalid_resume"
+    right = run("r3", [{"interruptId": pause["id"], "status": "resolved", "payload": {"customer_name": "sajan"}}])
+    assert right[-1]["type"] == "RUN_FINISHED" and "Thanks, sajan." in "".join(e.get("delta", "") for e in right)
+
+
+def test_over_ag_ui_two_open_questions_come_back_as_two_interrupts_and_one_resume_answers_both():
+    run = ag_ui_client(scripted_agent(two_asks(), AIMessage(content="Both done.")))
+    first = run("r1")
+    interrupts = first[-1]["outcome"]["interrupts"]
+    assert len(interrupts) == 2 and sum(e["type"] == "ACTIVITY_SNAPSHOT" for e in first) == 2
+    one_only = run("r2", [{"interruptId": interrupts[0]["id"], "status": "resolved", "payload": {"customer_name": "a"}}])
+    assert one_only[-1]["type"] == "RUN_ERROR"  # omission is not abandonment
+    both = run("r3", [{"interruptId": i["id"], "status": "resolved", "payload": {"customer_name": n}}
+                      for i, n in zip(interrupts, "ab")])
+    assert both[-1]["type"] == "RUN_FINISHED" and "Both done." in "".join(e.get("delta", "") for e in both)

@@ -51,7 +51,7 @@ from ag_ui.core import (
 )
 
 from ask_agent.logger import get_logger
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, StatusEvent, TextDelta, TextEvent, action_message
+from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent
 
 log = get_logger(__name__)
 
@@ -81,22 +81,26 @@ def renderer_capabilities(run_input: RunAgentInput) -> dict[str, Any] | None:
     return None
 
 
-def resume_text(run_input: RunAgentInput) -> str | None:
-    """The user's answer to a paused run, as the click message `run_turn` reads, or None when this run is not
-    a resume. Raises ValueError when the resume cannot be used, so the caller can answer 422.
+def resume_answers(run_input: RunAgentInput) -> dict[str, dict[str, Any]] | None:
+    """The user's answers to a paused run, by interrupt id, or None when this run is not a resume. Raises
+    ValueError when the resume cannot be used, so the caller can answer 422.
 
     A resume wins over the user messages in the history: a client sends the whole history again, and the last
-    user message in it is the question that started the paused run, not the answer."""
+    user message in it is the question that started the paused run, not the answer. Whether the ids are the open
+    ones is the agent's to check (it holds the checkpoint); sending the same entry twice is safe, as the spec
+    asks, but two different answers for one id are refused."""
     if not run_input.resume:
         return None
-    if len(run_input.resume) != 1:
-        raise ValueError("The agent asks one question at a time: send one resume entry.")
-    entry = run_input.resume[0]
-    if entry.status != "resolved":
-        raise ValueError("Only a resolved resume is supported; a cancelled one is not yet.")
-    if not isinstance(entry.payload, dict):
-        raise ValueError("The resume payload must be a JSON object: the answer.")
-    return action_message(ANSWER_EVENT, entry.payload)
+    answers: dict[str, dict[str, Any]] = {}
+    for entry in run_input.resume:
+        if entry.status != "resolved":
+            raise ValueError("Only a resolved resume is supported; a cancelled one is not yet.")
+        if not isinstance(entry.payload, dict):
+            raise ValueError("The resume payload must be a JSON object: the answer.")
+        if answers.get(entry.interrupt_id, entry.payload) != entry.payload:
+            raise ValueError(f"Two different answers were sent for interrupt {entry.interrupt_id!r}.")
+        answers[entry.interrupt_id] = entry.payload
+    return answers
 
 
 def surface_id(message: dict) -> str | None:
@@ -122,11 +126,16 @@ def last_user_text(run_input: RunAgentInput) -> str | None:
 
 
 async def run_events(
-    agent: Agent, run_input: RunAgentInput, text: str, capabilities: dict[str, Any] | None = None
+    agent: Agent,
+    run_input: RunAgentInput,
+    text: str,
+    capabilities: dict[str, Any] | None = None,
+    answers: dict[str, dict[str, Any]] | None = None,
 ) -> AsyncIterator[BaseEvent]:
     """Run one turn of `agent` and yield it as AG-UI events.
 
-    The thread id is the session id, so the agent keeps one conversation per thread.
+    The thread id is the session id, so the agent keeps one conversation per thread. `answers` are the
+    answers to a paused run, by interrupt id (see `resume_answers`); `text` is not used then.
     """
     thread_id, run_id = run_input.thread_id, run_input.run_id
     yield RunStartedEvent(thread_id=thread_id, run_id=run_id)
@@ -138,7 +147,7 @@ async def run_events(
     pauses: list[InterruptEvent] = []  # the questions the run is waiting on
 
     try:
-        async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities):
+        async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities, answers=answers):
             if isinstance(event, TextEvent):
                 if open_id:
                     yield TextMessageEndEvent(message_id=open_id)
@@ -179,13 +188,16 @@ async def run_events(
                 )
             elif isinstance(event, InterruptEvent):
                 pauses.append(event)
-    except Exception:
+    except Exception as error:
         log.exception("ag-ui run failed (thread %s)", thread_id)
         if open_id:
             yield TextMessageEndEvent(message_id=open_id)
         if step:
             yield StepFinishedEvent(step_name=step)
-        yield RunErrorEvent(message="The agent failed this turn.")  # never the exception text
+        if isinstance(error, ResumeError):  # our own sentence, written for the client; the questions stay open
+            yield RunErrorEvent(message=str(error), code="invalid_resume")
+        else:
+            yield RunErrorEvent(message="The agent failed this turn.")  # never the exception text
         return
 
     if open_id:

@@ -55,12 +55,20 @@ Event = TextEvent | TextDelta | StatusEvent | A2uiEvent | InterruptEvent
 ANSWER_EVENT = "user_answer"
 
 
+class ResumeError(Exception):
+    """The answers do not match the questions that are open. The text is ours and safe to show the client."""
+
+
 class Agent(ABC):
     """Every adapter (the demo agent, a Deep Agent, ...) inherits from this."""
 
     @abstractmethod
     def run_turn(
-        self, session_id: str, message: str, renderer_capabilities: dict[str, Any] | None = None
+        self,
+        session_id: str,
+        message: str,
+        renderer_capabilities: dict[str, Any] | None = None,
+        answers: dict[str, dict[str, Any]] | None = None,
     ) -> AsyncIterator[Event]:
         """Run one turn and stream its events.
 
@@ -68,6 +76,10 @@ class Agent(ABC):
         form, the JSON text of the A2UI `action` message. `renderer_capabilities` is what the
         client says it can draw for this turn (A2UI `{"1.0": {"supportedCatalogIds": [...]}}`),
         or None when it sent nothing.
+
+        `answers` is the other way to answer questions the agent asked (see `InterruptEvent`): the answer to
+        each open question, by its interrupt id. When it is given, `message` is not used. It must cover every
+        open question and nothing else, or the turn raises `ResumeError` and the questions stay open.
         """
 
 

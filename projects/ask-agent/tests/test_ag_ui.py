@@ -7,19 +7,24 @@ import json
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, InterruptEvent, StatusEvent, TextDelta, TextEvent, parse_action
+from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent
 
 
 class Scripted(Agent):
-    def __init__(self, events=None, fail=False):
+    def __init__(self, events=None, fail=False, refuse=None):
         self.events = events or []
         self.fail = fail
+        self.refuse = refuse  # a ResumeError message to raise, like an agent that does not know the id
         self.calls = []
         self.capabilities = []
+        self.answers = []
 
-    async def run_turn(self, session_id, message, renderer_capabilities=None):
+    async def run_turn(self, session_id, message, renderer_capabilities=None, answers=None):
         self.calls.append((session_id, message))
         self.capabilities.append(renderer_capabilities)
+        self.answers.append(answers)
+        if self.refuse:
+            raise ResumeError(self.refuse)
         for event in self.events:
             yield event
         if self.fail:
@@ -285,37 +290,61 @@ def resume_input(payload=None, status="resolved", interrupt="int-1", messages=No
     return body
 
 
-def test_a_resume_reaches_the_agent_as_the_click_on_the_form():
+def test_a_resume_reaches_the_agent_as_answers_by_interrupt_id():
     agent = Scripted([TextEvent("Thanks.")])
-    response = post(agent, resume_input({"customer_name": "sajan"}, thread="t9"))
+    response = post(agent, resume_input({"customer_name": "sajan"}, thread="t9", interrupt="int-1"))
     assert response.status_code == 200 and "RUN_FINISHED" in types(response)
-    (session, message), = agent.calls
-    assert session == "t9"
-    assert parse_action(message) == {"name": ANSWER_EVENT, "context": {"customer_name": "sajan"}}
+    assert agent.answers == [{"int-1": {"customer_name": "sajan"}}]
+    assert agent.calls[0][0] == "t9"
 
 
 def test_a_resume_wins_over_the_old_user_message_in_the_history():
     agent = Scripted([TextEvent("ok")])
     history = [{"id": "m1", "role": "user", "content": "customer details"}]
     post(agent, resume_input({"customer_name": "sajan"}, messages=history))
-    assert parse_action(agent.calls[0][1])["context"] == {"customer_name": "sajan"}
+    assert agent.answers == [{"int-1": {"customer_name": "sajan"}}]
+    assert agent.calls[0][1] != "customer details"  # the question that started the paused run is not sent again
+
+
+def two_entries(second_payload=None, second_id="int-2"):
+    body = resume_input({"customer_name": "a"})
+    body["resume"].append({"interruptId": second_id, "status": "resolved", "payload": second_payload or {"customer_name": "b"}})
+    return body
+
+
+def test_several_resume_entries_are_all_passed_on():
+    agent = Scripted([TextEvent("ok")])
+    assert post(agent, two_entries()).status_code == 200
+    assert agent.answers == [{"int-1": {"customer_name": "a"}, "int-2": {"customer_name": "b"}}]
+
+
+def test_the_same_entry_sent_twice_is_one_answer_and_two_different_answers_for_one_id_are_refused():
+    agent = Scripted([TextEvent("ok")])
+    assert post(agent, two_entries({"customer_name": "a"}, second_id="int-1")).status_code == 200  # replay is safe
+    assert agent.answers == [{"int-1": {"customer_name": "a"}}]
+    assert post(Scripted(), two_entries({"customer_name": "other"}, second_id="int-1")).status_code == 422
 
 
 def test_a_resume_that_cannot_be_used_is_a_422():
-    assert post(Scripted(), resume_input(status="cancelled")).status_code == 422  # not supported yet
-    assert post(Scripted(), resume_input()).status_code == 422  # resolved with no payload
-    assert post(Scripted(), resume_input(["not", "an", "object"])).status_code == 422
-    two = resume_input({"customer_name": "a"})
-    two["resume"].append({"interruptId": "int-2", "status": "resolved", "payload": {"customer_name": "b"}})
-    assert post(Scripted(), two).status_code == 422  # one question at a time
-
-
-def test_a_bad_resume_is_not_hidden_by_a_user_message_in_the_history():
     history = [{"id": "m1", "role": "user", "content": "customer details"}]
     agent = Scripted()
-    assert post(agent, resume_input(status="cancelled", messages=history)).status_code == 422
-    assert post(agent, resume_input(messages=history)).status_code == 422
-    assert agent.calls == []  # nothing ran
+    for body in (
+        resume_input(status="cancelled", messages=history),  # not supported yet
+        resume_input(messages=history),  # resolved with no payload
+        resume_input(["not", "an", "object"], messages=history),
+    ):
+        assert post(agent, body).status_code == 422
+    assert agent.calls == []  # nothing ran, and the history's user message did not hide the problem
+
+
+def test_an_id_the_agent_does_not_know_ends_the_run_with_its_own_message_not_the_generic_one():
+    agent = Scripted(refuse="The resume must answer every open question, and only those.")
+    response = post(agent, resume_input({"customer_name": "x"}, interrupt="wrong"))
+    assert response.status_code == 200
+    assert types(response) == ["RUN_STARTED", "RUN_ERROR"]
+    error = events(response)[-1]
+    assert error["message"] == "The resume must answer every open question, and only those."
+    assert error["code"] == "invalid_resume"
 
 
 def test_the_old_rule_for_a_run_with_no_user_message_still_holds():

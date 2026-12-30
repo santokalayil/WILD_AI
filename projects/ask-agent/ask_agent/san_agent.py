@@ -22,7 +22,7 @@ from ask_agent.forms import FormRejected, form_problems, retry_message
 from ask_agent.llm import DEPLOYMENT, SanChatLiteLLM
 from ask_agent.logger import get_logger
 from ask_agent.page_support import SYSTEM_PROMPT, PageSupport
-from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, Event, InterruptEvent, StatusEvent, TextEvent, parse_action
+from ask_agent.port import ANSWER_EVENT, A2uiEvent, Agent, Event, InterruptEvent, ResumeError, StatusEvent, TextEvent, parse_action
 from ask_agent.progress import ToolLabel, labels_of
 from ask_agent.stream import TurnStream
 from ask_agent.tools import agent_name, get_customer_details, get_sales, get_sales_summary, list_customers, user_name
@@ -119,19 +119,38 @@ class SanAgent(Agent):
         modes = ["messages", "updates", "tasks"]
         return modes + ["custom"] if self.widgets.tool_progress else modes  # "custom" is what tools report about themselves
 
+    async def _pending(self, session_id: str) -> set[str]:
+        """The ids of the ask_user questions this session's run is paused on."""
+        state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
+        return {pause.id for pause in state.interrupts}
+
     async def _waiting(self, session_id: str) -> bool:
         """True while this session's run is paused on an ask_user form."""
-        state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
-        return bool(state.interrupts)
+        return bool(await self._pending(session_id))
 
     async def run_turn(
-        self, session_id: str, message: str, renderer_capabilities: dict | None = None
+        self,
+        session_id: str,
+        message: str,
+        renderer_capabilities: dict | None = None,
+        answers: dict[str, dict] | None = None,
     ) -> AsyncIterator[Event]:
         ids = supported_catalog_ids(renderer_capabilities)
         catalogs = None if ids is None else catalog_names(ids)
-        log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), describe_request(message))
+        what = f"answers to {len(answers)} question(s)" if answers is not None else describe_request(message)
+        log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), what)
         graph_input: dict | Command = {"messages": [{"role": "user", "content": message}]}
-        if await self._waiting(session_id):
+        if answers is not None:
+            # Answers by interrupt id. The list must be exactly the open questions: a missing one is not
+            # "abandoned" (the AG-UI spec is explicit), and an unknown one means the client is answering
+            # something else. Either way nothing runs, so the open questions stay open.
+            pending = await self._pending(session_id)
+            if not pending:
+                raise ResumeError("Nothing is waiting for an answer.")
+            if set(answers) != pending:
+                raise ResumeError("The resume must answer every open question, and only those.")
+            graph_input = Command(resume=answers)  # LangGraph takes a map of interrupt id to answer
+        elif await self._waiting(session_id):
             action = parse_action(message)
             if action is None or action.get("name") != ANSWER_EVENT:
                 # Only the form's own button answers it. A new run now would break the paused one.

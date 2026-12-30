@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, field_validator
 
-from ask_agent.ag_ui import last_user_text, renderer_capabilities, resume_text, run_events
+from ask_agent.ag_ui import last_user_text, renderer_capabilities, resume_answers, run_events
 from ask_agent.logger import get_logger
 from ask_agent.port import Agent, Event, InterruptEvent, StatusEvent, TextDelta, TextEvent
 
@@ -65,15 +65,16 @@ def create_app(agent: Agent) -> FastAPI:
         """The same agent over AG-UI; the old /turn stream stays as it is."""
         try:
             capabilities = renderer_capabilities(body)
-            text = resume_text(body) or last_user_text(body)  # an answer to a paused run, or the user's words
+            answers = resume_answers(body)  # the answers to a paused run, if this run is one
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
+        text = "" if answers is not None else last_user_text(body)
         if text is None:
             raise HTTPException(status_code=422, detail="The run input has no user message and no resume.")
         encoder = EventEncoder(accept=request.headers.get("accept"))
 
         async def stream() -> AsyncIterator[str]:
-            async for event in run_events(agent, body, text, capabilities):
+            async for event in run_events(agent, body, text, capabilities, answers):
                 yield encoder.encode(event)
 
         return StreamingResponse(stream(), media_type=encoder.get_content_type())

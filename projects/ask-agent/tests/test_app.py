@@ -16,7 +16,7 @@ class Scripted(Agent):
         self.calls = []
         self.capabilities = []
 
-    async def run_turn(self, session_id, message, renderer_capabilities=None):
+    async def run_turn(self, session_id, message, renderer_capabilities=None, answers=None):
         self.calls.append((session_id, message))
         self.capabilities.append(renderer_capabilities)
         for event in self.events:
