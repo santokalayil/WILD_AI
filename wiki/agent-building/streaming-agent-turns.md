@@ -128,3 +128,4 @@ A turn has gaps where the model is writing and nothing else changes on the page.
 - [Asking the User With Forms](asking-the-user-with-forms.md)
 - [The ask-* Stack: Decisions and Reasons](ask-stack-decisions.md)
 - [LangSmith IDs and Metadata](langsmith-ids-and-metadata.md)
+- [Showing the Model's Reasoning in the Chat](live-reasoning-in-the-chat.md): the reasoning summary that streams as its own events, and when it arrives

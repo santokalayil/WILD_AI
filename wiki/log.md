@@ -302,3 +302,8 @@
 ## [2026-12-30] ingest | Trying the Official ag-ui-langgraph on Our Agent (upstream follow-up)
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-ag-ui-langgraph-spike.md
+
+## [2026-12-30] ingest | Showing the Model's Reasoning in the Chat
+- Disposition: New
+- Raw: raw/agent-building/2026-12-30-live-reasoning-probes.md
+- Updated: Streaming an Agent Turn
