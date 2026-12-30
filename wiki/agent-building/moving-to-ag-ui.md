@@ -24,13 +24,20 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | `POST /ag-ui` on ask-agent: a text turn as run started, text messages in pieces, run finished or run error | Done |
-| 2 | A2UI screens as `ACTIVITY_SNAPSHOT` with version 1.0, and progress as step or tool-call events | Next |
-| 3 | `ask_user` forms as an AG-UI interrupt, and the answer as `resume` | Not started |
+| 2 | A2UI screens as `ACTIVITY_SNAPSHOT` with version 1.0, and status lines as steps | Done |
+| 3 | Pass `renderer_capabilities` on the AG-UI route, then `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Next |
 | 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Not started |
 | 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
 
 ## Step 1: what was built and found
 `ask_agent/ag_ui.py` turns our turn events into AG-UI events, and `POST /ag-ui` serves them. The thread id is the session id and the text is the newest user message. Pieces of one message that share an id become one AG-UI message, and a failed turn closes any open message and ends with a run error carrying a fixed sentence, never the exception text. Screens and status lines are dropped for now, and `POST /turn` is unchanged. Run against the real model, the reply arrived as a started run, one assistant message written in pieces, and a finished run; a body that is not an AG-UI run input got a 422. The ask-agent tests passed, 284 of them, 9 new.
+
+## Step 2: what was built and found
+An A2UI screen now leaves as an `ACTIVITY_SNAPSHOT` with `activityType` `a2ui-surface`, `replace` true and the operations under `content.a2ui_operations`. A status line becomes a step: it starts when the line arrives and finishes when the next line arrives or the run ends. The ask-agent tests passed, 291 of them. Run against the real model with a chart request, the stream was a started run, eight status lines as steps, one snapshot and a finished run.
+- **One operation paints a whole screen.** In A2UI 1.0 the `createSurface` message carries its components inline, so the chart snapshot held a single operation. The snapshot still holds a list, because a surface can get more operations later, and each snapshot is a full replay of the surface.
+- **The message id includes the run id.** The convention in the AG-UI middleware keys the id on the outer tool call. Ours is `a2ui-surface-<runId>-<surfaceId>`, so a surface id that the model reuses in a later run does not overwrite the earlier screen. This is our choice.
+- **Status lines are steps, not tool calls.** AG-UI has a step event pair with a free-text name, which fits a line like Drawing a chart. The alternatives were a custom event or real tool-call events; a step needs no extra convention. This is our choice, and how a page shows steps is decided in step 4.
+- **Not carried yet:** `renderer_capabilities`. On the AG-UI route the agent treats a run as if the page sent nothing, which allows every catalog. It moves to step 3.
 
 ## What is not checked
 - The page side: nothing reads `/ag-ui` yet.
