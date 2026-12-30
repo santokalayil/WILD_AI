@@ -293,3 +293,8 @@
 ## [2026-12-30] ingest | Streaming an Agent Turn
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md
+
+## [2026-12-30] ingest | Trying the Official ag-ui-langgraph on Our Agent
+- Disposition: New; Update
+- Raw: raw/agent-building/2026-12-30-ag-ui-langgraph-spike.md
+- Updated: AG-UI Compared With Our Own Stream
