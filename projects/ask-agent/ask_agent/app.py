@@ -1,7 +1,7 @@
 """The agent server: POST /turn streams a turn as our own server-sent events; POST /ag-ui streams it as AG-UI."""
 
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, assert_never
 
 from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
 from ag_ui.core import RunAgentInput
@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from ask_agent.ag_ui import last_user_text, renderer_capabilities, resume_answers, run_events
 from ask_agent.logger import get_logger
-from ask_agent.port import Agent, Event, InterruptEvent, StatusEvent, TextDelta, TextEvent
+from ask_agent.port import A2uiEvent, Agent, Event, InterruptEvent, StatusEvent, TextDelta, TextEvent
 
 log = get_logger(__name__)
 
@@ -33,14 +33,20 @@ class Turn(BaseModel):
         return value
 
 
-def _sse(event: Event) -> ServerSentEvent:
+def _sse(event: Event) -> ServerSentEvent | None:
+    """Our own stream's form of an event, or None for one it has no event for. Every type is named here on purpose:
+    a new type reaches `assert_never` and fails the turn loudly, instead of being sent as something it is not."""
     if isinstance(event, TextEvent):
         return ServerSentEvent(event="text", data={"text": event.text})
     if isinstance(event, TextDelta):
         return ServerSentEvent(event="text_delta", data={"id": event.id, "text": event.text})
     if isinstance(event, StatusEvent):
         return ServerSentEvent(event="status", data={"text": event.text})
-    return ServerSentEvent(event="a2ui", data=event.message)
+    if isinstance(event, A2uiEvent):
+        return ServerSentEvent(event="a2ui", data=event.message)
+    if isinstance(event, InterruptEvent):
+        return None  # this stream has no event for it: the form was sent, and the click is the answer
+    assert_never(event)
 
 
 def create_app(agent: Agent) -> FastAPI:
@@ -52,9 +58,9 @@ def create_app(agent: Agent) -> FastAPI:
             async for event in agent.run_turn(
                 body.session_id, body.message, renderer_capabilities=body.renderer_capabilities
             ):
-                if isinstance(event, InterruptEvent):
-                    continue  # this stream has no event for it: the form was sent, and the click is the answer
-                yield _sse(event)
+                sent = _sse(event)
+                if sent is not None:
+                    yield sent
         except Exception:
             log.exception("turn failed (session %s)", body.session_id)
             yield ServerSentEvent(event="error", data={"message": "The agent failed this turn."})

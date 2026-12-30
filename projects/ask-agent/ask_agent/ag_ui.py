@@ -29,7 +29,7 @@ The old POST /turn stream still carries everything it did, and leaves the interr
 
 import json
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, assert_never
 from uuid import uuid4
 
 from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
@@ -193,6 +193,8 @@ async def run_events(
                 )
             elif isinstance(event, InterruptEvent):
                 pauses.append(event)
+            else:
+                assert_never(event)  # a new event type must be handled above; the run ends with an error, not a silent gap
     except Exception as error:
         log.exception("ag-ui run failed (thread %s)", thread_id)
         if open_id:
