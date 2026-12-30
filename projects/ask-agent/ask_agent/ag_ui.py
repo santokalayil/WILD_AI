@@ -19,8 +19,12 @@ Left for the next step, on purpose: the questions the agent asks the user (AG-UI
 POST /turn stream still carries everything.
 """
 
+import json
 from collections.abc import AsyncIterator
+from typing import Any
 from uuid import uuid4
+
+from a2ui.core.schema.v1_0 import A2uiRendererCapabilities
 
 from ag_ui.core import (
     ActivitySnapshotEvent,
@@ -43,6 +47,28 @@ log = get_logger(__name__)
 
 
 A2UI_ACTIVITY = "a2ui-surface"
+
+# AG-UI has no field for what a page can draw. Its `context` list is "more things the app tells the agent", so
+# the page puts one entry here: this description, and the A2UI capabilities as JSON text in the value
+# ({"1.0": {"supportedCatalogIds": [...]}}). Our own choice, not part of AG-UI or A2UI.
+CAPABILITIES_CONTEXT = "A2UI renderer capabilities"
+
+
+def renderer_capabilities(run_input: RunAgentInput) -> dict[str, Any] | None:
+    """What the page said it can draw, or None when it said nothing. Raises ValueError when it said something
+    that is not A2UI capabilities, so the caller can answer 422."""
+    for entry in run_input.context:
+        if entry.description != CAPABILITIES_CONTEXT:
+            continue
+        try:
+            value = json.loads(entry.value)
+            if not isinstance(value, dict):
+                raise ValueError("capabilities must be a JSON object")
+            A2uiRendererCapabilities.model_validate(value)
+        except ValueError as error:  # json errors and pydantic's validation errors are both ValueErrors
+            raise ValueError(f"The {CAPABILITIES_CONTEXT!r} entry is not valid: {error}") from error
+        return value
+    return None
 
 
 def surface_id(message: dict) -> str | None:
@@ -67,7 +93,9 @@ def last_user_text(run_input: RunAgentInput) -> str | None:
     return None
 
 
-async def run_events(agent: Agent, run_input: RunAgentInput, text: str) -> AsyncIterator[BaseEvent]:
+async def run_events(
+    agent: Agent, run_input: RunAgentInput, text: str, capabilities: dict[str, Any] | None = None
+) -> AsyncIterator[BaseEvent]:
     """Run one turn of `agent` and yield it as AG-UI events.
 
     The thread id is the session id, so the agent keeps one conversation per thread.
@@ -81,7 +109,7 @@ async def run_events(agent: Agent, run_input: RunAgentInput, text: str) -> Async
     screens: dict[str, list[dict]] = {}  # the operations so far, per surface id
 
     try:
-        async for event in agent.run_turn(thread_id, text):
+        async for event in agent.run_turn(thread_id, text, renderer_capabilities=capabilities):
             if isinstance(event, TextEvent):
                 if open_id:
                     yield TextMessageEndEvent(message_id=open_id)

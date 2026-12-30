@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, field_validator
 
-from ask_agent.ag_ui import last_user_text, run_events
+from ask_agent.ag_ui import last_user_text, renderer_capabilities, run_events
 from ask_agent.logger import get_logger
 from ask_agent.port import Agent, Event, StatusEvent, TextDelta, TextEvent
 
@@ -64,10 +64,14 @@ def create_app(agent: Agent) -> FastAPI:
         text = last_user_text(body)
         if text is None:
             raise HTTPException(status_code=422, detail="The run input has no user message.")
+        try:
+            capabilities = renderer_capabilities(body)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
         encoder = EventEncoder(accept=request.headers.get("accept"))
 
         async def stream() -> AsyncIterator[str]:
-            async for event in run_events(agent, body, text):
+            async for event in run_events(agent, body, text, capabilities):
                 yield encoder.encode(event)
 
         return StreamingResponse(stream(), media_type=encoder.get_content_type())

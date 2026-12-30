@@ -15,23 +15,25 @@ class Scripted(Agent):
         self.events = events or []
         self.fail = fail
         self.calls = []
+        self.capabilities = []
 
     async def run_turn(self, session_id, message, renderer_capabilities=None):
         self.calls.append((session_id, message))
+        self.capabilities.append(renderer_capabilities)
         for event in self.events:
             yield event
         if self.fail:
             raise RuntimeError("secret detail that must not leak")
 
 
-def run_input(text="hello", thread="t1", run="r1", messages=None):
+def run_input(text="hello", thread="t1", run="r1", messages=None, context=None):
     return {
         "threadId": thread,
         "runId": run,
         "state": {},
         "messages": messages if messages is not None else [{"id": "m1", "role": "user", "content": text}],
         "tools": [],
-        "context": [],
+        "context": context or [],
         "forwardedProps": {},
     }
 
@@ -207,3 +209,35 @@ def test_an_open_step_is_closed_before_a_run_error():
 
 def test_an_empty_status_line_makes_no_step():
     assert types(post(Scripted([StatusEvent("")]), run_input())) == ["RUN_STARTED", "RUN_FINISHED"]
+
+
+CAPS = {"1.0": {"supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]}}
+
+
+def caps_entry(value):
+    return {"description": "A2UI renderer capabilities", "value": value if isinstance(value, str) else json.dumps(value)}
+
+
+def test_the_page_says_what_it_can_draw_in_a_context_entry():
+    agent = Scripted()
+    post(agent, run_input(context=[caps_entry(CAPS)]))
+    assert agent.capabilities == [CAPS]
+
+
+def test_without_that_entry_the_agent_is_told_nothing_was_sent():
+    agent = Scripted()
+    post(agent, run_input())
+    post(agent, run_input(context=[{"description": "something else", "value": "x"}]))
+    assert agent.capabilities == [None, None]
+
+
+def test_other_context_entries_are_ignored_next_to_it():
+    agent = Scripted()
+    post(agent, run_input(context=[{"description": "the time", "value": "noon"}, caps_entry(CAPS)]))
+    assert agent.capabilities == [CAPS]
+
+
+def test_an_entry_that_is_not_json_or_not_capabilities_is_rejected():
+    assert post(Scripted(), run_input(context=[caps_entry("not json")])).status_code == 422
+    assert post(Scripted(), run_input(context=[caps_entry('["a"]')])).status_code == 422
+    assert post(Scripted(), run_input(context=[caps_entry({"1.0": {"supportedCatalogIds": "nope"}})])).status_code == 422
