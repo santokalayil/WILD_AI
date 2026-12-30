@@ -1,4 +1,6 @@
-"""Step 1 of the move to AG-UI: a plain text turn leaves as standard AG-UI events on POST /ag-ui."""
+"""Steps 1 and 2 of the move to AG-UI: a turn leaves as standard AG-UI events on POST /ag-ui.
+
+Step 1 is the text. Step 2 adds the A2UI screens (as ACTIVITY_SNAPSHOT events) and the status lines (as steps)."""
 
 import json
 
@@ -126,16 +128,82 @@ def test_a_body_that_is_not_an_ag_ui_run_input_is_rejected():
     assert post(Scripted(), {"session_id": "s1", "message": "hi"}).status_code == 422
 
 
-def test_screens_and_status_lines_are_left_out_until_step_two():
-    agent = Scripted([StatusEvent("working"), A2uiEvent({"version": "1.0", "createSurface": {}}), TextEvent("hi")])
-    assert types(post(agent, run_input())) == [
-        "RUN_STARTED",
-        "TEXT_MESSAGE_START",
-        "TEXT_MESSAGE_CONTENT",
-        "TEXT_MESSAGE_END",
-        "RUN_FINISHED",
-    ]
-
-
 def test_empty_text_makes_no_message():
     assert types(post(Scripted([TextEvent("")]), run_input())) == ["RUN_STARTED", "RUN_FINISHED"]
+
+
+def create(surface, **extra):
+    return {"version": "1.0", "createSurface": {"surfaceId": surface, "catalogId": "basic", **extra}}
+
+
+def components(surface, *ids):
+    return {"version": "1.0", "updateComponents": {"surfaceId": surface, "components": [{"id": i} for i in ids]}}
+
+
+def snapshots(response):
+    return [e for e in events(response) if e["type"] == "ACTIVITY_SNAPSHOT"]
+
+
+def test_a_screen_becomes_an_activity_snapshot_of_type_a2ui_surface():
+    op = create("s1")
+    response = post(Scripted([A2uiEvent(op)]), run_input())
+    (snap,) = snapshots(response)
+    assert snap["activityType"] == "a2ui-surface"
+    assert snap["replace"] is True
+    assert snap["content"] == {"a2ui_operations": [op]}
+    assert snap["content"]["a2ui_operations"][0]["version"] == "1.0"
+    assert types(response) == ["RUN_STARTED", "ACTIVITY_SNAPSHOT", "RUN_FINISHED"]
+
+
+def test_the_operations_of_one_screen_build_up_in_one_snapshot_that_replaces_the_last():
+    ops = [create("s1"), components("s1", "root", "title")]
+    snaps = snapshots(post(Scripted([A2uiEvent(o) for o in ops]), run_input()))
+    assert [s["content"]["a2ui_operations"] for s in snaps] == [ops[:1], ops]
+    assert snaps[0]["messageId"] == snaps[1]["messageId"]
+
+
+def test_two_screens_in_one_turn_are_two_activities_that_do_not_mix():
+    agent = Scripted([A2uiEvent(create("a")), A2uiEvent(create("b")), A2uiEvent(components("a", "root"))])
+    snaps = snapshots(post(agent, run_input()))
+    assert len({s["messageId"] for s in snaps}) == 2
+    by_id = {}
+    for s in snaps:
+        by_id[s["messageId"]] = s["content"]["a2ui_operations"]  # the last snapshot of each screen
+    shapes = sorted([[next(k for k in op if k != "version") for op in ops] for ops in by_id.values()])
+    assert shapes == [["createSurface"], ["createSurface", "updateComponents"]]
+
+
+def test_the_same_surface_id_in_two_runs_is_two_different_activities():
+    one = snapshots(post(Scripted([A2uiEvent(create("customer-details"))]), run_input(run="r1")))
+    two = snapshots(post(Scripted([A2uiEvent(create("customer-details"))]), run_input(run="r2")))
+    assert one[0]["messageId"] != two[0]["messageId"]
+
+
+def test_a_message_with_no_surface_id_is_dropped_without_breaking_the_run():
+    agent = Scripted([A2uiEvent({"version": "1.0", "oops": {}}), TextEvent("hi")])
+    response = post(agent, run_input())
+    assert snapshots(response) == []
+    assert types(response)[-1] == "RUN_FINISHED"
+
+
+def test_a_status_line_is_a_step_and_the_next_one_closes_it():
+    agent = Scripted([StatusEvent("Looking up the customer"), StatusEvent("Drawing a chart"), TextEvent("done")])
+    response = post(agent, run_input())
+    steps = [(e["type"], e["stepName"]) for e in events(response) if e["type"].startswith("STEP_")]
+    assert steps == [
+        ("STEP_STARTED", "Looking up the customer"),
+        ("STEP_FINISHED", "Looking up the customer"),
+        ("STEP_STARTED", "Drawing a chart"),
+        ("STEP_FINISHED", "Drawing a chart"),
+    ]
+    # the last step is finished before the run is
+    assert types(response)[-2:] == ["STEP_FINISHED", "RUN_FINISHED"]
+
+
+def test_an_open_step_is_closed_before_a_run_error():
+    response = post(Scripted([StatusEvent("Working")], fail=True), run_input())
+    assert types(response) == ["RUN_STARTED", "STEP_STARTED", "STEP_FINISHED", "RUN_ERROR"]
+
+
+def test_an_empty_status_line_makes_no_step():
+    assert types(post(Scripted([StatusEvent("")]), run_input())) == ["RUN_STARTED", "RUN_FINISHED"]
