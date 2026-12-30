@@ -7,24 +7,25 @@ import json
 from fastapi.testclient import TestClient
 
 from ask_agent.app import create_app
-from ask_agent.port import A2uiEvent, Agent, InterruptEvent, ResumeError, StatusEvent, TextDelta, TextEvent, cancelled
+from ask_agent.port import A2uiEvent, Agent, InterruptEvent, StatusEvent, TextDelta, TextEvent, cancelled
 
 
 class Scripted(Agent):
-    def __init__(self, events=None, fail=False, refuse=None):
+    def __init__(self, events=None, fail=False, pending=()):
         self.events = events or []
         self.fail = fail
-        self.refuse = refuse  # a ResumeError message to raise, like an agent that does not know the id
+        self.pending = set(pending)  # the questions this agent says are open, which the port checks a resume against
         self.calls = []
         self.capabilities = []
         self.answers = []
 
-    async def run_turn(self, session_id, message, renderer_capabilities=None, answers=None):
+    async def open_questions(self, session_id):
+        return set(self.pending)
+
+    async def take_turn(self, session_id, message, renderer_capabilities=None, answers=None):
         self.calls.append((session_id, message))
         self.capabilities.append(renderer_capabilities)
         self.answers.append(answers)
-        if self.refuse:
-            raise ResumeError(self.refuse)
         for event in self.events:
             yield event
         if self.fail:
@@ -299,7 +300,7 @@ def resume_input(payload=None, status="resolved", interrupt="int-1", messages=No
 
 
 def test_a_resume_reaches_the_agent_as_answers_by_interrupt_id():
-    agent = Scripted([TextEvent("Thanks.")])
+    agent = Scripted([TextEvent("Thanks.")], pending={"int-1"})
     response = post(agent, resume_input({"customer_name": "sajan"}, thread="t9", interrupt="int-1"))
     assert response.status_code == 200 and "RUN_FINISHED" in types(response)
     assert agent.answers == [{"int-1": {"customer_name": "sajan"}}]
@@ -307,7 +308,7 @@ def test_a_resume_reaches_the_agent_as_answers_by_interrupt_id():
 
 
 def test_a_resume_wins_over_the_old_user_message_in_the_history():
-    agent = Scripted([TextEvent("ok")])
+    agent = Scripted([TextEvent("ok")], pending={"int-1"})
     history = [{"id": "m1", "role": "user", "content": "customer details"}]
     post(agent, resume_input({"customer_name": "sajan"}, messages=history))
     assert agent.answers == [{"int-1": {"customer_name": "sajan"}}]
@@ -321,13 +322,13 @@ def two_entries(second_payload=None, second_id="int-2"):
 
 
 def test_several_resume_entries_are_all_passed_on():
-    agent = Scripted([TextEvent("ok")])
+    agent = Scripted([TextEvent("ok")], pending={"int-1", "int-2"})
     assert post(agent, two_entries()).status_code == 200
     assert agent.answers == [{"int-1": {"customer_name": "a"}, "int-2": {"customer_name": "b"}}]
 
 
 def test_the_same_entry_sent_twice_is_one_answer_and_two_different_answers_for_one_id_are_refused():
-    agent = Scripted([TextEvent("ok")])
+    agent = Scripted([TextEvent("ok")], pending={"int-1"})
     assert post(agent, two_entries({"customer_name": "a"}, second_id="int-1")).status_code == 200  # replay is safe
     assert agent.answers == [{"int-1": {"customer_name": "a"}}]
     assert post(Scripted(), two_entries({"customer_name": "other"}, second_id="int-1")).status_code == 422
@@ -345,7 +346,7 @@ def test_a_resume_that_cannot_be_used_is_a_422():
 
 
 def test_an_id_the_agent_does_not_know_ends_the_run_with_its_own_message_not_the_generic_one():
-    agent = Scripted(refuse="The resume must answer every open question, and only those.")
+    agent = Scripted(pending={"int-1"})
     response = post(agent, resume_input({"customer_name": "x"}, interrupt="wrong"))
     assert response.status_code == 200
     assert types(response) == ["RUN_STARTED", "RUN_ERROR"]
@@ -359,7 +360,7 @@ def test_the_old_rule_for_a_run_with_no_user_message_still_holds():
 
 
 def test_a_cancelled_entry_reaches_the_agent_as_a_cancel_whatever_it_carries():
-    agent = Scripted([TextEvent("ok")])
+    agent = Scripted([TextEvent("ok")], pending={"int-1", "int-2", "int-3"})
     body = resume_input(status="cancelled")
     body["resume"].append({"interruptId": "int-2", "status": "cancelled", "payload": {"ignored": True}})
     body["resume"].append({"interruptId": "int-3", "status": "resolved", "payload": {"customer_name": "a"}})

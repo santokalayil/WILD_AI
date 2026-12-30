@@ -29,7 +29,6 @@ from ask_agent.port import (
     Agent,
     Event,
     InterruptEvent,
-    ResumeError,
     StatusEvent,
     TextEvent,
     cancelled,
@@ -132,16 +131,16 @@ class SanAgent(Agent):
         modes = ["messages", "updates", "tasks"]
         return modes + ["custom"] if self.widgets.tool_progress else modes  # "custom" is what tools report about themselves
 
-    async def _pending(self, session_id: str) -> set[str]:
+    async def open_questions(self, session_id: str) -> set[str]:
         """The ids of the ask_user questions this session's run is paused on."""
         state = await self.graph.aget_state({"configurable": {"thread_id": session_id}})
         return {pause.id for pause in state.interrupts}
 
     async def _waiting(self, session_id: str) -> bool:
         """True while this session's run is paused on an ask_user form."""
-        return bool(await self._pending(session_id))
+        return bool(await self.open_questions(session_id))
 
-    async def run_turn(
+    async def take_turn(
         self,
         session_id: str,
         message: str,
@@ -154,16 +153,9 @@ class SanAgent(Agent):
         log.info("turn in  session=%s %s %s", session_id, describe_catalogs(catalogs), what)
         graph_input: dict | Command = {"messages": [{"role": "user", "content": message}]}
         if answers is not None:
-            # Answers by interrupt id. The list must be exactly the open questions: a missing one is not
-            # "abandoned" (the AG-UI spec is explicit), and an unknown one means the client is answering
-            # something else. Either way nothing runs, so the open questions stay open.
-            pending = await self._pending(session_id)
-            if not pending:
-                raise ResumeError("Nothing is waiting for an answer.")
-            if set(answers) != pending:
-                raise ResumeError("The resume must answer every open question, and only those.")
+            # Answers by interrupt id. `Agent.run_turn` has already checked that they are exactly the open questions.
             graph_input = Command(resume=answers)  # LangGraph takes a map of interrupt id to answer
-        elif pending := await self._pending(session_id):
+        elif pending := await self.open_questions(session_id):
             action = parse_action(message)
             if action is not None and action.get("name") == CANCEL_EVENT:
                 # The Skip button. The click names no question, so it skips every open one (usually there is one).

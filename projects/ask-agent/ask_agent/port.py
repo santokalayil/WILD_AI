@@ -64,17 +64,20 @@ class ResumeError(Exception):
 
 
 class Agent(ABC):
-    """Every adapter (the demo agent, a Deep Agent, ...) inherits from this."""
+    """Every adapter (the demo agent, a Deep Agent, ...) inherits from this.
 
-    @abstractmethod
-    def run_turn(
+    An adapter writes `take_turn`, and `open_questions` if it ever asks the user something. The rules about
+    answering those questions live here, in `run_turn`, so every adapter follows them and none has to copy them.
+    """
+
+    async def run_turn(
         self,
         session_id: str,
         message: str,
         renderer_capabilities: dict[str, Any] | None = None,
         answers: dict[str, dict[str, Any]] | None = None,
     ) -> AsyncIterator[Event]:
-        """Run one turn and stream its events.
+        """Run one turn and stream its events. Callers use this, not `take_turn`.
 
         `message` is either the user's text or, when the user clicked a button in a
         form, the JSON text of the A2UI `action` message. `renderer_capabilities` is what the
@@ -83,9 +86,33 @@ class Agent(ABC):
 
         `answers` is the other way to answer questions the agent asked (see `InterruptEvent`): the answer to
         each open question, by its interrupt id (`cancelled()` for one the user walked away from). When it is
-        given, `message` is not used. It must cover every open question and nothing else, or the turn raises
-        `ResumeError` and the questions stay open.
+        given, `message` is not used. It must cover every open question and nothing else, or this raises
+        `ResumeError` before the adapter runs anything, and the questions stay open. A missing answer is not
+        "abandoned" (the AG-UI spec is explicit), and an unknown id means the client is answering something else.
         """
+        if answers is not None:
+            pending = await self.open_questions(session_id)
+            if not pending:
+                raise ResumeError("Nothing is waiting for an answer.")
+            if set(answers) != pending:
+                raise ResumeError("The resume must answer every open question, and only those.")
+        async for event in self.take_turn(session_id, message, renderer_capabilities, answers):
+            yield event
+
+    async def open_questions(self, session_id: str) -> set[str]:
+        """The ids of the questions this session is waiting on. An adapter that never asks keeps this default."""
+        return set()
+
+    @abstractmethod
+    def take_turn(
+        self,
+        session_id: str,
+        message: str,
+        renderer_capabilities: dict[str, Any] | None = None,
+        answers: dict[str, dict[str, Any]] | None = None,
+    ) -> AsyncIterator[Event]:
+        """The adapter's own turn, with the same arguments as `run_turn`. When `answers` is given, `run_turn`
+        has already checked that it matches `open_questions`, so the adapter can resume with it."""
 
 
 def parse_action(message: str) -> dict[str, Any] | None:
