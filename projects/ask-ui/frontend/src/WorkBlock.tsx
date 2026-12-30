@@ -1,3 +1,5 @@
+import {Icon} from './Icon';
+import {iconFor} from './icons';
 import {finishedLabel} from './steps';
 import {hasContent, workSummary, type Work} from './work';
 
@@ -14,18 +16,26 @@ export function WorkBlock({work}: {work: Work}) {
         <ul>
           {done.map((line, index) => (
             <li className="step done" key={`${index}-${line}`}>
-              {finishedLabel(line)}
+              <Icon name={iconFor(work.kinds[line])} />
+              <span>{finishedLabel(line)}</span>
             </li>
           ))}
-          {current !== null && <li className="step now">{current}</li>}
+          {current !== null && (
+            <li className="step now">
+              <Icon name={iconFor(work.kinds[current])} />
+              <span>{current}</span>
+            </li>
+          )}
         </ul>
       </div>
-      {work.reasoning.text && (
-        <div className="work-reasoning">
-          <span>Reasoning summary</span>
-          <p>{work.reasoning.text}</p>
+      {work.thoughts.map((thought) => (
+        <div className="work-reasoning" key={thought.id}>
+          <span className="who">
+            <Icon name="reasoning" /> {thought.speaker ?? 'Agent'} · Reasoning summary
+          </span>
+          <p>{thought.text}</p>
         </div>
-      )}
+      ))}
     </details>
   );
 }

@@ -45,6 +45,8 @@ export class AguiSession implements Session {
   private readonly capabilities?: () => unknown;
   /** How many operations of each snapshot are already applied: a snapshot replays its whole surface. */
   private readonly applied = new Map<string, number>();
+  /** The name of each sub-agent run the agent has announced. Everything a run says carries its run id, not its name. */
+  private readonly runs = new Map<string, string>();
   /** The questions the last run left open, and the answers collected for them so far. */
   private open: OpenQuestion[] = [];
   private readonly collected = new Map<string, ResumeEntry>();
@@ -153,17 +155,27 @@ export class AguiSession implements Session {
     }
   }
 
+  /** The name of the sub-agent a run id belongs to, or none for the main agent (no run) or a run never announced. */
+  private speaker(run: string | undefined): string | undefined {
+    return run === undefined ? undefined : this.runs.get(run);
+  }
+
   private subscriber(): AgentSubscriber {
     return {
+      onSubagentStartedEvent: ({event}) => {
+        this.runs.set(event.subagentRunId, event.name);
+      },
       onTextMessageContentEvent: ({event}) => {
         if (this.held) this.held.push([event.messageId, event.delta]);
-        else this.handlers.onTextDelta(event.messageId, event.delta);
+        else this.handlers.onTextDelta(event.messageId, event.delta, this.speaker(event.subagentRunId));
       },
       onStepStartedEvent: ({event}) => {
-        if (!this.held) this.handlers.onStatus(event.stepName); // a skip's steps are not worth a line
+        if (this.held) return; // a skip's steps are not worth a line
+        const kind = (event.metadata as {kind?: unknown} | undefined)?.kind;
+        this.handlers.onStatus(event.stepName, {kind: typeof kind === 'string' ? kind : undefined, speaker: this.speaker(event.subagentRunId)});
       },
       onReasoningMessageContentEvent: ({event}) => {
-        if (!this.held) this.handlers.onReasoningDelta(event.messageId, event.delta);
+        if (!this.held) this.handlers.onReasoningDelta(event.messageId, event.delta, this.speaker(event.subagentRunId));
       },
       onActivitySnapshotEvent: async ({event}) => {
         if (event.activityType !== A2UI_ACTIVITY) return;

@@ -6,6 +6,10 @@ All notable changes to ask-ui are written here, newest first. The format follows
 
 ## [Unreleased]
 
+### Added
+- Who says what. A sub-agent's words now show in the chat as their own message with the agent's name and icon above it, and its reasoning summary is listed under its name next to the main agent's. Two sub-agents at once stay two separate messages. The names come from AG-UI's own sub-agent events (`SUBAGENT_STARTED`, and `subagentRunId` on what each run says).
+- Every step line now has an icon for what it is: a tool call, asking a sub-agent, the model thinking, or a progress update from a tool. A line the agent gave no kind for gets a plain dot.
+
 ### Fixed
 - Steps that come after some of the agent's words now go in a new block below those words, so the chat reads in the order things happened. Before, the words were pushed down by steps added to the block above them.
 - Typing while a question is open still skips that question first, but the agent's reply to the skip ("the selection was canceled") and its steps are no longer shown. You typed something else and want the answer to that. If the skip makes the agent ask something new, or fails, what it said is shown after all.

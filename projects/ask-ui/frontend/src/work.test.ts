@@ -127,3 +127,40 @@ describe('updateWork: the chat reads in the order things happened', () => {
     expect(updateWork(items, line)).toBe(items);
   });
 });
+
+describe('what kind of step a line is, and who thought what', () => {
+  it('knows the first line is a model step', () => {
+    expect(newWork().kinds).toEqual({'Thinking…': 'model'});
+  });
+
+  it('remembers the kind of a line when the agent says it, and leaves it alone when it does not', () => {
+    const work = workStatus(workStatus(newWork(), 'Reading the sales figures: Sajan…', 'tool'), 'Another line…');
+    expect(work.kinds['Reading the sales figures: Sajan…']).toBe('tool');
+    expect(work.kinds).not.toHaveProperty('Another line…');
+  });
+
+  it('keeps each reasoning block with who wrote it, in the order they began', () => {
+    let work = newWork();
+    work = workReasoning(work, 'r1', 'main thinks ');
+    work = workReasoning(work, 'rx', 'analyst thinks ', 'sales-analyst');
+    work = workReasoning(work, 'r1', 'more');
+    work = workReasoning(work, 'rx', 'too', 'sales-analyst');
+    expect(work.thoughts).toEqual([
+      {id: 'r1', text: 'main thinks more'},
+      {id: 'rx', speaker: 'sales-analyst', text: 'analyst thinks too'},
+    ]);
+  });
+
+  it('keeps the newest words of a long block and the newest blocks of a long turn', () => {
+    let work = workReasoning(newWork(), 'long', 'a'.repeat(2000) + 'END');
+    expect(work.thoughts[0].text.length).toBe(1500);
+    expect(work.thoughts[0].text.endsWith('END')).toBe(true);
+    for (let n = 0; n < 20; n++) work = workReasoning(work, `r${n}`, `block ${n}`);
+    expect(work.thoughts).toHaveLength(12);
+    expect(work.thoughts.at(-1)?.text).toBe('block 19');
+  });
+
+  it('still says there is reasoning to show, as before', () => {
+    expect(hasContent(finishWork(workReasoning(newWork(), 'r1', 'notes', 'sales-analyst')))).toBe(true);
+  });
+});

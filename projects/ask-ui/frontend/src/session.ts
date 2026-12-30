@@ -4,11 +4,13 @@
 export interface SessionHandlers {
   onText(text: string): void;
   /** A piece of a message that is still being written; pieces with the same id belong to one message. */
-  onTextDelta(id: string, text: string): void;
-  /** What the agent is doing now, such as "Looking up the customer…". */
-  onStatus(text: string): void;
-  /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript. */
-  onReasoningDelta(id: string, text: string): void;
+  onTextDelta(id: string, text: string, speaker?: string): void;
+  /** What the agent is doing now, such as "Looking up the customer…". `kind` says what sort of step it is ("tool",
+   *  "subagent", "model" or "update") so it can have its own icon; `speaker` is the sub-agent it belongs to, if any. */
+  onStatus(text: string, info?: {kind?: string; speaker?: string}): void;
+  /** A piece of the model's reasoning summary; pieces with the same id belong to one block. Not part of the transcript.
+   *  `speaker` is the sub-agent that thought it, none for the main agent. */
+  onReasoningDelta(id: string, text: string, speaker?: string): void;
   onA2ui(message: unknown): Promise<void> | void;
   onError(message: string): void;
   onBusy(busy: boolean): void;

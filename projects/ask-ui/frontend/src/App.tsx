@@ -1,8 +1,8 @@
 import {A2uiSurface} from '@a2ui/react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {capabilitiesOf, createProcessor, type Processor} from './a2ui';
-import {Markdown} from './Markdown';
 import {ReasoningPane} from './ReasoningPane';
+import {AgentBubble} from './AgentBubble';
 import {StatusSteps} from './StatusSteps';
 import {SurfaceFrame} from './SurfaceFrame';
 import {readConfig} from './config';
@@ -28,6 +28,7 @@ export default function App() {
   const [{progress, showReasoning}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning= for one visit
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
+  const [kinds, setKinds] = useState<Record<string, string>>({}); // what kind of step each line of the bottom box is, for its icon
   const [steps, setSteps] = useState<Steps>(NO_STEPS); // what the agent is doing now, and what it has finished
   const [reasoning, setReasoning] = useState<Reasoning>(NO_REASONING); // the model's reasoning summary, until the next question
   const [draft, setDraft] = useState('');
@@ -41,17 +42,20 @@ export default function App() {
     const bottom = progress === 'bottom';
     const handlers: SessionHandlers = {
       onText: (text) => setItems((list) => [...list, {kind: 'agent', text}]),
-      onTextDelta: (id, text) => {
+      onTextDelta: (id, text, speaker) => {
         if (bottom) setSteps(NO_STEPS); // the answer is arriving, so the box at the bottom is no longer needed
-        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text)); // the block in the chat stops pulsing
+        setItems((list) => appendDelta(inline ? updateLastWork(list, settle) : list, id, text, speaker)); // the block in the chat stops pulsing
       },
-      onStatus: (line) => {
-        if (inline) setItems((list) => updateWork(list, (work) => workStatus(work, line)));
-        else if (bottom) setSteps((current) => startStep(current, line));
+      onStatus: (line, info) => {
+        if (inline) setItems((list) => updateWork(list, (work) => workStatus(work, line, info?.kind)));
+        else if (bottom) {
+          setSteps((current) => startStep(current, line));
+          if (info?.kind) setKinds((known) => ({...known, [line.trim()]: info.kind as string}));
+        }
       },
-      onReasoningDelta: (id, text) => {
+      onReasoningDelta: (id, text, speaker) => {
         if (!showReasoning) return;
-        if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text)));
+        if (inline) setItems((list) => updateWork(list, (work) => workReasoning(work, id, text, speaker)));
         else if (bottom) setReasoning((current) => addReasoning(current, id, text));
       },
       onSkipped: (ids) => setAnswered((done) => new Set([...done, ...ids])), // typed text gave up on these forms
@@ -65,6 +69,7 @@ export default function App() {
         if (bottom) {
           if (isBusy) setReasoning(NO_REASONING); // a new question: the last summary is about the one before
           setSteps(isBusy ? startStep(NO_STEPS, 'Thinking…') : NO_STEPS); // at once, before the agent's own lines arrive
+          if (isBusy) setKinds({'Thinking…': 'model'});
         }
       },
       onA2ui: async (message) => {
@@ -138,11 +143,7 @@ export default function App() {
           }
           if (item.kind === 'work') return <WorkBlock work={item.work} key={`w-${index}`} />;
           if (item.kind === 'agent') {
-            return (
-              <div className="bubble agent markdown" key={index}>
-                <Markdown text={item.text} />
-              </div>
-            );
+            return <AgentBubble text={item.text} speaker={item.speaker} key={index} />;
           }
           return (
             <p className={`bubble ${item.kind}`} key={index}>
@@ -155,7 +156,7 @@ export default function App() {
       {progress === 'bottom' && (
         <>
           <ReasoningPane reasoning={reasoning} busy={busy} />
-          <StatusSteps steps={steps} />
+          <StatusSteps steps={steps} kinds={kinds} />
         </>
       )}
       <form className="composer" onSubmit={submit}>

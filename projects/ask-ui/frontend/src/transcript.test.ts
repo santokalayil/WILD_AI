@@ -50,3 +50,25 @@ describe('nextReveal', () => {
     expect(nextReveal(first.freeAt, 9000, 250).delay).toBe(0);
   });
 });
+
+describe('appendDelta with a speaker', () => {
+  it('marks the message with who wrote it, and keeps the mark as more pieces arrive', () => {
+    const items = appendDelta(appendDelta([], 'x', 'Sajan ', 'sales-analyst'), 'x', 'peaked.', 'sales-analyst');
+    expect(items).toEqual([{kind: 'agent', id: 'x', text: 'Sajan peaked.', speaker: 'sales-analyst'}]);
+  });
+
+  it('leaves the speaker off a message of the main agent', () => {
+    expect(appendDelta([], 'm1', 'Hi')[0]).not.toHaveProperty('speaker');
+  });
+
+  it('keeps two writers\' messages apart even when their pieces arrive mixed', () => {
+    let items = appendDelta([], 'a', 'one ');
+    items = appendDelta(items, 'x', 'uno ', 'sales-analyst');
+    items = appendDelta(items, 'a', 'two');
+    items = appendDelta(items, 'x', 'dos', 'sales-analyst');
+    expect(items).toEqual([
+      {kind: 'agent', id: 'a', text: 'one two'},
+      {kind: 'agent', id: 'x', text: 'uno dos', speaker: 'sales-analyst'},
+    ]);
+  });
+});

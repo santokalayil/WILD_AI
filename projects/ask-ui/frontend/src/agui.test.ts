@@ -50,9 +50,9 @@ function recorder() {
   const log: string[] = [];
   const handlers: SessionHandlers = {
     onText: (text) => log.push(`text:${text}`),
-    onTextDelta: (id, text) => log.push(`delta:${id}:${text}`),
-    onStatus: (text) => log.push(`status:${text}`),
-    onReasoningDelta: (id, text) => log.push(`reasoning:${id}:${text}`),
+    onTextDelta: (id, text, speaker) => log.push(`delta:${id}:${text}${speaker ? `@${speaker}` : ''}`),
+    onStatus: (text, info) => log.push(`status:${text}${info?.kind ? `#${info.kind}` : ''}${info?.speaker ? `@${info.speaker}` : ''}`),
+    onReasoningDelta: (id, text, speaker) => log.push(`reasoning:${id}:${text}${speaker ? `@${speaker}` : ''}`),
     onA2ui: (message) => {
       log.push(`a2ui:${JSON.stringify(message)}`);
     },
@@ -67,6 +67,72 @@ function sessionFor(server: ReturnType<typeof scripted>, capabilities?: () => un
   const {log, handlers} = recorder();
   return {session: new AguiSession('s1', handlers, '/api/ag-ui', server.fetchFn, capabilities), log};
 }
+
+const subagent = (runId: string, name: string): Wire => ({type: 'SUBAGENT_STARTED', subagentRunId: runId, name});
+const wordsOf = (runId: string | undefined, messageId: string, delta: string): Wire[] => {
+  const who = runId ? {subagentRunId: runId} : {};
+  return [
+    {type: 'TEXT_MESSAGE_START', messageId, role: 'assistant', ...who},
+    {type: 'TEXT_MESSAGE_CONTENT', messageId, delta, ...who},
+    {type: 'TEXT_MESSAGE_END', messageId, ...who},
+  ];
+};
+
+describe('who says what', () => {
+  it('hands over the name of the sub-agent with its words, and none for the main agent', async () => {
+    const server = scripted([started, ...wordsOf(undefined, 'm1', 'Main.'), subagent('r1', 'sales-analyst'), ...wordsOf('r1', 'x', 'Analyst.'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('delta:m1:Main.');
+    expect(log).toContain('delta:x:Analyst.@sales-analyst');
+  });
+
+  it('two runs of the same sub-agent are told apart by their run, and both are named', async () => {
+    const server = scripted([started, subagent('r1', 'sales-analyst'), subagent('r2', 'sales-analyst'), ...wordsOf('r1', 'x', 'One.'), ...wordsOf('r2', 'y', 'Two.'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('delta:x:One.@sales-analyst');
+    expect(log).toContain('delta:y:Two.@sales-analyst');
+  });
+
+  it('hands over the name with the reasoning of a sub-agent', async () => {
+    const block = (runId: string | undefined, id: string, delta: string): Wire[] => {
+      const who = runId ? {subagentRunId: runId} : {};
+      return [
+        {type: 'REASONING_START', messageId: id, ...who},
+        {type: 'REASONING_MESSAGE_START', messageId: id, role: 'reasoning', ...who},
+        {type: 'REASONING_MESSAGE_CONTENT', messageId: id, delta, ...who},
+        {type: 'REASONING_MESSAGE_END', messageId: id, ...who},
+        {type: 'REASONING_END', messageId: id, ...who},
+      ];
+    };
+    const server = scripted([started, subagent('r1', 'sales-analyst'), ...block('r1', 'rx', 'Compare.'), ...block(undefined, 'rm', 'Plan.'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('reasoning:rx:Compare.@sales-analyst');
+    expect(log).toContain('reasoning:rm:Plan.');
+  });
+
+  it('hands over what kind a step is and who it belongs to', async () => {
+    const step = (name: string, extra: Wire): Wire[] => [
+      {type: 'STEP_STARTED', stepName: name, ...extra},
+      {type: 'STEP_FINISHED', stepName: name, ...extra},
+    ];
+    const server = scripted([started, subagent('r1', 'sales-analyst'), ...step('Reading the sales figures…', {metadata: {kind: 'tool'}, subagentRunId: 'r1'}), ...step('Thinking…', {metadata: {kind: 'model'}}), ...step('Plain', {}), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('status:Reading the sales figures…#tool@sales-analyst');
+    expect(log).toContain('status:Thinking…#model');
+    expect(log).toContain('status:Plain');
+  });
+
+  it('gives no name to a run it was never told about, and does not fail', async () => {
+    const server = scripted([started, ...wordsOf('ghost', 'x', 'Hi.'), finished()]);
+    const {session, log} = sessionFor(server);
+    await session.sendText('go');
+    expect(log).toContain('delta:x:Hi.');
+  });
+});
 
 describe('what the page sends', () => {
   it('posts a run input to the endpoint, with the session as the thread and the text as the newest user message', async () => {
