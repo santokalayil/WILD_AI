@@ -28,6 +28,7 @@ So the snapshot convention is the wrapper, and our own 1.0 operations go inside 
 | 3a | Pass `renderer_capabilities` on the AG-UI route, as one `context` entry | Done |
 | 3b | `ask_user` forms as an AG-UI interrupt and the answer as `resume` | Done |
 | 3c | Check the resume ids, answer several questions at once, and accept a cancelled resume | Done |
+| 3d | A Skip button on every question, so a user can send the cancel | Done |
 | 4 | The page reads the stream with `@ag-ui/client` and passes the operations to the A2UI processor it already has | Not started |
 | 5 | The ask-ui relay passes the stream through, our own stream is retired, wiki and explainer updated | Not started |
 
@@ -65,12 +66,18 @@ The AG-UI spec made these three things less optional than step 3b treated them. 
 - **The same entry twice is one answer.** The spec asks for safe replay. Two different answers for one id, or one id both answered and cancelled, get a 422.
 - **Real model.** A request with no customer named paused with an interrupt; the cancelled resume finished the run. The model then asked in plain words which customer was meant, though the result said not to ask again. That is prompt tuning, not the protocol, and it is not fixed.
 
+## Step 3d: a Skip button on every question
+The protocol could take a cancel, but no form offered one. The form builder now adds a Skip button that sends a `user_cancel` event with nothing in it, so it works with the fields empty. It is on by default and `allow_cancel` in `widgets.toml` turns it off. The ask-agent tests passed, 335 of them.
+- **One builder, both routes.** On `POST /turn` the click makes the agent resume every open question as cancelled, and the model is told that the user chose not to answer. On AG-UI the page will turn the same click into a `cancelled` resume entry, which is part of step 4.
+- **The click names no question, so it skips every open one.** Usually there is one. With two open at once, Skip on either form skips both on `POST /turn`; the AG-UI route can do better, because a resume names each interrupt.
+- **Checked in a real browser.** Against the real model, a request with no customer named drew a form with the two customers as buttons, an "other" box and a Skip button. Clicking Skip with nothing typed locked and faded the form like an answered one, and the model replied that the selection was cancelled and asked for a name. The existing answered-form lock needed no change.
+
 ## What is not checked
 - The page side: nothing reads `/ag-ui` yet, nothing sends the capabilities entry yet, and nothing sends a resume yet.
 - Whether `@ag-ui/client` 1.0.9 can read activity snapshots and interrupts without CopilotKit. Step 4 will show.
 - Whether the real model behaves with two parallel questions: that case is tested with the scripted model only.
 - The prompt: the model can ask again in plain words after a cancel.
-- A cancel button. The protocol accepts a cancelled resume, but no form has a button that sends one, and the page does not speak AG-UI yet. The plan is a Skip button in the form builder (shared by both routes), behind a config switch that is on by default; it is not built.
+- The Skip button on AG-UI: the page does not speak AG-UI yet, so the click that becomes a `cancelled` resume entry is step 4. On `POST /turn` it works today.
 - The middleware's code was only searched for version strings and its README read; none of it was run.
 
 ## See Also
