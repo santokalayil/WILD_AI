@@ -2,7 +2,7 @@
 
 > Sources: LangChain documentation, LangGraph streaming page and Deep Agents repository, 2026-12-29; Model Context Protocol, tool annotations post and schema, 2026-12-29 (comparison only, not used); AG-UI project, events page, 2026-12-29 (comparison only, not used); Anthropic, thinking and progress updates documentation, 2026-12-29; A2A project, protocol specification, 2026-12-29; A2UI project, agent integration guide, 2026-12-29; our own build and measurements, 2026-12-29
 > Raw: [Streaming documentation notes](../../raw/agent-building/2026-12-29-streaming-docs-langgraph-a2a-a2ui.md)
-> Updated: 2026-12-29
+> Updated: 2026-12-30
 
 ## Overview
 
@@ -17,7 +17,7 @@ Status: built and committed in ask-agent and ask-ui (2026-12-29). Our chat did n
 
 ## What was built
 
-1. **Agent.** `run_turn` reads the graph's v2 stream (`messages` and `updates`, with `subgraphs=True`) in a small reader class (`stream.py`). It sends `text_delta` events (with a message id), a `status` line when a tool call starts, and each widget when its tool finishes.
+1. **Agent.** `SanAgent.take_turn` (the port's `run_turn` calls it) reads the graph's v2 stream (`messages` and `updates`, with `subgraphs=True`) in a small reader class (`stream.py`). It sends `text_delta` events (with a message id), a `status` line when a tool call starts, and each widget when its tool finishes.
 2. **Widget order.** Tools run side by side and finish in any order, so a widget waits until every call before it has finished. The page gets widgets in the order the model asked for them.
 3. **Relay and page.** ask-ui passes the new events through. The page appends pieces to the bubble with the same id and shows a status line above the message box while a tool runs.
 4. **Retry.** See below. Cost reporting is unchanged: the usage line still shows calls, tokens, cache share and cost.

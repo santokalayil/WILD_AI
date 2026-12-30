@@ -1,8 +1,8 @@
 # The ask-* Stack: Decisions and Reasons
 
 > Sources: this repo's [ask-wiki](../../projects/ask-wiki/README.md), [ask-agent](../../projects/ask-agent/README.md) and [ask-ui](../../projects/ask-ui/README.md) and [ask-diagrams](../../projects/ask-diagrams/README.md) projects; A2UI v1.0 protocol specification, collected 2026-12-25
-> Raw: [A2UI protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI community renderers](../../raw/agent-building/a2ui-community-renderers.md); [OpenPencil diagram spike results](../../raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md); [ask-agent cost and prompt caching](../../raw/agent-building/ask-agent-cost-and-prompt-caching.md)
-> Updated: 2026-12-29
+> Raw: [A2UI protocol specification](../../raw/agent-building/a2ui-v1-0-protocol-specification.md); [A2UI community renderers](../../raw/agent-building/a2ui-community-renderers.md); [OpenPencil diagram spike results](../../raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md); [ask-agent cost and prompt caching](../../raw/agent-building/ask-agent-cost-and-prompt-caching.md); [AG-UI move: versions and step log](../../raw/agent-building/2026-12-30-ag-ui-move-versions-and-step-1.md)
+> Updated: 2026-12-30
 
 ## Overview
 Three small projects in this workspace fit together: ask-wiki answers questions from a wiki, ask-agent runs a Deep Agent as a server, and ask-ui is a chat page that can draw the agent's forms. This article records what was chosen and why, so the choices are not re-argued.
@@ -10,6 +10,7 @@ Three small projects in this workspace fit together: ask-wiki answers questions 
 ## Decisions
 | Decision | Why |
 |---|---|
+| Keep the rules every adapter must follow in the port, not in one adapter: `Agent.run_turn` is concrete and checks a resume against `open_questions`, then calls the adapter's `take_turn`; the page's two transports both implement one `Session` interface; and both agent routes name every event type and end in `assert_never` | We kept patching the same gap. The resume check lived in `SanAgent`, so a second adapter would have copied it; the page chose a transport through a `Pick` of one class; and `/turn` crashed on `InterruptEvent` because it fell through to its last branch. Now an adapter inherits the rules, and a new event type fails loudly on both routes, and a type checker flags it. Left alone on purpose: ask-ui's copy of the event types, because each project stays self-contained and step 5 retires most of that stream. ask-wiki already inherited its port. |
 | Hide each agent behind a small port (an abstract class) and add engines as adapters: Claude Agent SDK and Deep Agents with LiteLLM for ask-wiki; `Agent` in ask-agent; `TurnRunner` in ask-ui | Another model or engine can be plugged in later without touching the callers. Adapters inherit the port explicitly, so a missing method fails early. |
 | Run the agent as its own server, with the page talking to it over plain HTTP and server-sent events (`POST /turn`) | The page and the agent can run, deploy and change separately. A2UI is transport-agnostic, so it does not force a choice, and this was the simplest production-style option. |
 | Keep a demo agent inside ask-ui, used when no agent URL is set | The whole loop can be tried and tested offline, with no model calls. |
