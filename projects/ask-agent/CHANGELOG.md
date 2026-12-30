@@ -6,6 +6,8 @@ All notable changes to ask-agent are written here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Changed
 - The agent is now built from a **client bundle**, a folder that says what it is for. The customer and sales demo that used to be part of the code is now the `demo` bundle, and the shared prompt no longer names customers: a client's own wording goes in its `prompt.md`.
 - `widgets.toml` is now the default only. A bundle's `[widgets]` table sets the same keys for its own agent, and `ASK_WIDGETS_FILE` is just the fallback for code that runs without a bundle.
