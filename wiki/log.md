@@ -321,3 +321,8 @@
 ## [2026-12-30] ingest | Who Says What: Telling Sub-Agent Runs Apart
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-subagent-who-says-what.md
+
+## [2026-12-30] ingest | Tool Calls in the Chat
+- Disposition: New; Update
+- Raw: raw/agent-building/2026-12-30-tool-calls-in-the-chat.md
+- Updated: Who Says What: Telling Sub-Agent Runs Apart

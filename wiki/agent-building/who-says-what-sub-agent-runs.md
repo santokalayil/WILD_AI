@@ -55,7 +55,7 @@ Two crashes and one bad display came from treating the stream as one writer:
 - **Sub-agent words are shown, not hidden.** An earlier fix hid them so they would not be mistaken for the main agent's answer. The owner wanted them, with the speaker, so they are shown again, marked with their run. A form a sub-agent writes as text is still not the turn's form: the turn's answer is the main agent's last message.
 - **Only sub-agents are labelled.** The main agent is the one the user talks to, so its messages carry no name.
 - **The question goes in `metadata.task`, not `description`.** `description` is about the sub-agent, not the run; using it for the question would be wrong for any client that reads it as intended.
-- **The call link is sent but the page does not use it yet.** We send no tool-call events, so the page has no call to join it to; it reads the question from `metadata.task`. The link is there for a client that does show tool calls.
+- **The call link is sent but the page does not use it yet.** The page now gets tool-call events (see the article on tool calls in the chat), but it does not join a call row to a run through `parent_tool_call_id`: it reads the question from `metadata.task`, and a sub-agent's call row carries the run's label instead. The link is there for a client that joins them.
 - **Steps are not labelled with the sub-agent's name.** They have an icon for their kind; the words of the line already say what was done.
 - **A kind on the step, not a new event.** `metadata` on the step event carries it, so a client that does not know it still shows the line.
 
@@ -70,6 +70,7 @@ Two crashes and one bad display came from treating the stream as one writer:
 ## See Also
 
 - [Showing the Model's Reasoning in the Chat](live-reasoning-in-the-chat.md)
+- [Tool Calls in the Chat](tool-calls-in-the-chat.md)
 - [Streaming an Agent Turn](streaming-agent-turns.md)
 - [AG-UI Compared With Our Own Stream](ag-ui-versus-our-stream.md)
 - [Moving to AG-UI](moving-to-ag-ui.md)
