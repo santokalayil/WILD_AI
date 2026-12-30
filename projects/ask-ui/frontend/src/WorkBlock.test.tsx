@@ -132,8 +132,13 @@ describe('WorkBlock: icons and who thought what', () => {
     expect(out).toContain('sales-analyst #2');
   });
 
-  it('gives a call of the main agent no run label', () => {
-    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})))).not.toContain('class="call-who"');
+  // Who made a call is always shown, so two rows named get_sales (one by the main agent, one by a sub-agent) can be told apart.
+  it('labels a call of the main agent "Agent", the same name its reasoning has', () => {
+    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}'})))).toMatch(/class="call-who">Agent</);
+  });
+
+  it('labels a call of a run it was never told about "Agent" too', () => {
+    expect(html(finishWork(workCall(newWork(), {id: 'a', name: 'get_sales', args: '{}', run: 'ghost'})))).toMatch(/class="call-who">Agent</);
   });
 
   it('uses the sub-agent icon for the task tool and the tool icon for the rest', () => {

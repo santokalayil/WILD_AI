@@ -76,14 +76,14 @@ function CallList({calls, runs}: {calls: Call[]; runs: Runs}) {
   return (
     <ul className="calls">
       {calls.map((call) => {
-        const who = labelOf(runs, call.run);
+        const who = labelOf(runs, call.run) ?? 'Agent'; // the main agent, as in its reasoning box
         return (
           <li key={call.id}>
             <details className="call">
               <summary>
                 <Icon name={iconFor(call.name === 'task' ? 'subagent' : 'tool')} />
                 <span className="call-name">{call.name}</span>
-                {who && <span className="call-who">{who}</span>}
+                <span className="call-who">{who}</span>
               </summary>
               <div className="call-args">
                 <span className="call-label">Arguments</span>
