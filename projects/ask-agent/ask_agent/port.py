@@ -50,14 +50,14 @@ class InterruptEvent:
     surface_id: str | None = None  # the surface of the form that asks it, so a page can tell the forms apart
 
 
-# Adding a type here: handle it in `app._sse` and `ag_ui.run_events` and add a sample to tests/test_events_handled.py.
-# Both routes end in `assert_never`, so a type checker (and that test) say where one was missed.
+# Adding a type here: handle it in `ag_ui.run_events` and add a sample to tests/test_events_handled.py.
+# That function ends in `assert_never`, so a type checker (and that test) say where one was missed.
 Event = TextEvent | TextDelta | StatusEvent | A2uiEvent | InterruptEvent
 
 # The name of the event a form's button sends when clicked: the user's answer to a paused run.
 ANSWER_EVENT = "user_answer"
 # The name of the event a form's Skip button sends: the user walks away from the question without answering.
-# The page turns it into a `cancelled` resume on AG-UI; on POST /turn it arrives as a click.
+# The page turns it into a `cancelled` resume entry; a client that sends the click as a message is still understood.
 CANCEL_EVENT = "user_cancel"
 
 

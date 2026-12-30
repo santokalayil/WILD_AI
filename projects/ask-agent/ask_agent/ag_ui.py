@@ -20,11 +20,9 @@ the agent and the page. Our turn events leave as its standard events:
   - A question is an A2UI form (a snapshot, as above) plus an interrupt: the run finishes with
     `outcome: interrupt`, carrying the pause's id and the JSON Schema of the answer. This is how AG-UI
     says "the run is paused until the user answers", the same as A2A's input-required.
-  - The answer is the next run's `resume` entry (status resolved, payload = the answer). It is turned into the
-    same click message the page sends on POST /turn, so the agent has one way in and checks the answer the
-    same way. A cancelled resume is not supported yet.
-
-The old POST /turn stream still carries everything it did, and leaves the interrupt out.
+  - The answer is the next run's `resume`: one entry per open question, by interrupt id (resolved with the
+    answer as payload, or cancelled when the user skipped it). `resume_answers` turns the list into the
+    `answers` map that `Agent.run_turn` takes, and the port checks it covers exactly the open questions.
 """
 
 import json

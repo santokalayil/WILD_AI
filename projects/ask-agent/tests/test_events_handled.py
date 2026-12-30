@@ -1,5 +1,5 @@
-"""Both routes turn the agent's events into their own stream. A new event type must not be dropped silently by one
-of them (that is how /turn once crashed on InterruptEvent): it has to be handled, or fail loudly."""
+"""The route turns the agent's events into AG-UI events. A new event type must not be dropped silently (it did once,
+when there was a second route that fell through on InterruptEvent): it has to be handled, or fail loudly."""
 
 import typing
 from dataclasses import dataclass
@@ -32,10 +32,6 @@ class Fixed(Agent):
         yield self.event
 
 
-def turn(event):
-    return TestClient(create_app(Fixed(event))).post("/turn", json={"session_id": "s", "message": "hi"}).text
-
-
 def ag_ui(event):
     body = {
         "threadId": "t1",
@@ -50,20 +46,14 @@ def ag_ui(event):
 
 
 def test_the_samples_cover_every_event_type():
-    assert set(SAMPLES) == set(typing.get_args(Event)), "a new event type needs a sample here, and handling in both routes"
+    assert set(SAMPLES) == set(typing.get_args(Event)), "a new event type needs a sample here, and handling in ag_ui.run_events"
 
 
 @pytest.mark.parametrize("sample", SAMPLES.values(), ids=lambda e: type(e).__name__)
-def test_every_event_type_goes_through_both_routes_without_an_error(sample):
-    assert "event: error" not in turn(sample)
+def test_every_event_type_goes_through_the_route_without_an_error(sample):
     assert "RUN_ERROR" not in ag_ui(sample)
 
 
-def test_an_event_type_that_the_turn_route_does_not_know_is_an_error_not_a_crash_or_a_silent_drop():
-    text = turn(Mystery())
-    assert "event: error" in text and "event: done" in text
-
-
-def test_an_event_type_that_the_ag_ui_route_does_not_know_ends_the_run_with_an_error():
+def test_an_event_type_the_route_does_not_know_ends_the_run_with_an_error():
     text = ag_ui(Mystery())
     assert "RUN_ERROR" in text and "RUN_FINISHED" not in text

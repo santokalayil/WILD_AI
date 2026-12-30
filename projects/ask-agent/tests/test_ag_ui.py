@@ -372,3 +372,7 @@ def test_the_same_id_cancelled_and_resolved_is_refused():
     body = resume_input({"customer_name": "a"})
     body["resume"].append({"interruptId": "int-1", "status": "cancelled"})
     assert post(Scripted(), body).status_code == 422
+
+
+def test_the_old_turn_route_is_gone():
+    assert TestClient(create_app(Scripted())).post("/turn", json={"session_id": "s", "message": "hi"}).status_code == 404

@@ -803,7 +803,7 @@ def test_over_ag_ui_a_cancelled_resume_ends_the_pause_and_the_model_carries_on()
     assert run("r3", text="hello again")[-1]["type"] == "RUN_FINISHED"  # the thread is free for a new question
 
 
-# --- the Skip button's click, on the old /turn path ---------------------------------------------
+# --- the Skip button's click, when it arrives as a message ---------------------------------------------
 
 def skip_click(surface="ask-x"):
     return json.dumps({"version": "1.0", "action": {"name": CANCEL_EVENT, "surfaceId": surface}})
