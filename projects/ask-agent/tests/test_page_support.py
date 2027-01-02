@@ -226,3 +226,38 @@ def test_the_table_tool_accepts_rows_worked_out_from_a_tools_data():
 
     assert "worked out from what a tool returned" in show_table.description
     assert "never invent" in show_table.description.lower()
+
+
+# The model once drew a story's graph as ASCII art in a code block: the chart rule said "never invent numbers", so a chart
+# of made-up story values seemed forbidden. With the chart widget available it must use it; without it, text is fine.
+def test_the_model_is_told_to_use_the_chart_widget_and_never_draw_a_chart_as_text():
+    text = system_prompt("all")
+    assert "Do not draw a chart or diagram as text" in text
+    assert "ASCII" in text
+
+
+def test_an_illustrative_chart_may_use_made_up_values_if_the_title_says_so():
+    text = system_prompt("all")
+    assert "illustrative or made-up chart" in text
+    assert "example data" in text
+
+
+def test_real_data_still_has_to_come_from_a_tool_and_is_never_invented():
+    text = system_prompt("all")
+    assert "Real data must come from a tool first" in text
+    assert "never invent it" in text
+
+
+def test_a_page_that_cannot_draw_charts_is_not_told_to_avoid_text_charts():
+    text = system_prompt("basic")
+    assert "Do not draw a chart or diagram as text" not in text
+    assert "cannot draw charts" in text  # plain text is the fallback there
+
+
+def test_the_chart_tool_says_the_same_about_real_and_made_up_values():
+    from ask_agent.ask_chart import show_chart
+
+    doc = show_chart.description
+    assert "never invent real numbers" in doc.lower()
+    assert "example data" in doc
+    assert "as text" in doc

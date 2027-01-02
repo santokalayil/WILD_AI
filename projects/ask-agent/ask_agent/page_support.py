@@ -37,7 +37,16 @@ ANSWER = (
     "Its result is the user's answer as JSON. "
     "A user message that is JSON with an 'action' key is also an answer to a form.\n"
 )
-CHART = "To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.\n"
+# WHY the chart line says so much: told only "get numbers from a tool, never invent numbers", the model could not chart a
+# story's made-up values, so it drew the graph as ASCII art in a code block even though the chart widget was there. So:
+# a page that can draw charts always gets one, real data still comes from a tool and is never invented, and an openly
+# illustrative chart may use made-up values if its title says so. A page that cannot draw charts keeps plain text.
+CHART = (
+    "To show numbers as a picture, call show_chart. Do not draw a chart or diagram as text (no ASCII art, no code block). "
+    "Real data must come from a tool first, and never invent it. "
+    "If the user asks for an illustrative or made-up chart (in a story, say), you may use made-up values, "
+    "and the chart's title must say they are example data.\n"
+)
 # WHY the table line says so much: told only "call show_table", the model typed a markdown table for percentages it had
 # worked out itself, because the tool said to use only what a tool returned. So rows worked out from a tool's data are
 # allowed, and a markdown table is ruled out for a page that can draw one (a page that cannot still gets CANNOT_SHOW).
