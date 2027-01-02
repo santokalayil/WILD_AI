@@ -65,11 +65,11 @@ def build_table(table: TableArgs) -> dict[str, Any]:
 @labeled("Building a table", detail="title")
 @tool(args_schema=TableArgs, response_format="content_and_artifact")
 def show_table(title, columns, rows):
-    """Show rows of data to the user as a table, after you have the rows from a tool.
+    """Show rows of data to the user as a table, after you have the data from a tool.
 
-    Use it for a list of things with several facts each (customers, orders). Never invent rows;
-    use only what a tool returned. The table is drawn for the user, so reply with a short
-    sentence about it and do not list the rows again.
+    Use it for a list of things with several facts each (customers, orders). The rows may be
+    worked out from what a tool returned (percentages, totals), but never invent rows. The table
+    is drawn for the user, so reply with a short sentence about it and do not list the rows again.
     """
     table = TableArgs(title=title, columns=columns, rows=rows)
     return "The table is now shown to the user. Do not repeat its rows.", {"a2ui": build_table(table)}
@@ -108,9 +108,10 @@ def build_stats(stats: StatsArgs) -> dict[str, Any]:
 def show_stats(title, stats):
     """Show a few key numbers to the user as cards (a label, a big value, a small note).
 
-    Use it for headline numbers like a total, a best month or an average, after you have them
-    from a tool. Never invent numbers. The cards are drawn for the user, so reply with a short
-    sentence and do not list the numbers again.
+    Use it for headline numbers like a total, a best month or an average. For real data, call it
+    after you have the numbers from a tool, and never invent real numbers. If the user asks for
+    illustrative cards, you may use made-up values, and the title must say they are example data.
+    The cards are drawn for the user, so reply with a short sentence and do not list the numbers again.
     """
     cards = StatsArgs(title=title, stats=stats)
     return "The numbers are now shown to the user. Do not repeat them.", {"a2ui": build_stats(cards)}

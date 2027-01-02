@@ -1,5 +1,5 @@
 // Settings for the page. Change a default here, or override one for a single visit with a URL parameter,
-// with no rebuild: http://localhost:8000/?stagger=off, ?reasoning=off, ?calls=off or ?progress=bottom
+// with no rebuild: http://localhost:8000/?stagger=off, ?reasoning=off, ?calls=off, ?progress=bottom or ?starters=A|B
 
 export interface PageConfig {
   /** Fade widgets in, and when several arrive together show them one after another (see `nextReveal`). */
@@ -18,12 +18,24 @@ export interface PageConfig {
    * `off`: nowhere.
    */
   progress: Progress;
+  /**
+   * The buttons on an empty chat: a question each, sent as if typed. The defaults suit the demo agent, so a client's build
+   * passes its own list as `defaults` to `readConfig`. An empty list shows none. `?starters=A|B` sets them for one visit and
+   * `?starters=off` hides them.
+   */
+  starters: string[];
 }
 
 export type Progress = 'inline' | 'bottom' | 'off';
 const PROGRESS: ReadonlySet<string> = new Set<Progress>(['inline', 'bottom', 'off']);
 
-export const DEFAULTS: PageConfig = {staggerWidgets: true, showReasoning: true, showToolCalls: true, progress: 'inline'};
+export const DEFAULTS: PageConfig = {
+  staggerWidgets: true,
+  showReasoning: true,
+  showToolCalls: true,
+  progress: 'inline',
+  starters: ['Give me the customer details', 'Show the monthly sales as a chart', 'List the customers in a table'],
+};
 
 const ON = new Set(['on', '1', 'true']);
 const OFF = new Set(['off', '0', 'false']);
@@ -41,5 +53,14 @@ export function readConfig(search: string, defaults: PageConfig = DEFAULTS): Pag
     showReasoning: choose('reasoning', defaults.showReasoning),
     showToolCalls: choose('calls', defaults.showToolCalls),
     progress: PROGRESS.has(place) ? (place as Progress) : defaults.progress,
+    starters: startersFrom(params.get('starters'), defaults.starters),
   };
+}
+
+/** `A|B` gives two starters (blanks dropped, the rest trimmed), `off` none; nothing usable keeps the defaults. */
+function startersFrom(asked: string | null, fallback: string[]): string[] {
+  if (asked === null) return fallback;
+  if (OFF.has(asked.trim().toLowerCase())) return [];
+  const list = asked.split('|').map((text) => text.trim()).filter(Boolean);
+  return list.length > 0 ? list : fallback;
 }

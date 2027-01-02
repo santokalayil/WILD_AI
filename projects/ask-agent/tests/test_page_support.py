@@ -205,3 +205,101 @@ def test_the_model_gets_the_guide_only_when_the_config_says_so():
         model = spy(AIMessage(content="hi"))
         ask(build_agent(model), None, widgets=config)
         assert ("surface(" in model.prompts[0]) is expected
+
+
+# The model once typed a table by hand for percentages it had worked out from a tool's numbers: the table tool said "use
+# only what a tool returned", so the worked-out rows did not seem to qualify.
+def test_the_model_is_told_not_to_type_a_table_when_the_page_can_draw_one():
+    text = system_prompt("all")
+    assert "Do not write a table in markdown" in text
+    assert "worked out from what a tool returned" in text
+
+
+def test_a_page_that_cannot_draw_tables_is_not_told_that_and_may_get_a_markdown_table():
+    text = system_prompt("basic")
+    assert "Do not write a table in markdown" not in text
+    assert "a markdown table" in text  # the fallback for a page that cannot draw one
+
+
+def test_the_table_tool_accepts_rows_worked_out_from_a_tools_data():
+    from ask_agent.ask_widgets import show_table
+
+    assert "worked out from what a tool returned" in show_table.description
+    assert "never invent" in show_table.description.lower()
+
+
+# The model once drew a story's graph as ASCII art in a code block: the chart rule said "never invent numbers", so a chart
+# of made-up story values seemed forbidden. With the chart widget available it must use it; without it, text is fine.
+def test_the_model_is_told_to_use_the_chart_widget_and_never_draw_a_chart_as_text():
+    text = system_prompt("all")
+    assert "Do not draw a chart or diagram as text" in text
+    assert "ASCII" in text
+
+
+def test_an_illustrative_chart_may_use_made_up_values_if_the_title_says_so():
+    text = system_prompt("all")
+    assert "illustrative or made-up chart" in text
+    assert "example data" in text
+
+
+def test_real_data_still_has_to_come_from_a_tool_and_is_never_invented():
+    text = system_prompt("all")
+    assert "Real data must come from a tool first" in text
+    assert "never invent it" in text
+
+
+def test_a_page_that_cannot_draw_charts_is_not_told_to_avoid_text_charts():
+    text = system_prompt("basic")
+    assert "Do not draw a chart or diagram as text" not in text
+    assert "cannot draw charts" in text  # plain text is the fallback there
+
+
+def test_the_chart_tool_says_the_same_about_real_and_made_up_values():
+    from ask_agent.ask_chart import show_chart
+
+    doc = show_chart.description
+    assert "never invent real numbers" in doc.lower()
+    assert "example data" in doc
+    assert "as text" in doc
+
+
+# The general rule: when a widget that fits is available, use it and do not imitate it in text. It names only what the page
+# can draw, so it never contradicts the "write it as text" fallback for a page that cannot.
+def test_the_model_is_told_to_use_any_widget_that_fits_instead_of_imitating_it():
+    text = system_prompt("all")
+    assert "instead of imitating it in text" in text
+    for imitation in ("ASCII art", "markdown tables", "lists of headline numbers", "hand-written forms"):
+        assert imitation in text
+
+
+def test_the_general_rule_names_only_what_the_page_can_draw():
+    text = system_prompt("basic")  # forms work, charts, tables and number cards do not
+    assert "instead of imitating it in text" in text and "hand-written forms" in text
+    assert "ASCII art" not in text and "markdown tables" not in text and "lists of headline numbers" not in text
+
+
+def test_a_bundle_with_only_number_cards_is_told_only_about_those():
+    from ask_agent.bundle.parts import PromptParts
+
+    parts = PromptParts(persona="P\n\n", client_text="", widgets=frozenset({"stats"}), keeps_subagent_tool=False)
+    text = shared_prompt("all", None, parts)
+    assert "lists of headline numbers" in text
+    assert "ASCII art" not in text and "markdown tables" not in text and "hand-written forms" not in text
+
+
+def test_a_page_that_draws_nothing_gets_no_general_rule():
+    assert "instead of imitating it in text" not in system_prompt("none")
+
+
+def test_tables_and_number_cards_may_also_show_example_values_when_asked():
+    text = system_prompt("all")
+    assert "Get real data from a tool first" in text
+    assert "as an example" in text and "example data" in text
+
+
+def test_the_number_card_tool_says_the_same_about_real_and_made_up_values():
+    from ask_agent.ask_widgets import show_stats
+
+    doc = show_stats.description
+    assert "never invent real numbers" in doc.lower()
+    assert "example data" in doc

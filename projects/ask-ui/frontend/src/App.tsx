@@ -12,8 +12,16 @@ import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
 import {NO_RUNS, addRun, labelOf, taskOf, type Runs} from './speakers';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
+import {isLookOnly} from './look';
 import {WorkBlock} from './WorkBlock';
 import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus} from './work';
+
+// Widgets made only for looking at (charts, tables, numbers, pictures) that arrive together are laid out
+// as one group, so they can sit side by side when the chat is wide. Forms are never grouped (see look.ts).
+function lookOnly(processor: Processor, item: Item | undefined): boolean {
+  if (item?.kind !== 'surface') return false;
+  return isLookOnly([...(processor.model.surfacesMap.get(item.id)?.componentsModel.values ?? [])].map((c) => c.type));
+}
 
 function sessionId(): string {
   const key = 'ask-ui-session';
@@ -25,8 +33,8 @@ function sessionId(): string {
   return id;
 }
 
-export default function App() {
-  const [{progress, showReasoning, showToolCalls}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning=, ?calls= for one visit
+export default function App({chatId, onQuestion}: {chatId?: string; onQuestion?: (text: string) => void} = {}) {
+  const [{progress, showReasoning, showToolCalls, starters}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning=, ?calls=, ?starters= for one visit
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [kinds, setKinds] = useState<Record<string, string>>({}); // what kind of step each line of the bottom box is, for its icon
@@ -93,7 +101,7 @@ export default function App() {
     };
     // The page talks AG-UI to the relay, which passes the stream on to the agent server.
     const capabilities = () => capabilitiesOf(made);
-    const created: Session = new AguiSession(sessionId(), handlers, '/api/ag-ui', undefined, capabilities);
+    const created: Session = new AguiSession(chatId ?? sessionId(), handlers, '/api/ag-ui', undefined, capabilities);
     const made: Processor = createProcessor((action) => {
       // Lock the form the moment it is answered, before the server replies, so it cannot be sent twice.
       setAnswered((ids) => new Set(ids).add(action.surfaceId));
@@ -132,27 +140,69 @@ export default function App() {
     bottom.current?.scrollIntoView({block: 'end'});
   }, [items]);
 
+  const surfaceView = (item: Extract<Item, {kind: 'surface'}>) => {
+    const surface = processor.model.surfacesMap.get(item.id);
+    return surface ? (
+      <SurfaceFrame answered={answered.has(item.id)} delay={item.delay} key={`s-${item.id}`}>
+        <A2uiSurface surface={surface} />
+      </SurfaceFrame>
+    ) : null;
+  };
+
+  // A chart takes its height a moment after it arrives, so look at the end once more when the run is over.
+  useEffect(() => {
+    if (busy) return;
+    const timer = setTimeout(() => bottom.current?.scrollIntoView({block: 'end'}), 400);
+    return () => clearTimeout(timer);
+  }, [busy]);
+
+  const ask = (text: string) => {
+    if (!text || busy) return;
+    onQuestion?.(text);
+    setItems((list) => [...list, {kind: 'user', text}]);
+    void session.sendText(text);
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text || busy) return;
     setDraft('');
-    setItems((list) => [...list, {kind: 'user', text}]);
-    void session.sendText(text);
+    ask(text);
   };
 
   return (
     <main className="chat">
       <h1>ask-ui</h1>
       <div className="transcript" aria-live="polite">
+        {items.length === 0 && (
+          <div className="hero">
+            <span className="hero-orb" aria-hidden="true" />
+            <h2>What shall we look at?</h2>
+            {starters.length > 0 && (
+              <div className="hero-chips">
+                {starters.map((text) => (
+                  <button type="button" key={text} onClick={() => ask(text)}>
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {items.map((item, index) => {
           if (item.kind === 'surface') {
-            const surface = processor.model.surfacesMap.get(item.id);
-            return surface ? (
-              <SurfaceFrame answered={answered.has(item.id)} delay={item.delay} key={`s-${item.id}`}>
-                <A2uiSurface surface={surface} />
-              </SurfaceFrame>
-            ) : null;
+            if (!lookOnly(processor, item)) return surfaceView(item);
+            if (lookOnly(processor, items[index - 1])) return null; // drawn with the group it belongs to
+            const group = [item];
+            for (let next = items[index + 1]; next?.kind === 'surface' && lookOnly(processor, next); next = items[index + group.length]) {
+              group.push(next);
+            }
+            return (
+              <div className="look" key={`g-${item.id}`}>
+                <div className="look-grid">{group.map(surfaceView)}</div>
+              </div>
+            );
           }
           if (item.kind === 'work') return <WorkBlock work={item.work} runs={runs} key={`w-${index}`} />;
           if (item.kind === 'agent') {
