@@ -1,16 +1,13 @@
 import {useState} from 'react';
 
 import App from './App';
+import {FIRST_CHAT, addChat, askedIn, type Chat} from './chatList';
 import {applyTheme, THEMES} from './theme';
 
 // The list of chats at the left. Every chat stays mounted and only the open one shows, so going
-// back to a chat finds it as it was. The list lives in the page: a reload starts again.
-type Chat = {id: string; title: string};
-
-const newChat = (): Chat => ({id: crypto.randomUUID(), title: 'New chat'});
-
+// back to a chat finds it as it was. The list and its rules are in chatList.ts: a reload starts again.
 export function Chats() {
-  const [chats, setChats] = useState<Chat[]>(() => [{id: '', title: 'New chat'}]); // '' is this tab's own session
+  const [chats, setChats] = useState<Chat[]>(() => [FIRST_CHAT]);
   const [active, setActive] = useState('');
   const [open, setOpen] = useState(false); // the drawer, on a narrow screen
   const [theme, setTheme] = useState(() => (typeof document === 'undefined' ? 'neu' : document.documentElement.dataset.theme) ?? 'neu');
@@ -24,14 +21,11 @@ export function Chats() {
     setOpen(false);
   };
   const add = () => {
-    // An untouched chat is reused, so pressing the button twice does not pile up empty ones.
-    const empty = chats.find((chat) => chat.title === 'New chat');
-    const chat = empty ?? newChat();
-    if (!empty) setChats([chat, ...chats]);
-    show(chat.id);
+    const made = addChat(chats, () => crypto.randomUUID());
+    setChats(made.chats);
+    show(made.open);
   };
-  const name = (id: string, question: string) =>
-    setChats((list) => list.map((chat) => (chat.id === id && chat.title === 'New chat' ? {...chat, title: question} : chat)));
+  const name = (id: string, question: string) => setChats((list) => askedIn(list, id, question));
 
   return (
     <div className={open ? 'chats drawer-open' : 'chats'}>

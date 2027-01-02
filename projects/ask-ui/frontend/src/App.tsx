@@ -12,6 +12,7 @@ import {addReasoning, NO_REASONING, type Reasoning} from './reasoning';
 import {NO_RUNS, addRun, labelOf, taskOf, type Runs} from './speakers';
 import {NO_STEPS, startStep, type Steps} from './steps';
 import {appendDelta, nextReveal, type Item} from './transcript';
+import {isLookOnly} from './look';
 import {WorkBlock} from './WorkBlock';
 import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus} from './work';
 
@@ -19,14 +20,10 @@ import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, upd
 const STARTERS = ['Give me the customer details', 'Show the monthly sales as a chart', 'List the customers in a table'];
 
 // Widgets made only for looking at (charts, tables, numbers, pictures) that arrive together are laid out
-// as one group, so they can sit side by side when the chat is wide. Forms are never grouped.
-const LOOK_ONLY = ['Chart', 'Table', 'Stat', 'Image'];
-const ASKS = ['Button', 'TextField', 'CheckBox', 'ChoicePicker', 'Slider', 'DateTimeInput', 'Select'];
-
+// as one group, so they can sit side by side when the chat is wide. Forms are never grouped (see look.ts).
 function lookOnly(processor: Processor, item: Item | undefined): boolean {
   if (item?.kind !== 'surface') return false;
-  const types = [...(processor.model.surfacesMap.get(item.id)?.componentsModel.values ?? [])].map((c) => c.type);
-  return types.some((t) => LOOK_ONLY.includes(t)) && !types.some((t) => ASKS.includes(t));
+  return isLookOnly([...(processor.model.surfacesMap.get(item.id)?.componentsModel.values ?? [])].map((c) => c.type));
 }
 
 function sessionId(): string {
