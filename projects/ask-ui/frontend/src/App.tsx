@@ -15,6 +15,7 @@ import {appendDelta, nextReveal, type Item} from './transcript';
 import {isLookOnly} from './look';
 import {WorkBlock} from './WorkBlock';
 import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus} from './work';
+import {Spark} from './Spark';
 
 // Widgets made only for looking at (charts, tables, numbers, pictures) that arrive together are laid out
 // as one group, so they can sit side by side when the chat is wide. Forms are never grouped (see look.ts).
@@ -177,7 +178,7 @@ export default function App({chatId, onQuestion}: {chatId?: string; onQuestion?:
       <div className="transcript" aria-live="polite">
         {items.length === 0 && (
           <div className="hero">
-            <span className="hero-orb" aria-hidden="true" />
+            <Spark />
             <h2>What shall we look at?</h2>
             {starters.length > 0 && (
               <div className="hero-chips">

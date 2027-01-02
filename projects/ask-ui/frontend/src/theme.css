@@ -1,3 +1,7 @@
+/* The spark as a mask, for the small marks (the same two stars as Spark.tsx, which draws the big one). They are painted
+   with the same violet-to-blue gradient as the big mark. Keep the paths in step with Spark.tsx. */
+:root { --spark-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20120%20120%27%3E%3Cpath%20d%3D%27M56%2010%20C60%2042%2076%2056%20106%2060%20C76%2064%2060%2078%2056%20110%20C52%2078%2036%2064%206%2060%20C36%2056%2052%2042%2056%2010%20Z%27/%3E%3Cpath%20opacity%3D%27.8%27%20d%3D%27M98%2014%20C99.5%2024%20104%2028%20114%2029.5%20C104%2031%2099.5%2035%2098%2045%20C96.5%2035%2092%2031%2082%2029.5%20C92%2028%2096.5%2024%2098%2014%20Z%27/%3E%3C/svg%3E"); }
+
 /* Looks for ask-ui. Everything is under :root[data-theme], so ?theme=classic shows the old light page.
    The rules below use variables; each look only sets them (Neumorphism adds a few shadows at the end).
    this block is the Night look; flat is the default (DEFAULT_THEME in theme.ts), and neu, glass and mono are set further down. The look is picked in the chat panel (theme.ts). */
@@ -59,7 +63,7 @@
 /* chat */
 :root[data-theme] .chat { max-width: 920px; }
 :root[data-theme] .chat h1 { display: flex; align-items: center; gap: 10px; }
-:root[data-theme] .chat h1::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+:root[data-theme] .chat h1::before { content: ''; width: 22px; height: 22px; background: linear-gradient(135deg, #a78bfa, #38bdf8); -webkit-mask: var(--spark-mask) center / contain no-repeat; mask: var(--spark-mask) center / contain no-repeat; }
 :root[data-theme] .bubble { border-radius: 18px; overflow-wrap: anywhere; }
 :root[data-theme] .bubble.user { background: var(--glass); border: 1px solid var(--line); color: var(--fg); }
 :root[data-theme] .bubble.agent { background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shine); }
@@ -89,7 +93,7 @@
 
 /* empty chat */
 .hero { margin: auto 0; text-align: center; padding: 24px 0; }
-.hero-orb { display: block; width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #3cc8ff 35%, #6d28d9); box-shadow: 0 0 34px #3cc8ff70; }
+.hero-spark { display: block; width: 84px; height: 84px; margin: 0 auto 14px; }
 .hero h2 { margin: 0 0 16px; font-size: clamp(24px, 5vw, 38px); }
 .hero-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
 .hero-chips button { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 14px 16px; border-radius: 18px; border: 1px solid #8884; background: #8881; }
@@ -119,7 +123,7 @@
 :root[data-theme] #tab-how-it-works { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%2011v6M12%207v.5%27/%3E%3C/svg%3E"); }
 :root[data-theme] #tab-tasks { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206l2%202%203-4M4%2015l2%202%203-4M13%207h7M13%2016h7%27/%3E%3C/svg%3E"); }
 :root[data-theme] #tab-files { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%203h8l4%204v14H6zM14%203v5h4%27/%3E%3C/svg%3E"); }
-:root[data-theme] #tab-devices { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%205h18v11H3zM8%2020h8M12%2016v4%27/%3E%3C/svg%3E"); }
+:root[data-theme] #tab-settings { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h9M17%207h3M4%2012h3M11%2012h9M4%2017h11M19%2017h1%27/%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%277%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2712%27%20r%3D%272%27/%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%2717%27%20r%3D%272%27/%3E%3C/svg%3E"); }
 
 :root[data-theme] .shell-panel .chat { min-height: 100dvh; padding-bottom: 86px; }
 :root[data-theme] .composer { bottom: 82px; }
@@ -152,7 +156,7 @@
 }
 @media (max-width: 899px) {
   .drawer-dot { display: block; position: fixed; z-index: 9; top: max(10px, env(safe-area-inset-top)); left: 12px; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--dock); cursor: pointer; }
-  .drawer-dot::after { content: ''; display: block; width: 10px; height: 10px; margin: auto; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+  .drawer-dot::after { content: ''; display: block; width: 20px; height: 20px; margin: auto; background: linear-gradient(135deg, #a78bfa, #38bdf8); -webkit-mask: var(--spark-mask) center / contain no-repeat; mask: var(--spark-mask) center / contain no-repeat; }
   :root[data-theme] .chats .chat h1 { padding-left: 44px; min-height: 26px; }
   :root[data-theme] .chats .chat h1::before { display: none; }
   .history { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); background: var(--panel); border-right: 1px solid var(--line); border-radius: 0 26px 26px 0; transform: translateX(-100%); visibility: hidden; transition: transform .22s, visibility .22s; }
@@ -160,6 +164,22 @@
   .drawer-open .drawer-shade { display: block; position: fixed; inset: 0; z-index: 20; background: #0009; }
 }
 @media (prefers-reduced-motion: reduce) { .history { transition: none; } }
+
+/* side rail */
+@media (min-width: 900px) {
+  /* the tabs become a strip at the left of the page, down from the top, and the page leaves room for it */
+  :root[data-theme]:not([data-layout='dock']) .shell { padding-left: 80px; }
+  :root[data-theme]:not([data-layout='dock']) .shell-tabs { left: 12px; right: auto; top: 12px; bottom: auto; padding: 0; display: block; }
+  :root[data-theme]:not([data-layout='dock']) .tabs { flex-direction: column; gap: 4px; width: 68px; padding: 6px 4px; border-radius: 26px; }
+  :root[data-theme]:not([data-layout='dock']) .tab { width: 100%; white-space: normal; text-align: center; line-height: 1.15; justify-content: flex-start; }
+  @media (hover: hover) { :root[data-theme]:not([data-layout='dock']) .tab:hover { transform: translateX(3px) scale(1.05); } }
+  /* no dock at the foot, so the cards use the full height */
+  :root[data-theme]:not([data-layout='dock']) .shell-panel .chat { min-height: calc(100dvh - 24px); height: calc(100dvh - 24px); }
+  :root[data-theme]:not([data-layout='dock']) .history { height: calc(100dvh - 24px); }
+  :root[data-theme]:not([data-layout='dock']) #panel-how-it-works { margin-bottom: 12px; }
+  :root[data-theme]:not([data-layout='dock']) .soon, :root[data-theme]:not([data-layout='dock']) .settings { padding-bottom: 16px; }
+}
+/* end side rail */
 
 /* numbers and charts that arrive together: numbers at the left, charts at the right when the chat is wide
    enough, one under the other when it is not */
@@ -174,10 +194,12 @@
 @media (max-width: 899px) { :root[data-theme] .transcript > div:last-child { scroll-margin-bottom: 190px; } }
 @media (max-width: 899px) { :root[data-theme] .composer { background: linear-gradient(transparent, var(--fade) 45%); } }
 
-/* the look picker, at the foot of the chat panel */
-.history ul { flex: 1; }
-.theme-pick { display: flex; flex-direction: column; gap: 6px; font-size: .8em; color: var(--mute); }
-.theme-pick select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+/* the Settings panel: one picker per line */
+.settings { max-width: 520px; margin: 0 auto; padding: 12vh 16px 96px; display: flex; flex-direction: column; gap: 18px; }
+.settings h2 { margin: 0; color: var(--fg); }
+.setting { display: flex; flex-direction: column; gap: 6px; font-size: .9em; color: var(--mute); }
+.setting select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.setting-hint { font-size: .85em; line-height: 1.4; }
 
 /* Neumorphism: soft raised shapes */
 :root[data-theme='neu'] .bubble, :root[data-theme='neu'] .work, :root[data-theme='neu'] .history-new, :root[data-theme='neu'] .hero-chips button, :root[data-theme='neu'] .look-grid:has(.stat):has(.chart, .widget-table), :root[data-theme='neu'] .drawer-dot { box-shadow: var(--raised); }
