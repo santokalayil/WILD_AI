@@ -89,7 +89,7 @@
 
 /* empty chat */
 .hero { margin: auto 0; text-align: center; padding: 24px 0; }
-.hero-orb { display: block; width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #3cc8ff 35%, #6d28d9); box-shadow: 0 0 34px #3cc8ff70; }
+.hero-spark { display: block; width: 84px; height: 84px; margin: 0 auto 14px; }
 .hero h2 { margin: 0 0 16px; font-size: clamp(24px, 5vw, 38px); }
 .hero-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
 .hero-chips button { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 14px 16px; border-radius: 18px; border: 1px solid #8884; background: #8881; }

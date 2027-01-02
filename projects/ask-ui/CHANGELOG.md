@@ -17,6 +17,9 @@ All notable changes to ask-ui are written here, newest first. The format follows
 - What each run was asked is shown next to its name, in its message and in the reasoning list ("sales-analyst #1 · kunjumon"), when the agent sends it in the start event's `metadata.task`. A run with no question shows just its name.
 - Every step line now has an icon for what it is: a tool call, asking a sub-agent, the model thinking, or a progress update from a tool. A line the agent gave no kind for gets a plain dot.
 
+### Changed
+- The mark above "What shall we look at?" on an empty chat is now a spark (a big four-point star and a small one, violet to blue) in place of the glowing ball. It is drawn as a small picture in `Spark.tsx`, so each chat has its own gradient.
+
 ### Fixed
 - A markdown table in the agent's reply is now drawn as a table. It showed as one line of pipe characters, because plain markdown has no tables; the page now also reads GitHub-style markdown (`remark-gfm`), which adds tables, strikethrough and task lists. Raw HTML, images and unsafe links stay blocked, inside tables too.
 - Every tool call row now says who made it. The main agent's calls (`get_sales`, `task`) used to carry no label while a sub-agent's said "sales-analyst #1", so two rows named `get_sales` could not be told apart. The main agent's calls now say "Agent", the same name its reasoning has.
