@@ -1,0 +1,184 @@
+/* Looks for ask-ui. Everything is under :root[data-theme], so ?theme=classic shows the old light page.
+   The rules below use variables; each look only sets them (Neumorphism adds a few shadows at the end).
+   night is the default; glass, neu, flat and mono are picked in the chat panel (theme.ts). */
+:root[data-theme] {
+  color-scheme: dark; color: var(--fg); background: var(--page); font-family: Inter, system-ui, sans-serif;
+  --fg: #f2f3ff; --page: #04060d; --panel: #14153a; --dock: #17183ccc; --fade: #0b0d24; --code: #0000005c; --hover: #ffffff14;
+  --value: #8fd8ff; --link: #8fd8ff; --sub: #b9a4ff; --dot: #19e6cf; --shine: inset 0 1px 0 #ffffff33;
+  --input-bg: linear-gradient(160deg, #23285ce6, #151236e6); --input-shadow: inset 0 1px 0 #ffffff40, 0 10px 34px #3b5cff40;
+  --btn-shadow: inset 0 1px 1px #ffffff80; --float: inset 0 1px 0 #ffffff40, 0 14px 40px #0009; --window: inset 0 1px 0 #ffffff33, 0 24px 70px #0007;
+  --backdrop: radial-gradient(70% 45% at 10% 105%, #1e4fd8cc, transparent), radial-gradient(60% 45% at 94% 100%, #6d4be8aa, transparent),
+    radial-gradient(45% 25% at 50% 110%, #2cc8ff80, transparent), #04060d;
+  --glass: linear-gradient(160deg, #ffffff1c, #ffffff08);
+  --line: #ffffff26; --mute: #a7a9d6; --accent: linear-gradient(135deg, #3cc8ff, #6d4be8);
+  /* the variables the A2UI basic widgets read */
+  --a2ui-color-background: transparent; --a2ui-color-on-background: var(--fg);
+  --a2ui-color-surface: #ffffff12; --a2ui-color-on-surface: var(--fg);
+  --a2ui-color-primary: #6d4be8; --a2ui-color-primary-hover: #7d5cf5; --a2ui-color-on-primary: #fff;
+  --a2ui-color-secondary: #ffffff14; --a2ui-color-secondary-hover: #ffffff24; --a2ui-color-on-secondary: var(--fg);
+  --a2ui-color-input: #0b082299; --a2ui-color-on-input: var(--fg); --a2ui-color-border: #ffffff33;
+  --a2ui-card-background: var(--glass);
+  --a2ui-card-border: 1px solid var(--line); --a2ui-card-border-radius: 22px;
+  --a2ui-card-box-shadow: inset 0 1px 0 #ffffff40, 0 12px 36px #0006;
+  --a2ui-button-border-radius: 30px; --a2ui-border-radius: 14px;
+}
+
+/* Glass: bright colour behind clear panels */
+:root[data-theme='glass'] { --page: #140f33; --panel: #231c52; --dock: #2a2266b3; --fade: #1c1a3d; --glass: linear-gradient(160deg, #ffffff30, #ffffff12); --line: #ffffff4d; --mute: #cfd0f2;
+  --backdrop: radial-gradient(circle at 5% 5%, #b0119dcc 0 18vmax, transparent 32vmax), radial-gradient(circle at 55% 45%, #1aa6b899 0 10vmax, transparent 28vmax),
+    radial-gradient(circle at 100% 100%, #3b3ae0 0 24vmax, transparent 42vmax), linear-gradient(135deg, #140f33, #2d2660 55%, #0b4f6f); }
+
+/* Dark minimal: plain near-black, thin lines, white buttons */
+:root[data-theme='mono'] { --fg: #ececee; --page: #0e0f12; --panel: #17191e; --dock: #17191ef2; --fade: #0e0f12; --glass: #17191e; --line: #2a2d34; --mute: #9a9ea8; --hover: #ffffff0d;
+  --value: #ececee; --link: #a8c7fa; --sub: #c6c8ce; --dot: #ececee; --backdrop: #0e0f12; --accent: #ececee; --shine: none; --window: none; --float: 0 10px 30px #0008;
+  --input-bg: #17191e; --input-shadow: none; --btn-shadow: none; --a2ui-color-primary: #ececee; --a2ui-color-primary-hover: #fff; --a2ui-color-on-primary: #111;
+  --a2ui-color-input: #0e0f12; --a2ui-color-border: #2a2d34; --a2ui-card-box-shadow: none; --a2ui-card-border-radius: 12px; }
+
+/* the two light looks share their text colours */
+:root[data-theme='flat'], :root[data-theme='neu'] { color-scheme: light; --fg: #1c2330; --mute: #5b6478; --value: #1d4ed8; --link: #1d4ed8; --sub: #6d28d9; --dot: #2563eb; --code: #0000000f; --hover: #0000000d;
+  --accent: #2563eb; --a2ui-color-primary: #2563eb; --a2ui-color-primary-hover: #1d4ed8; --a2ui-color-input: transparent; --a2ui-color-surface: transparent;
+  --a2ui-color-secondary: #0000000a; --a2ui-color-secondary-hover: #00000014; --shine: none; --btn-shadow: none; }
+
+/* Flat: white panels on light grey, no shadows */
+:root[data-theme='flat'] { --page: #f4f5f7; --panel: #fff; --dock: #fff; --fade: #f4f5f7; --glass: #fff; --line: #dcdfe6; --backdrop: #f4f5f7;
+  --input-bg: #fff; --input-shadow: none; --window: none; --float: 0 6px 20px #0000001a; --a2ui-color-border: #c9cdd6; --a2ui-card-box-shadow: none; --a2ui-card-border-radius: 12px; }
+
+/* Neumorphism: one soft colour; shapes come from a light and a dark shadow */
+:root[data-theme='neu'] { --page: #e4e8f0; --panel: #e4e8f0; --dock: #e4e8f0; --fade: #e4e8f0; --glass: #e4e8f0; --line: #ffffff99; --backdrop: #e4e8f0;
+  --raised: 6px 6px 14px #b9c0cc, -6px -6px 14px #fff; --sunk: inset 3px 3px 7px #b9c0cc, inset -3px -3px 7px #fff;
+  --input-bg: #e4e8f0; --input-shadow: var(--sunk); --window: var(--raised); --float: var(--raised); --shine: var(--raised); --a2ui-color-border: #c3cad6; --a2ui-card-box-shadow: var(--raised); }
+
+:root[data-theme] body { min-height: 100vh; }
+:root[data-theme] body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--backdrop); }
+
+/* tabs */
+:root[data-theme] .tabs { display: inline-flex; padding: 4px; border-radius: 30px; border: 1px solid var(--line); background: var(--glass); }
+:root[data-theme] .tab { border: 0; border-radius: 30px; padding: 7px 16px; background: none; color: var(--mute); }
+:root[data-theme] .tab.active { background: var(--hover); color: var(--fg); box-shadow: var(--sunk, inset 0 1px 0 #ffffff40); }
+
+/* chat */
+:root[data-theme] .chat { max-width: 920px; }
+:root[data-theme] .chat h1 { display: flex; align-items: center; gap: 10px; }
+:root[data-theme] .chat h1::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+:root[data-theme] .bubble { border-radius: 18px; overflow-wrap: anywhere; }
+:root[data-theme] .bubble.user { background: var(--glass); border: 1px solid var(--line); color: var(--fg); }
+:root[data-theme] .bubble.agent { background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shine); }
+:root[data-theme] .bubble.error { background: #7f1d1d55; border-color: #ff818288; }
+:root[data-theme] .bubble.markdown pre, :root[data-theme] .calls pre { background: var(--code); }
+:root[data-theme] .bubble a { color: var(--link); }
+
+/* the work block: steps, reasoning, tool calls */
+:root[data-theme] .work { color: var(--mute); padding: 8px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--glass); }
+:root[data-theme] .who, :root[data-theme] .calls .call summary, :root[data-theme] .steps, :root[data-theme] .reasoning { color: var(--mute); }
+:root[data-theme] .work-reasoning p, :root[data-theme] .reasoning p { border-left-color: var(--line); }
+:root[data-theme] .step.now .icon { color: var(--dot); }
+:root[data-theme] .calls .call-who, :root[data-theme] .bubble.sub .who { color: var(--sub); }
+:root[data-theme] .bubble.sub { border-left: 3px solid #8a7dff; }
+
+/* widgets */
+:root[data-theme] .widget-table th, :root[data-theme] .widget-table td, :root[data-theme] .chart th, :root[data-theme] .chart td { border-color: var(--line); }
+:root[data-theme] .stat-value { background: linear-gradient(90deg, var(--fg), var(--value)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme] .recharts-default-tooltip { background: var(--panel) !important; border-color: var(--line) !important; border-radius: 12px; }
+:root[data-theme] .select-field select option { background: var(--panel); }
+
+/* message box */
+:root[data-theme] .composer { background: none; padding: 12px 0 max(4px, env(safe-area-inset-bottom)); }
+:root[data-theme] .composer input { min-width: 0; font-size: 16px; color: inherit; border-radius: 30px; padding: 13px 20px; border: 1px solid var(--line);
+  background: var(--input-bg); box-shadow: var(--input-shadow); }
+:root[data-theme] .composer button { border-radius: 30px; padding: 10px 22px; background: var(--accent); color: var(--a2ui-color-on-primary); box-shadow: var(--btn-shadow); }
+
+/* empty chat */
+.hero { margin: auto 0; text-align: center; padding: 24px 0; }
+.hero-orb { display: block; width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #3cc8ff 35%, #6d28d9); box-shadow: 0 0 34px #3cc8ff70; }
+.hero h2 { margin: 0 0 16px; font-size: clamp(24px, 5vw, 38px); }
+.hero-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.hero-chips button { font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 14px 16px; border-radius: 18px; border: 1px solid #8884; background: #8881; }
+:root[data-theme] .hero-chips button { border-color: var(--line); background: var(--glass); box-shadow: inset 0 1px 0 #ffffff33; }
+
+/* The diagrams are drawn on white, so that tab keeps a light card. */
+:root[data-theme] #panel-how-it-works { color-scheme: light; color: #1f2328; background: #f6f8fa; max-width: 920px; margin: 12px auto; border-radius: 22px; overflow: hidden; }
+@media (min-width: 900px) {
+  :root[data-theme] .shell-panel .chat { min-height: calc(100vh - 100px); height: calc(100vh - 100px); margin-top: 12px; padding: 20px 24px; border-radius: 30px;
+    border: 1px solid var(--line); background: var(--glass); box-shadow: var(--window); }
+  :root[data-theme] .transcript { overflow-y: auto; min-height: 0; }
+}
+
+/* chart hover and axis text on the dark card */
+:root[data-theme] .chart .recharts-rectangle.recharts-tooltip-cursor { fill: var(--hover); }
+:root[data-theme] .chart .recharts-cartesian-axis-tick-value { fill: var(--mute) !important; }
+:root[data-theme] .recharts-tooltip-item { color: var(--mute) !important; }
+
+/* the dock: the tabs float at the bottom, and the message box sits just above them */
+:root[data-theme] .shell-tabs { position: fixed; z-index: 10; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); padding: 0 8px; display: flex; justify-content: center; pointer-events: none; }
+:root[data-theme] .tabs { pointer-events: auto; max-width: 100%; box-sizing: border-box; padding: 6px; gap: 2px; border-radius: 24px; background: var(--dock); backdrop-filter: blur(20px); box-shadow: var(--float); }
+:root[data-theme] .tab { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; width: 76px; padding: 7px 4px 5px; border-radius: 18px; font-size: 11px; white-space: nowrap; transition: transform .15s; }
+:root[data-theme] .tab::before { content: ''; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+@media (hover: hover) { :root[data-theme] .tab:hover { transform: translateY(-4px) scale(1.08); color: var(--fg); } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme] .tab { transition: none; } }
+:root[data-theme] #tab-chat { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%205h16v11H9l-5%204z%27/%3E%3C/svg%3E"); }
+:root[data-theme] #tab-how-it-works { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%2011v6M12%207v.5%27/%3E%3C/svg%3E"); }
+:root[data-theme] #tab-tasks { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206l2%202%203-4M4%2015l2%202%203-4M13%207h7M13%2016h7%27/%3E%3C/svg%3E"); }
+:root[data-theme] #tab-files { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%203h8l4%204v14H6zM14%203v5h4%27/%3E%3C/svg%3E"); }
+:root[data-theme] #tab-devices { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%205h18v11H3zM8%2020h8M12%2016v4%27/%3E%3C/svg%3E"); }
+
+:root[data-theme] .shell-panel .chat { min-height: 100dvh; padding-bottom: 86px; }
+:root[data-theme] .composer { bottom: 82px; }
+:root[data-theme] #panel-how-it-works { margin-bottom: 96px; }
+.soon { max-width: 680px; margin: 0 auto; padding: 30vh 16px 96px; text-align: center; color: var(--mute); }
+.soon h2 { margin: 0 0 6px; color: var(--fg); }
+@media (min-width: 900px) {
+  :root[data-theme] .shell-panel .chat { min-height: calc(100dvh - 104px); height: calc(100dvh - 104px); padding-bottom: 20px; }
+  :root[data-theme] .composer { bottom: 0; }
+}
+/* phone with the keyboard open: give the room to the chat */
+@media (max-width: 899px) and (pointer: coarse) {
+  :root[data-theme]:has(.composer input:focus) .shell-tabs { display: none; }
+  :root[data-theme]:has(.composer input:focus) .composer { bottom: 0; }
+  :root[data-theme]:has(.composer input:focus) .shell-panel .chat { padding-bottom: 12px; }
+}
+
+/* chats: history at the left on a wide screen; on a narrow one a dot at the top slides it in */
+.drawer-dot, .drawer-shade { display: none; }
+.history { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: 16px 12px; min-height: 0; }
+.history ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.history button { width: 100%; font: inherit; font-size: .92em; color: inherit; text-align: left; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 14px; padding: 10px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history button[aria-current='true'] { background: var(--hover); border-color: var(--line); }
+.history .history-new { border-color: var(--line); background: var(--glass); }
+@media (min-width: 900px) {
+  .chats { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; padding: 12px 12px 0; }
+  .history { grid-column: 1; grid-row: 1; height: calc(100dvh - 104px); border-radius: 30px; border: 1px solid var(--line); background: var(--glass); }
+  .chats-one { grid-column: 2; grid-row: 1; min-width: 0; }
+  :root[data-theme] .chats .chat { max-width: none; margin: 0; width: 100%; }
+}
+@media (max-width: 899px) {
+  .drawer-dot { display: block; position: fixed; z-index: 9; top: max(10px, env(safe-area-inset-top)); left: 12px; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--dock); cursor: pointer; }
+  .drawer-dot::after { content: ''; display: block; width: 10px; height: 10px; margin: auto; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+  :root[data-theme] .chats .chat h1 { padding-left: 44px; min-height: 26px; }
+  :root[data-theme] .chats .chat h1::before { display: none; }
+  .history { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); background: var(--panel); border-right: 1px solid var(--line); border-radius: 0 26px 26px 0; transform: translateX(-100%); visibility: hidden; transition: transform .22s, visibility .22s; }
+  .drawer-open .history { transform: none; visibility: visible; }
+  .drawer-open .drawer-shade { display: block; position: fixed; inset: 0; z-index: 20; background: #0009; }
+}
+@media (prefers-reduced-motion: reduce) { .history { transition: none; } }
+
+/* numbers and charts that arrive together: numbers at the left, charts at the right when the chat is wide
+   enough, one under the other when it is not */
+.look { container-type: inline-size; width: 100%; flex: none; }
+.look-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.look-grid:has(.stat):has(.chart, .widget-table) { max-width: 760px; gap: 0; padding: 8px 12px; border-radius: 22px; border: 1px solid var(--line, #8884); background: var(--glass, #8881); }
+.look-grid:has(.stat):has(.chart, .widget-table) > .surface { min-width: 0; }
+.look-grid:has(.chart, .widget-table) > .surface:has(.stat):not(:has(.chart, .widget-table)) { order: -1; border-bottom: 1px solid var(--line, #8884); padding-bottom: 6px; }
+.look-grid:has(.stat):has(.chart, .widget-table) .a2ui-card { background: none; border: 0; box-shadow: none; }
+.look-grid:has(.chart, .widget-table) .stat { padding-right: 24px; }
+/* scrolling to the newest message stops above the message box and the dock */
+@media (max-width: 899px) { :root[data-theme] .transcript > div:last-child { scroll-margin-bottom: 190px; } }
+@media (max-width: 899px) { :root[data-theme] .composer { background: linear-gradient(transparent, var(--fade) 45%); } }
+
+/* the look picker, at the foot of the chat panel */
+.history ul { flex: 1; }
+.theme-pick { display: flex; flex-direction: column; gap: 6px; font-size: .8em; color: var(--mute); }
+.theme-pick select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+
+/* Neumorphism: soft raised shapes */
+:root[data-theme='neu'] .bubble, :root[data-theme='neu'] .work, :root[data-theme='neu'] .history-new, :root[data-theme='neu'] .hero-chips button, :root[data-theme='neu'] .look-grid:has(.stat):has(.chart, .widget-table), :root[data-theme='neu'] .drawer-dot { box-shadow: var(--raised); }
+:root[data-theme='neu'] .history button[aria-current='true'] { box-shadow: var(--sunk); }
