@@ -205,3 +205,24 @@ def test_the_model_gets_the_guide_only_when_the_config_says_so():
         model = spy(AIMessage(content="hi"))
         ask(build_agent(model), None, widgets=config)
         assert ("surface(" in model.prompts[0]) is expected
+
+
+# The model once typed a table by hand for percentages it had worked out from a tool's numbers: the table tool said "use
+# only what a tool returned", so the worked-out rows did not seem to qualify.
+def test_the_model_is_told_not_to_type_a_table_when_the_page_can_draw_one():
+    text = system_prompt("all")
+    assert "Do not write a table in markdown" in text
+    assert "worked out from what a tool returned" in text
+
+
+def test_a_page_that_cannot_draw_tables_is_not_told_that_and_may_get_a_markdown_table():
+    text = system_prompt("basic")
+    assert "Do not write a table in markdown" not in text
+    assert "a markdown table" in text  # the fallback for a page that cannot draw one
+
+
+def test_the_table_tool_accepts_rows_worked_out_from_a_tools_data():
+    from ask_agent.ask_widgets import show_table
+
+    assert "worked out from what a tool returned" in show_table.description
+    assert "never invent" in show_table.description.lower()

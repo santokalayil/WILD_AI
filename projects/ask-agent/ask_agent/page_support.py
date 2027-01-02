@@ -38,7 +38,13 @@ ANSWER = (
     "A user message that is JSON with an 'action' key is also an answer to a form.\n"
 )
 CHART = "To show numbers as a picture, get them from a tool first, then call show_chart. Never invent numbers.\n"
-TABLE = "To show rows of data, call show_table. "
+# WHY the table line says so much: told only "call show_table", the model typed a markdown table for percentages it had
+# worked out itself, because the tool said to use only what a tool returned. So rows worked out from a tool's data are
+# allowed, and a markdown table is ruled out for a page that can draw one (a page that cannot still gets CANNOT_SHOW).
+TABLE = (
+    "To show rows of data, call show_table. Do not write a table in markdown. "
+    "Rows may be worked out from what a tool returned (percentages, totals), but never invented. "
+)
 STATS = "To show a few headline numbers, call show_stats. "
 FROM_A_TOOL = "Get the data from a tool first.\n"
 ENDS_TURN = (
