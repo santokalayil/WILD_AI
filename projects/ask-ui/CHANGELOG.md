@@ -19,6 +19,7 @@ All notable changes to ask-ui are written here, newest first. The format follows
 
 ### Changed
 - The mark above "What shall we look at?" on an empty chat is now a spark (a big four-point star and a small one, violet to blue) in place of the glowing ball. It is drawn as a small picture in `Spark.tsx`, so each chat has its own gradient.
+- The small glowing dot beside the "ask-ui" title, and the round chat-list button on a phone, now show the same spark instead of a dot. Its shape is defined once in `theme.css` (`--spark-mask`), so the three places stay the same.
 
 ### Fixed
 - A markdown table in the agent's reply is now drawn as a table. It showed as one line of pipe characters, because plain markdown has no tables; the page now also reads GitHub-style markdown (`remark-gfm`), which adds tables, strikethrough and task lists. Raw HTML, images and unsafe links stay blocked, inside tables too.

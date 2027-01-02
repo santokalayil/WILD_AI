@@ -39,3 +39,35 @@ describe('the tab icons', () => {
     expect(css).not.toContain('#tab-devices');
   });
 });
+
+// The small marks (beside the title, and the round chat-list button on a phone) are the same spark as the big one above
+// the heading. Their shape is defined once, as a mask, and painted with the same violet-to-blue gradient.
+function block(selector: string): string {
+  const start = css.indexOf(`${selector} {`);
+  return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
+}
+
+describe('the spark in the small marks', () => {
+  it('has its shape defined once, as a mask holding the big star and the small one', () => {
+    expect(css.match(/--spark-mask:/g)).toHaveLength(1);
+    const uri = css.match(/--spark-mask: url\("data:image\/svg\+xml,([^"]+)"\)/)?.[1] ?? '';
+    const svg = decodeURIComponent(uri);
+    expect(svg).toContain('M56 10 C60 42 76 56 106 60'); // the big star, as in Spark.tsx
+    expect(svg).toContain('M98 14 C99.5 24 104 28 114 29.5'); // the small one
+  });
+
+  it('draws the mark beside the title with that mask and the gradient, not as a round dot', () => {
+    const rule = block(":root[data-theme] .chat h1::before");
+    expect(rule).toContain('var(--spark-mask)');
+    expect(rule).toContain('#a78bfa');
+    expect(rule).toContain('#38bdf8');
+    expect(rule).not.toContain('border-radius');
+  });
+
+  it('draws the mark inside the phone\'s chat-list button the same way', () => {
+    const rule = block('.drawer-dot::after');
+    expect(rule).toContain('var(--spark-mask)');
+    expect(rule).toContain('#a78bfa');
+    expect(rule).not.toContain('border-radius');
+  });
+});

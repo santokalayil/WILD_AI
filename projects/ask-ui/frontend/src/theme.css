@@ -1,3 +1,7 @@
+/* The spark as a mask, for the small marks (the same two stars as Spark.tsx, which draws the big one). They are painted
+   with the same violet-to-blue gradient as the big mark. Keep the paths in step with Spark.tsx. */
+:root { --spark-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20120%20120%27%3E%3Cpath%20d%3D%27M56%2010%20C60%2042%2076%2056%20106%2060%20C76%2064%2060%2078%2056%20110%20C52%2078%2036%2064%206%2060%20C36%2056%2052%2042%2056%2010%20Z%27/%3E%3Cpath%20opacity%3D%27.8%27%20d%3D%27M98%2014%20C99.5%2024%20104%2028%20114%2029.5%20C104%2031%2099.5%2035%2098%2045%20C96.5%2035%2092%2031%2082%2029.5%20C92%2028%2096.5%2024%2098%2014%20Z%27/%3E%3C/svg%3E"); }
+
 /* Looks for ask-ui. Everything is under :root[data-theme], so ?theme=classic shows the old light page.
    The rules below use variables; each look only sets them (Neumorphism adds a few shadows at the end).
    this block is the Night look; flat is the default (DEFAULT_THEME in theme.ts), and neu, glass and mono are set further down. The look is picked in the chat panel (theme.ts). */
@@ -59,7 +63,7 @@
 /* chat */
 :root[data-theme] .chat { max-width: 920px; }
 :root[data-theme] .chat h1 { display: flex; align-items: center; gap: 10px; }
-:root[data-theme] .chat h1::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+:root[data-theme] .chat h1::before { content: ''; width: 22px; height: 22px; background: linear-gradient(135deg, #a78bfa, #38bdf8); -webkit-mask: var(--spark-mask) center / contain no-repeat; mask: var(--spark-mask) center / contain no-repeat; }
 :root[data-theme] .bubble { border-radius: 18px; overflow-wrap: anywhere; }
 :root[data-theme] .bubble.user { background: var(--glass); border: 1px solid var(--line); color: var(--fg); }
 :root[data-theme] .bubble.agent { background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shine); }
@@ -152,7 +156,7 @@
 }
 @media (max-width: 899px) {
   .drawer-dot { display: block; position: fixed; z-index: 9; top: max(10px, env(safe-area-inset-top)); left: 12px; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--dock); cursor: pointer; }
-  .drawer-dot::after { content: ''; display: block; width: 10px; height: 10px; margin: auto; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+  .drawer-dot::after { content: ''; display: block; width: 20px; height: 20px; margin: auto; background: linear-gradient(135deg, #a78bfa, #38bdf8); -webkit-mask: var(--spark-mask) center / contain no-repeat; mask: var(--spark-mask) center / contain no-repeat; }
   :root[data-theme] .chats .chat h1 { padding-left: 44px; min-height: 26px; }
   :root[data-theme] .chats .chat h1::before { display: none; }
   .history { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); background: var(--panel); border-right: 1px solid var(--line); border-radius: 0 26px 26px 0; transform: translateX(-100%); visibility: hidden; transition: transform .22s, visibility .22s; }
