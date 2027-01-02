@@ -343,3 +343,8 @@
 ## [2026-12-30] ingest | Tool Calls in the Chat
 - Disposition: Update
 - Raw: raw/agent-building/2026-12-30-tool-calls-in-the-chat.md
+
+## [2027-01-02] ingest | Widgets Instead of Text: Why the Model Typed Tables and Drew ASCII
+- Disposition: New
+- Raw: raw/agent-building/2027-01-02-widgets-over-text-probes.md
+- Updated: Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown

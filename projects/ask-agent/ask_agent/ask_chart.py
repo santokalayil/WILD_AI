@@ -80,11 +80,13 @@ def build_chart(chart: ChartArgs) -> dict[str, Any]:
 @labeled("Drawing a chart", detail="title")
 @tool(args_schema=ChartArgs, response_format="content_and_artifact")
 def show_chart(title, chart_type, x_key, series, data):
-    """Show numbers to the user as a chart (bar, line or pie), after you have the numbers from a tool.
+    """Show numbers to the user as a chart (bar, line or pie). Never draw a chart as text instead.
 
     Use it when a picture helps: values compared, a change over time, or shares of a total.
-    Never invent numbers; use only what a tool returned. The chart is drawn for the user,
-    so reply with a short sentence about it and do not list the numbers again.
+    For real data, call it after you have the numbers from a tool, and never invent real numbers.
+    If the user asks for an illustrative or made-up chart, you may use made-up values, and the
+    title must say they are example data. The chart is drawn for the user, so reply with a short
+    sentence about it and do not list the numbers again.
     """
     chart = ChartArgs(title=title, chart_type=chart_type, x_key=x_key, series=series, data=data)
     return "The chart is now shown to the user. Do not repeat its numbers.", {"a2ui": build_chart(chart)}
