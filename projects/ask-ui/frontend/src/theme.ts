@@ -1,11 +1,14 @@
 // The looks the user can pick. Each is a set of colours and shadows in theme.css; the page works the same in all.
 export const THEMES = [
-  {id: 'neu', name: 'Neumorphism (default)'},
+  {id: 'flat', name: 'Flat (default)'},
+  {id: 'neu', name: 'Neumorphism'},
   {id: 'night', name: 'Night'},
   {id: 'glass', name: 'Glass'},
-  {id: 'flat', name: 'Flat'},
   {id: 'mono', name: 'Dark minimal'},
 ] as const;
+
+/** The look the page opens with when none was asked for or chosen before. Change it here, and the label above. */
+export const DEFAULT_THEME = 'flat';
 
 const KEY = 'ask-ui-theme';
 const known = (id: string | null) => THEMES.some((theme) => theme.id === id);
@@ -19,7 +22,7 @@ export function applyTheme(id: string): void {
   }
 }
 
-/** ?theme= in the address wins, then the last choice, then Neumorphism. */
+/** ?theme= in the address wins, then the last choice, then the default look. */
 export function initialTheme(asked: string | null): string {
   if (known(asked)) return asked as string;
   try {
@@ -28,5 +31,5 @@ export function initialTheme(asked: string | null): string {
   } catch {
     // as above
   }
-  return 'neu';
+  return DEFAULT_THEME;
 }

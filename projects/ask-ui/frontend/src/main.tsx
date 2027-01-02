@@ -6,10 +6,10 @@ import App from './App.tsx'
 import { Chats } from './Chats'
 import { DiagramView } from './diagram/DiagramView'
 import { Shell } from './shell/Shell'
-import { initialTheme } from './theme'
+import { DEFAULT_THEME, initialTheme } from './theme'
 
 // ?theme=classic shows the plain light page; any other look is picked in the chat panel (theme.ts).
-const theme = new URLSearchParams(window.location.search).get('theme') ?? 'neu'
+const theme = new URLSearchParams(window.location.search).get('theme') ?? DEFAULT_THEME
 if (theme !== 'classic') document.documentElement.dataset.theme = initialTheme(new URLSearchParams(window.location.search).get('theme'))
 
 // Dock places that are only reserved for now: what each will do is still to be planned.

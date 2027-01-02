@@ -2,7 +2,7 @@ import {useState} from 'react';
 
 import App from './App';
 import {FIRST_CHAT, addChat, askedIn, type Chat} from './chatList';
-import {applyTheme, THEMES} from './theme';
+import {applyTheme, DEFAULT_THEME, THEMES} from './theme';
 
 // The list of chats at the left. Every chat stays mounted and only the open one shows, so going
 // back to a chat finds it as it was. The list and its rules are in chatList.ts: a reload starts again.
@@ -10,7 +10,7 @@ export function Chats() {
   const [chats, setChats] = useState<Chat[]>(() => [FIRST_CHAT]);
   const [active, setActive] = useState('');
   const [open, setOpen] = useState(false); // the drawer, on a narrow screen
-  const [theme, setTheme] = useState(() => (typeof document === 'undefined' ? 'neu' : document.documentElement.dataset.theme) ?? 'neu');
+  const [theme, setTheme] = useState(() => (typeof document === 'undefined' ? DEFAULT_THEME : document.documentElement.dataset.theme) ?? DEFAULT_THEME);
   const pick = (id: string) => {
     applyTheme(id);
     setTheme(id);
