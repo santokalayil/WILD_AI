@@ -55,7 +55,19 @@ TABLE = (
     "Rows may be worked out from what a tool returned (percentages, totals), but never invented. "
 )
 STATS = "To show a few headline numbers, call show_stats. "
-FROM_A_TOOL = "Get the data from a tool first.\n"
+FROM_A_TOOL = (
+    "Get real data from a tool first. Made-up values are only for a table or number cards the user asks for as an example, "
+    "and the title must say example data.\n"
+)
+# The general rule behind the lines above: a widget that fits is used, and never imitated in text. It names only the
+# widgets this page can draw, so it cannot contradict CANNOT_SHOW, which allows text for the ones it cannot.
+IMITATIONS = (
+    ("chart", "ASCII art"),
+    ("table", "markdown tables"),
+    ("stats", "lists of headline numbers"),
+    ("text", "hand-written forms"),
+)
+WIDGET_FIRST = "When a widget tool fits what you want to show or ask, call it instead of imitating it in text, such as {things}.\n"
 ENDS_TURN = (
     "Drawing a chart, table or number cards will end your turn, so call every one you need in the same step, "
     "and write anything you want to tell the user in that same message.\n"
@@ -108,6 +120,9 @@ def system_prompt(level: str, config: WidgetConfig | None = None, parts: PromptP
     if level == "none":
         return head + NOTE_NONE
     pieces = [head]
+    imitations = [name for widget, name in IMITATIONS if widget in usable]
+    if imitations:
+        pieces.append(WIDGET_FIRST.format(things=_listed(imitations)))
     if "text" in usable:
         pieces.append(ASK_USER)
         if CHOICE_WIDGETS & usable:

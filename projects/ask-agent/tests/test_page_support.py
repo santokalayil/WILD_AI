@@ -261,3 +261,45 @@ def test_the_chart_tool_says_the_same_about_real_and_made_up_values():
     assert "never invent real numbers" in doc.lower()
     assert "example data" in doc
     assert "as text" in doc
+
+
+# The general rule: when a widget that fits is available, use it and do not imitate it in text. It names only what the page
+# can draw, so it never contradicts the "write it as text" fallback for a page that cannot.
+def test_the_model_is_told_to_use_any_widget_that_fits_instead_of_imitating_it():
+    text = system_prompt("all")
+    assert "instead of imitating it in text" in text
+    for imitation in ("ASCII art", "markdown tables", "lists of headline numbers", "hand-written forms"):
+        assert imitation in text
+
+
+def test_the_general_rule_names_only_what_the_page_can_draw():
+    text = system_prompt("basic")  # forms work, charts, tables and number cards do not
+    assert "instead of imitating it in text" in text and "hand-written forms" in text
+    assert "ASCII art" not in text and "markdown tables" not in text and "lists of headline numbers" not in text
+
+
+def test_a_bundle_with_only_number_cards_is_told_only_about_those():
+    from ask_agent.bundle.parts import PromptParts
+
+    parts = PromptParts(persona="P\n\n", client_text="", widgets=frozenset({"stats"}), keeps_subagent_tool=False)
+    text = shared_prompt("all", None, parts)
+    assert "lists of headline numbers" in text
+    assert "ASCII art" not in text and "markdown tables" not in text and "hand-written forms" not in text
+
+
+def test_a_page_that_draws_nothing_gets_no_general_rule():
+    assert "instead of imitating it in text" not in system_prompt("none")
+
+
+def test_tables_and_number_cards_may_also_show_example_values_when_asked():
+    text = system_prompt("all")
+    assert "Get real data from a tool first" in text
+    assert "as an example" in text and "example data" in text
+
+
+def test_the_number_card_tool_says_the_same_about_real_and_made_up_values():
+    from ask_agent.ask_widgets import show_stats
+
+    doc = show_stats.description
+    assert "never invent real numbers" in doc.lower()
+    assert "example data" in doc

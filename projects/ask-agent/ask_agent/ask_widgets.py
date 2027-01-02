@@ -108,9 +108,10 @@ def build_stats(stats: StatsArgs) -> dict[str, Any]:
 def show_stats(title, stats):
     """Show a few key numbers to the user as cards (a label, a big value, a small note).
 
-    Use it for headline numbers like a total, a best month or an average, after you have them
-    from a tool. Never invent numbers. The cards are drawn for the user, so reply with a short
-    sentence and do not list the numbers again.
+    Use it for headline numbers like a total, a best month or an average. For real data, call it
+    after you have the numbers from a tool, and never invent real numbers. If the user asks for
+    illustrative cards, you may use made-up values, and the title must say they are example data.
+    The cards are drawn for the user, so reply with a short sentence and do not list the numbers again.
     """
     cards = StatsArgs(title=title, stats=stats)
     return "The numbers are now shown to the user. Do not repeat them.", {"a2ui": build_stats(cards)}
