@@ -348,3 +348,13 @@
 - Disposition: New
 - Raw: raw/agent-building/2027-01-02-widgets-over-text-probes.md
 - Updated: Building Your Own A2UI Widgets: Charts, Tables, Stat Cards and a Dropdown
+
+## [2027-01-02] ingest | ask-ui: A Side Rail for Wide Screens and a Settings Tab
+- Disposition: New
+- Raw: raw/agent-building/2027-01-02-ask-ui-layout-and-spark-measurements.md
+- Updated: The ask-* Stack: Decisions and Reasons
+
+## [2027-01-02] ingest | The Spark Mark: Choosing an Icon for an AI Chat
+- Disposition: New
+- Raw: raw/agent-building/2027-01-02-ai-icon-conventions-search.md; raw/agent-building/2027-01-02-ask-ui-layout-and-spark-measurements.md
+- Updated: OpenPencil: Open-Source Design Editor That Agents Can Drive; The ask-* Stack: Decisions and Reasons

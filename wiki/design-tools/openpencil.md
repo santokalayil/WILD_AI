@@ -1,8 +1,8 @@
 # OpenPencil: Open-Source Design Editor That Agents Can Drive
 
 > Sources: OpenPencil project README, GitHub releases page and documentation (MCP Server and AI Chat pages), read 2026-12-29; https://github.com/open-pencil/open-pencil; https://github.com/open-pencil/open-pencil/releases; https://openpencil.dev/developers/mcp-server; https://openpencil.dev/user-guide/ai-chat; our adapted skill in [.agents/skills/open-pencil](../../.agents/skills/open-pencil/SKILL.md); our [ask-diagrams](../../projects/ask-diagrams/README.md) project
-> Raw: [OpenPencil README](../../raw/design-tools/2026-12-29-openpencil-readme.md); [OpenPencil releases page](../../raw/design-tools/2026-12-29-openpencil-releases.md); [OpenPencil docs: MCP Server](../../raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md); [OpenPencil docs: AI Chat](../../raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md); [OpenPencil diagram spike results](../../raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md)
-> Updated: 2026-12-29
+> Raw: [OpenPencil README](../../raw/design-tools/2026-12-29-openpencil-readme.md); [OpenPencil releases page](../../raw/design-tools/2026-12-29-openpencil-releases.md); [OpenPencil docs: MCP Server](../../raw/design-tools/2026-12-29-openpencil-docs-mcp-server.md); [OpenPencil docs: AI Chat](../../raw/design-tools/2026-12-29-openpencil-docs-ai-chat.md); [OpenPencil diagram spike results](../../raw/design-tools/2026-12-29-openpencil-diagram-spike-results.md); [ask-ui layout and spark measurements](../../raw/agent-building/2027-01-02-ask-ui-layout-and-spark-measurements.md)
+> Updated: 2027-01-02
 
 ## Overview
 OpenPencil is an open-source design editor in the Figma mould. It opens and saves `.fig`, `.pen` and `.sketch` files, has an AI chat that edits the canvas, and can be driven from code through a CLI, an MCP server and a headless Vue SDK. That last part is why it matters to us: an agent can read and change a design without a person clicking. This page records what it does, the install and agent hooks, the release history up to 24 Dec (2026), and what to check before we depend on it.
@@ -73,6 +73,13 @@ We used the CLI headless (version 0.19.0) to draw two diagrams for the ask-ui pa
 - **A frame needs a layout mode.** A wrapper frame with no `flex` put its text about 25 pixels above its row and wrapped it far too narrow; `flex="col"` fixed both. Fixed `h` values on frames are honoured, which is what makes the layout predictable.
 - **Wrapped text is several tspans.** A long label is split over several `<tspan>` lines and the first keeps its trailing space, so a check for a whole label has to join the pieces and collapse the spaces.
 - **Rebuilds are stable.** Adding drawings left the existing SVGs byte for byte unchanged, so redrawing everything is safe.
+
+## Drawing icons from SVG
+For curved shapes and gradients (an icon, a logo) we wrote the SVG ourselves and imported it, in version 0.19.0. The `import_svg` tool is described as: Import SVG markup as editable layers, as pasting it into Figma does. It handles gradients, clip paths, transforms and text, and our sheet of six icon cards (gradient stars, strokes, labels) came out as drawn.
+- **How.** Import an empty page to make a `.fig` file, call `import_svg` with a JSON file holding the markup (argument `svg`) and `--write`, then `export` the page to PNG. The export reports "Target: first page".
+- **Not used.** `generate_vector` draws an icon from a prompt. We did not try it; the repo's OpenPencil skill warns that the editor's built-in AI features send content to third parties.
+- **Still unknown.** The authoring-reference tool is missing in this version (see above), so we did not find out whether design JSX can draw curves. SVG import was enough.
+- **Where we used it.** The spark mark for ask-ui: see [The Spark Mark](../agent-building/the-spark-mark-and-ai-icons.md).
 
 ## Things to check before we depend on it
 - **Churn.** Every release in the table carries a "Breaking changes" list, mostly for the packages (scene graph, Cloud, Vue SDK i18n). Pin versions if we build on the SDK or Cloud.
