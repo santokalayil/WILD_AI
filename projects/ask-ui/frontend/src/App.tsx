@@ -16,9 +16,6 @@ import {isLookOnly} from './look';
 import {WorkBlock} from './WorkBlock';
 import {finishWork, hasCall, newWork, setCallResult, settle, updateLastWork, updateWork, workCall, workReasoning, workStatus} from './work';
 
-// Shown on an empty chat. They suit the demo bundle; change them for a client's agent.
-const STARTERS = ['Give me the customer details', 'Show the monthly sales as a chart', 'List the customers in a table'];
-
 // Widgets made only for looking at (charts, tables, numbers, pictures) that arrive together are laid out
 // as one group, so they can sit side by side when the chat is wide. Forms are never grouped (see look.ts).
 function lookOnly(processor: Processor, item: Item | undefined): boolean {
@@ -37,7 +34,7 @@ function sessionId(): string {
 }
 
 export default function App({chatId, onQuestion}: {chatId?: string; onQuestion?: (text: string) => void} = {}) {
-  const [{progress, showReasoning, showToolCalls}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning=, ?calls= for one visit
+  const [{progress, showReasoning, showToolCalls, starters}] = useState(() => readConfig(window.location.search)); // ?progress=, ?reasoning=, ?calls=, ?starters= for one visit
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [kinds, setKinds] = useState<Record<string, string>>({}); // what kind of step each line of the bottom box is, for its icon
@@ -182,13 +179,15 @@ export default function App({chatId, onQuestion}: {chatId?: string; onQuestion?:
           <div className="hero">
             <span className="hero-orb" aria-hidden="true" />
             <h2>What shall we look at?</h2>
-            <div className="hero-chips">
-              {STARTERS.map((text) => (
-                <button type="button" key={text} onClick={() => ask(text)}>
-                  {text}
-                </button>
-              ))}
-            </div>
+            {starters.length > 0 && (
+              <div className="hero-chips">
+                {starters.map((text) => (
+                  <button type="button" key={text} onClick={() => ask(text)}>
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {items.map((item, index) => {
