@@ -4,6 +4,35 @@ A chat page where the agent can answer with forms (A2UI) as well as text. The Re
 
 Status: first working slice. There is no login yet, so do not expose it publicly.
 
+## Run everything
+
+The app is two servers: the agent (`ask-agent`, port 9000) and this page with its relay (port 8000). Commands from the repo root.
+
+First time only:
+
+```
+cd projects/ask-agent && uv sync
+cd ../ask-ui && ./commands.sh install && ./commands.sh build
+```
+
+Every day, with the real agent (two terminals, the agent first):
+
+```
+cd projects/ask-agent && uv run uvicorn ask_agent.server:app --port 9000    # terminal 1
+cd projects/ask-ui && ./commands.sh run                                      # terminal 2
+```
+
+Then open http://localhost:8000. The real agent needs your model settings in the environment. Without a model, one terminal is enough, because `./commands.sh demo` starts the scripted demo agent on :9000 and the page on :8000 together.
+
+While changing the page, `./commands.sh dev` serves it with live reload on :5173 (open that one; start the agent as above), and `./commands.sh build` rebuilds what :8000 serves. `AGENT_URL=http://host:port ./commands.sh run` points the page at an agent somewhere else. `./commands.sh help` lists every command.
+
+Stop a server with Ctrl+C. If a port says "address already in use", an earlier copy is still running; stop it by port:
+
+```
+lsof -ti tcp:8000 -sTCP:LISTEN | xargs kill
+lsof -ti tcp:9000 -sTCP:LISTEN | xargs kill
+```
+
 ## Run it
 
 Needs Python with `uv`, and Node with npm.
