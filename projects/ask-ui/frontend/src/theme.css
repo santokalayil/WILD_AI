@@ -1,6 +1,6 @@
 /* Looks for ask-ui. Everything is under :root[data-theme], so ?theme=classic shows the old light page.
    The rules below use variables; each look only sets them (Neumorphism adds a few shadows at the end).
-   night is the default; glass, neu, flat and mono are picked in the chat panel (theme.ts). */
+   this block is the Night look; neu is the default, and glass, flat and mono are set further down. The look is picked in the chat panel (theme.ts). */
 :root[data-theme] {
   color-scheme: dark; color: var(--fg); background: var(--page); font-family: Inter, system-ui, sans-serif;
   --fg: #f2f3ff; --page: #04060d; --panel: #14153a; --dock: #17183ccc; --fade: #0b0d24; --code: #0000005c; --hover: #ffffff14;
